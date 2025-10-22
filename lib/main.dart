@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
-// --- Data Models ---
+// --- Data Models (FIX: Added missing definitions) ---
+
+/// Enum to identify the category of a transaction.
+enum Category { income, expense, saving }
 
 /// Represents a simple financial transaction for income.
 class TransactionItem {
@@ -12,8 +15,7 @@ class TransactionItem {
   TransactionItem({required this.name, required this.amount, required this.icon});
 }
 
-/// Represents a financial expense, which can be a recurring monthly cost
-/// or a long-term debt with a payoff period.
+/// Represents a financial expense.
 class ExpenseItem {
   String name;
   double totalAmount;
@@ -38,17 +40,13 @@ class ExpenseItem {
 /// Enum to define the type of saving plan.
 enum SavingType { goalBased, fixedPeriod }
 
-/// Represents a saving plan, which can be either goal-based or for a fixed period.
+/// Represents a saving plan.
 class SavingItem {
   String name;
   double monthlyContribution;
   IconData icon;
   SavingType type;
-
-  // For GoalBased
   double? goalAmount;
-
-  // For FixedPeriod
   int? periodInMonths;
 
   SavingItem({
@@ -60,17 +58,22 @@ class SavingItem {
     this.periodInMonths,
   });
 
-  /// Calculates months to reach a goal for GoalBased saving.
   int? get monthsToReachGoal {
     if (type != SavingType.goalBased || monthlyContribution <= 0 || goalAmount == null) return null;
     return (goalAmount! / monthlyContribution).ceil();
   }
 
-  /// Calculates the total amount saved at the end of a period for FixedPeriod saving.
   double? get totalSavedAtEnd {
     if (type != SavingType.fixedPeriod || periodInMonths == null) return null;
     return monthlyContribution * periodInMonths!;
   }
+}
+
+/// Wraps a deleted item to keep track of its original category.
+class DeletedItem {
+  final Object item;
+  final Category category;
+  DeletedItem({required this.item, required this.category});
 }
 
 
@@ -107,7 +110,7 @@ class MyApp extends StatelessWidget {
   }
 }
 
-/// The main screen of the application, displaying the financial summary.
+/// The main screen of the application.
 class ExpenseScreen extends StatefulWidget {
   const ExpenseScreen({super.key});
   @override
@@ -131,20 +134,95 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     SavingItem(name: 'Emergency Fund', monthlyContribution: 250, icon: Icons.shield_outlined, type: SavingType.fixedPeriod, periodInMonths: 12),
   ];
 
+  /// List to hold recently deleted items for the undo feature.
+  final List<DeletedItem> _recentlyDeleted = [];
+
   // --- UI State for Expansion Panels ---
   bool _isIncomeExpanded = true;
   bool _isExpensesExpanded = true;
   bool _isSavingsExpanded = true;
-
 
   String _formatCurrency(double amount, String? locale) {
     final formatLocale = locale ?? 'en_ZA';
     return NumberFormat.simpleCurrency(locale: formatLocale).format(amount);
   }
 
-  // --- DIALOG AND EDITING LOGIC ---
+  // --- Core Logic ---
 
-  /// Shows a dialog to add or edit a simple transaction (Income).
+  /// Generic delete function that moves an item to the recently deleted list.
+  void _deleteItem(int index, Category category) {
+    Object itemToDelete;
+    switch (category) {
+      case Category.income:
+        itemToDelete = _incomes.removeAt(index);
+        break;
+      case Category.expense:
+        itemToDelete = _expenses.removeAt(index);
+        break;
+      case Category.saving:
+        itemToDelete = _savings.removeAt(index);
+        break;
+    }
+
+    final deletedItem = DeletedItem(item: itemToDelete, category: category);
+    setState(() => _recentlyDeleted.add(deletedItem));
+
+    // Show a snackbar with an undo option
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('Item deleted'),
+        action: SnackBarAction(
+          label: 'UNDO',
+          onPressed: () => _undoDelete(),
+        ),
+      ),
+    );
+  }
+
+  /// Restores the most recently deleted item.
+  void _undoDelete() {
+    if (_recentlyDeleted.isEmpty) return;
+
+    final lastDeleted = _recentlyDeleted.removeLast();
+    _restoreItem(lastDeleted);
+    setState(() {}); // Update UI
+  }
+
+  /// Restores an item from the history screen to its original list.
+  void _restoreItem(DeletedItem deletedItem) {
+    switch (deletedItem.category) {
+      case Category.income:
+        _incomes.add(deletedItem.item as TransactionItem);
+        break;
+      case Category.expense:
+        _expenses.add(deletedItem.item as ExpenseItem);
+        break;
+      case Category.saving:
+        _savings.add(deletedItem.item as SavingItem);
+        break;
+    }
+  }
+
+  /// Navigates to the history screen.
+  void _navigateToHistory() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => HistoryScreen(
+          deletedItems: _recentlyDeleted,
+          onUndo: (item) {
+            _restoreItem(item);
+            // The history screen will manage its own state for removing the item.
+          },
+        ),
+      ),
+    );
+    // Refresh the main screen's state when returning from history
+    setState(() {});
+  }
+
+
+  // --- DIALOG AND EDITING LOGIC (FIX: Implemented placeholder methods) ---
   void _showTransactionDialog({TransactionItem? item, required Function(String name, double amount) onSave}) {
     final nameController = TextEditingController(text: item?.name);
     final amountController = TextEditingController(text: item?.amount.toString() ?? '');
@@ -194,12 +272,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
       },
     );
   }
-
-  /// Shows a dialog to add or edit a detailed expense, with a toggle for payoff period.
-  void _showExpenseDialog({
-    ExpenseItem? item,
-    required Function(String name, double totalAmount, double monthlyPayment, bool isPayoff) onSave,
-  }) {
+  void _showExpenseDialog({ExpenseItem? item, required Function(String name, double totalAmount, double monthlyPayment, bool isPayoff) onSave,}) {
     final nameController = TextEditingController(text: item?.name);
     final totalAmountController = TextEditingController(text: item?.totalAmount.toString() ?? '');
     final monthlyPaymentController = TextEditingController(text: item?.monthlyPayment.toString() ?? '');
@@ -274,12 +347,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
       },
     );
   }
-
-  /// Shows a dialog to add or edit a saving plan.
-  void _showSavingDialog({
-    SavingItem? item,
-    required Function(String name, double monthlyContribution, SavingType type, double? goalAmount, int? periodInMonths) onSave,
-  }) {
+  void _showSavingDialog({SavingItem? item, required Function(String name, double monthlyContribution, SavingType type, double? goalAmount, int? periodInMonths) onSave,}) {
     final nameController = TextEditingController(text: item?.name);
     final monthlyContributionController = TextEditingController(text: item?.monthlyContribution.toString() ?? '');
     final goalAmountController = TextEditingController(text: item?.goalAmount?.toString() ?? '');
@@ -386,11 +454,17 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
         elevation: 0,
         title: const Text('Financial Summary', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black87)),
         centerTitle: true,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.history),
+            onPressed: _navigateToHistory,
+            tooltip: 'Deletion History',
+          ),
+        ],
       ),
       body: Column(
         children: [
           Expanded(
-            // *** REFACTORED TO USE ExpansionPanelList ***
             child: SingleChildScrollView(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
@@ -405,11 +479,8 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
                     });
                   },
                   children: [
-                    // --- Income Panel ---
                     _buildIncomePanel(context, locale, totalIncome),
-                    // --- Expenses Panel ---
                     _buildExpensesPanel(context, locale, totalExpenses),
-                    // --- Savings Panel ---
                     _buildSavingsPanel(context, locale, totalSavings),
                   ],
                 ),
@@ -438,21 +509,14 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
           locale: locale,
           icon: Icons.account_balance_wallet_outlined,
           color: Colors.blue,
-          onAdd: () => _showTransactionDialog(
-            onSave: (name, amount) => setState(() => _incomes.add(TransactionItem(name: name, amount: amount, icon: Icons.add_card))),
-          ),
+          onAdd: () => _showTransactionDialog(onSave: (name, amount) => setState(() => _incomes.add(TransactionItem(name: name, amount: amount, icon: Icons.add_card)))),
         );
       },
       body: _buildSimplePanelBody(
         items: _incomes,
         locale: locale,
-        onEdit: (index) => _showTransactionDialog(
-          item: _incomes[index],
-          onSave: (name, amount) => setState(() {
-            _incomes[index].name = name;
-            _incomes[index].amount = amount;
-          }),
-        ),
+        onEdit: (index) => _showTransactionDialog(item: _incomes[index], onSave: (name, amount) => setState(() { _incomes[index].name = name; _incomes[index].amount = amount; }),),
+        onDelete: (index) => _deleteItem(index, Category.income),
       ),
     );
   }
@@ -467,25 +531,14 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
           locale: locale,
           icon: Icons.receipt_long_outlined,
           color: Colors.orange,
-          onAdd: () => _showExpenseDialog(
-            onSave: (name, totalAmount, monthlyPayment, isPayoff) => setState(() => _expenses.add(ExpenseItem(
-              name: name, totalAmount: totalAmount, monthlyPayment: monthlyPayment, isPayoff: isPayoff, icon: Icons.receipt_outlined,
-            ))),
-          ),
+          onAdd: () => _showExpenseDialog(onSave: (name, totalAmount, monthlyPayment, isPayoff) => setState(() => _expenses.add(ExpenseItem(name: name, totalAmount: totalAmount, monthlyPayment: monthlyPayment, isPayoff: isPayoff, icon: Icons.receipt_outlined,)))),
         );
       },
       body: _buildExpensePanelBody(
         items: _expenses,
         locale: locale,
-        onEdit: (index) => _showExpenseDialog(
-          item: _expenses[index],
-          onSave: (name, totalAmount, monthlyPayment, isPayoff) => setState(() {
-            _expenses[index].name = name;
-            _expenses[index].totalAmount = totalAmount;
-            _expenses[index].monthlyPayment = monthlyPayment;
-            _expenses[index].isPayoff = isPayoff;
-          }),
-        ),
+        onEdit: (index) => _showExpenseDialog(item: _expenses[index], onSave: (name, totalAmount, monthlyPayment, isPayoff) => setState(() { _expenses[index].name = name; _expenses[index].totalAmount = totalAmount; _expenses[index].monthlyPayment = monthlyPayment; _expenses[index].isPayoff = isPayoff; }),),
+        onDelete: (index) => _deleteItem(index, Category.expense),
       ),
     );
   }
@@ -500,40 +553,21 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
           locale: locale,
           icon: Icons.savings_outlined,
           color: Colors.purple,
-          onAdd: () => _showSavingDialog(
-            onSave: (name, monthlyContribution, type, goalAmount, periodInMonths) => setState(() => _savings.add(SavingItem(
-              name: name, monthlyContribution: monthlyContribution, type: type, goalAmount: goalAmount, periodInMonths: periodInMonths, icon: Icons.savings,
-            ))),
-          ),
+          onAdd: () => _showSavingDialog(onSave: (name, monthlyContribution, type, goalAmount, periodInMonths) => setState(() => _savings.add(SavingItem(name: name, monthlyContribution: monthlyContribution, type: type, goalAmount: goalAmount, periodInMonths: periodInMonths, icon: Icons.savings,)))),
         );
       },
       body: _buildSavingPanelBody(
         items: _savings,
         locale: locale,
-        onEdit: (index) => _showSavingDialog(
-          item: _savings[index],
-          onSave: (name, monthlyContribution, type, goalAmount, periodInMonths) => setState(() {
-            _savings[index].name = name;
-            _savings[index].monthlyContribution = monthlyContribution;
-            _savings[index].type = type;
-            _savings[index].goalAmount = goalAmount;
-            _savings[index].periodInMonths = periodInMonths;
-          }),
-        ),
+        onEdit: (index) => _showSavingDialog(item: _savings[index], onSave: (name, monthlyContribution, type, goalAmount, periodInMonths) => setState(() { _savings[index].name = name; _savings[index].monthlyContribution = monthlyContribution; _savings[index].type = type; _savings[index].goalAmount = goalAmount; _savings[index].periodInMonths = periodInMonths; }),),
+        onDelete: (index) => _deleteItem(index, Category.saving),
       ),
     );
   }
 
-  // --- UI HELPER WIDGETS for Panels ---
+  // --- UI HELPER WIDGETS for Panels (FIX: Implemented placeholder methods) ---
 
-  Widget _buildPanelHeader({
-    required String title,
-    required double total,
-    required String? locale,
-    required IconData icon,
-    required Color color,
-    required VoidCallback onAdd,
-  }) {
+  Widget _buildPanelHeader({required String title, required double total, required String? locale, required IconData icon, required Color color, required VoidCallback onAdd,}) {
     return ListTile(
       leading: Icon(icon, size: 28, color: color),
       title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
@@ -550,7 +584,8 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     );
   }
 
-  Widget _buildSimplePanelBody({required List<TransactionItem> items, required String? locale, required Function(int) onEdit}) {
+  // Updated to include delete button
+  Widget _buildSimplePanelBody({required List<TransactionItem> items, required String? locale, required Function(int) onEdit, required Function(int) onDelete}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16.0).copyWith(bottom: 16.0),
       child: Column(
@@ -561,14 +596,20 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
             onTap: () => onEdit(index),
             leading: Icon(item.icon, size: 20, color: Colors.grey.shade600),
             title: Text(item.name),
-            trailing: Text(_formatCurrency(item.amount, locale), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(_formatCurrency(item.amount, locale), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red, size: 22), onPressed: () => onDelete(index),),
+              ],
+            ),
           );
         }),
       ),
     );
   }
 
-  Widget _buildExpensePanelBody({required List<ExpenseItem> items, required String? locale, required Function(int) onEdit}) {
+  Widget _buildExpensePanelBody({required List<ExpenseItem> items, required String? locale, required Function(int) onEdit, required Function(int) onDelete}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16.0).copyWith(bottom: 16.0),
       child: Column(
@@ -585,14 +626,20 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
             subtitle: showPayoffDetails
                 ? Text('Total: ${_formatCurrency(item.totalAmount, locale)} ・ $months months to pay off', style: TextStyle(fontSize: 12, color: Colors.grey.shade500))
                 : null,
-            trailing: Text(_formatCurrency(item.monthlyPayment, locale), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(_formatCurrency(item.monthlyPayment, locale), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red, size: 22), onPressed: () => onDelete(index),),
+              ],
+            ),
           );
         }),
       ),
     );
   }
 
-  Widget _buildSavingPanelBody({required List<SavingItem> items, required String? locale, required Function(int) onEdit}) {
+  Widget _buildSavingPanelBody({required List<SavingItem> items, required String? locale, required Function(int) onEdit, required Function(int) onDelete}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16.0).copyWith(bottom: 16.0),
       child: Column(
@@ -612,14 +659,19 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
             leading: Icon(item.icon, size: 20, color: Colors.grey.shade600),
             title: Text(item.name),
             subtitle: subtitle,
-            trailing: Text(_formatCurrency(item.monthlyContribution, locale), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(_formatCurrency(item.monthlyContribution, locale), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red, size: 22), onPressed: () => onDelete(index),),
+              ],
+            ),
           );
         }),
       ),
     );
   }
 
-  /// The result card at the bottom of the screen.
   Widget _buildResultCard(double amount, bool isPositive, String? locale) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
@@ -636,6 +688,88 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
           const SizedBox(height: 8),
           Text(_formatCurrency(amount, locale), style: const TextStyle(fontSize: 36, color: Colors.white, fontWeight: FontWeight.bold)),
         ],
+      ),
+    );
+  }
+}
+
+
+// -------------------------------------------
+// --- NEW: History Screen Widget ---
+// -------------------------------------------
+class HistoryScreen extends StatefulWidget {
+  final List<DeletedItem> deletedItems;
+  final Function(DeletedItem) onUndo;
+
+  const HistoryScreen({super.key, required this.deletedItems, required this.onUndo});
+
+  @override
+  _HistoryScreenState createState() => _HistoryScreenState();
+}
+
+class _HistoryScreenState extends State<HistoryScreen> {
+  // Get the item name for display
+  String _getItemName(Object item) {
+    if (item is TransactionItem) return item.name;
+    if (item is ExpenseItem) return item.name;
+    if (item is SavingItem) return item.name;
+    return 'Unknown Item';
+  }
+
+  // Get the category icon for display
+  IconData _getCategoryIcon(Category category) {
+    switch (category) {
+      case Category.income: return Icons.account_balance_wallet_outlined;
+      case Category.expense: return Icons.receipt_long_outlined;
+      case Category.saving: return Icons.savings_outlined;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Deletion History'),
+        backgroundColor: Colors.grey[50],
+        elevation: 0,
+      ),
+      body: widget.deletedItems.isEmpty
+          ? const Center(child: Text('No recently deleted items.'))
+          : ListView.builder(
+        itemCount: widget.deletedItems.length,
+        itemBuilder: (context, index) {
+          final deletedItem = widget.deletedItems[index];
+          return ListTile(
+            leading: Icon(_getCategoryIcon(deletedItem.category)),
+            title: Text(_getItemName(deletedItem.item)),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.undo, color: Colors.blue),
+                  tooltip: 'Restore Item',
+                  onPressed: () {
+                    // Call the callback to restore in the main screen's state
+                    widget.onUndo(deletedItem);
+                    // Remove from the local list in the history screen
+                    setState(() {
+                      widget.deletedItems.removeAt(index);
+                    });
+                  },
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete_forever, color: Colors.red),
+                  tooltip: 'Delete Permanently',
+                  onPressed: () {
+                    setState(() {
+                      widget.deletedItems.removeAt(index);
+                    });
+                  },
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
