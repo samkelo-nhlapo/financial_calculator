@@ -5,10 +5,11 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 // --- Data Models ---
 
 /// Represents a simple financial transaction for income.
-class TransactionItem {String name;
-double amount;
-IconData icon;
-TransactionItem({required this.name, required this.amount, required this.icon});
+class TransactionItem {
+  String name;
+  double amount;
+  IconData icon;
+  TransactionItem({required this.name, required this.amount, required this.icon});
 }
 
 /// Represents a financial expense, which can be a recurring monthly cost
@@ -129,6 +130,12 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     SavingItem(name: 'Vacation Fund', monthlyContribution: 500, icon: Icons.beach_access_outlined, type: SavingType.goalBased, goalAmount: 6000),
     SavingItem(name: 'Emergency Fund', monthlyContribution: 250, icon: Icons.shield_outlined, type: SavingType.fixedPeriod, periodInMonths: 12),
   ];
+
+  // --- UI State for Expansion Panels ---
+  bool _isIncomeExpanded = true;
+  bool _isExpensesExpanded = true;
+  bool _isSavingsExpanded = true;
+
 
   String _formatCurrency(double amount, String? locale) {
     final formatLocale = locale ?? 'en_ZA';
@@ -383,286 +390,231 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
       body: Column(
         children: [
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              children: [
-                const SizedBox(height: 10),
-                _buildSimpleSectionCard(
-                  title: 'Income',
-                  total: totalIncome,
-                  items: _incomes,
-                  color: Colors.blue,
-                  icon: Icons.account_balance_wallet_outlined,
-                  onAdd: () => _showTransactionDialog(
-                    onSave: (name, amount) => setState(() => _incomes.add(TransactionItem(name: name, amount: amount, icon: Icons.add_card))),
-                  ),
-                  onEdit: (index) => _showTransactionDialog(
-                    item: _incomes[index],
-                    onSave: (name, amount) => setState(() {
-                      _incomes[index].name = name;
-                      _incomes[index].amount = amount;
-                    }),
-                  ),
-                  locale: locale,
+            // *** REFACTORED TO USE ExpansionPanelList ***
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                child: ExpansionPanelList(
+                  elevation: 1,
+                  expandedHeaderPadding: EdgeInsets.zero,
+                  expansionCallback: (int index, bool isExpanded) {
+                    setState(() {
+                      if (index == 0) _isIncomeExpanded = !_isIncomeExpanded;
+                      if (index == 1) _isExpensesExpanded = !_isExpensesExpanded;
+                      if (index == 2) _isSavingsExpanded = !_isSavingsExpanded;
+                    });
+                  },
+                  children: [
+                    // --- Income Panel ---
+                    _buildIncomePanel(context, locale, totalIncome),
+                    // --- Expenses Panel ---
+                    _buildExpensesPanel(context, locale, totalExpenses),
+                    // --- Savings Panel ---
+                    _buildSavingsPanel(context, locale, totalSavings),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                _buildExpenseSectionCard(
-                  title: 'Expenses',
-                  total: totalExpenses,
-                  items: _expenses,
-                  color: Colors.orange,
-                  icon: Icons.receipt_long_outlined,
-                  onAdd: () => _showExpenseDialog(
-                    onSave: (name, totalAmount, monthlyPayment, isPayoff) => setState(() => _expenses.add(ExpenseItem(
-                      name: name,
-                      totalAmount: totalAmount,
-                      monthlyPayment: monthlyPayment,
-                      isPayoff: isPayoff,
-                      icon: Icons.receipt_outlined,
-                    ))),
-                  ),
-                  onEdit: (index) => _showExpenseDialog(
-                    item: _expenses[index],
-                    onSave: (name, totalAmount, monthlyPayment, isPayoff) => setState(() {
-                      _expenses[index].name = name;
-                      _expenses[index].totalAmount = totalAmount;
-                      _expenses[index].monthlyPayment = monthlyPayment;
-                      _expenses[index].isPayoff = isPayoff;
-                    }),
-                  ),
-                  locale: locale,
-                ),
-                const SizedBox(height: 16),
-                _buildSavingSectionCard(
-                  title: 'Savings',
-                  total: totalSavings,
-                  items: _savings,
-                  color: Colors.purple,
-                  icon: Icons.savings_outlined,
-                  onAdd: () => _showSavingDialog(
-                    onSave: (name, monthlyContribution, type, goalAmount, periodInMonths) => setState(() => _savings.add(SavingItem(
-                      name: name,
-                      monthlyContribution: monthlyContribution,
-                      type: type,
-                      goalAmount: goalAmount,
-                      periodInMonths: periodInMonths,
-                      icon: Icons.savings,
-                    ))),
-                  ),
-                  // *** FIX: Replaced _showTransactionDialog with _showSavingDialog ***
-                  onEdit: (index) => _showSavingDialog(
-                    item: _savings[index],
-                    onSave: (name, monthlyContribution, type, goalAmount, periodInMonths) => setState(() {
-                      _savings[index].name = name;
-                      _savings[index].monthlyContribution = monthlyContribution;
-                      _savings[index].type = type;
-                      _savings[index].goalAmount = goalAmount;
-                      _savings[index].periodInMonths = periodInMonths;
-                    }),
-                  ),
-                  locale: locale,
-                ),
-                const SizedBox(height: 20),
-              ],
+              ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0),
+            padding: const EdgeInsets.all(20.0),
             child: _buildResultCard(amountLeft, isPositive, locale),
           ),
-          const SizedBox(height: 30),
+          const SizedBox(height: 10),
         ],
       ),
     );
   }
 
-  /// Card builder for Income.
-  Widget _buildSimpleSectionCard({
+  // --- PANEL BUILDER WIDGETS ---
+
+  ExpansionPanel _buildIncomePanel(BuildContext context, String? locale, double total) {
+    return ExpansionPanel(
+      isExpanded: _isIncomeExpanded,
+      headerBuilder: (BuildContext context, bool isExpanded) {
+        return _buildPanelHeader(
+          title: 'Income',
+          total: total,
+          locale: locale,
+          icon: Icons.account_balance_wallet_outlined,
+          color: Colors.blue,
+          onAdd: () => _showTransactionDialog(
+            onSave: (name, amount) => setState(() => _incomes.add(TransactionItem(name: name, amount: amount, icon: Icons.add_card))),
+          ),
+        );
+      },
+      body: _buildSimplePanelBody(
+        items: _incomes,
+        locale: locale,
+        onEdit: (index) => _showTransactionDialog(
+          item: _incomes[index],
+          onSave: (name, amount) => setState(() {
+            _incomes[index].name = name;
+            _incomes[index].amount = amount;
+          }),
+        ),
+      ),
+    );
+  }
+
+  ExpansionPanel _buildExpensesPanel(BuildContext context, String? locale, double total) {
+    return ExpansionPanel(
+      isExpanded: _isExpensesExpanded,
+      headerBuilder: (BuildContext context, bool isExpanded) {
+        return _buildPanelHeader(
+          title: 'Expenses',
+          total: total,
+          locale: locale,
+          icon: Icons.receipt_long_outlined,
+          color: Colors.orange,
+          onAdd: () => _showExpenseDialog(
+            onSave: (name, totalAmount, monthlyPayment, isPayoff) => setState(() => _expenses.add(ExpenseItem(
+              name: name, totalAmount: totalAmount, monthlyPayment: monthlyPayment, isPayoff: isPayoff, icon: Icons.receipt_outlined,
+            ))),
+          ),
+        );
+      },
+      body: _buildExpensePanelBody(
+        items: _expenses,
+        locale: locale,
+        onEdit: (index) => _showExpenseDialog(
+          item: _expenses[index],
+          onSave: (name, totalAmount, monthlyPayment, isPayoff) => setState(() {
+            _expenses[index].name = name;
+            _expenses[index].totalAmount = totalAmount;
+            _expenses[index].monthlyPayment = monthlyPayment;
+            _expenses[index].isPayoff = isPayoff;
+          }),
+        ),
+      ),
+    );
+  }
+
+  ExpansionPanel _buildSavingsPanel(BuildContext context, String? locale, double total) {
+    return ExpansionPanel(
+      isExpanded: _isSavingsExpanded,
+      headerBuilder: (BuildContext context, bool isExpanded) {
+        return _buildPanelHeader(
+          title: 'Savings',
+          total: total,
+          locale: locale,
+          icon: Icons.savings_outlined,
+          color: Colors.purple,
+          onAdd: () => _showSavingDialog(
+            onSave: (name, monthlyContribution, type, goalAmount, periodInMonths) => setState(() => _savings.add(SavingItem(
+              name: name, monthlyContribution: monthlyContribution, type: type, goalAmount: goalAmount, periodInMonths: periodInMonths, icon: Icons.savings,
+            ))),
+          ),
+        );
+      },
+      body: _buildSavingPanelBody(
+        items: _savings,
+        locale: locale,
+        onEdit: (index) => _showSavingDialog(
+          item: _savings[index],
+          onSave: (name, monthlyContribution, type, goalAmount, periodInMonths) => setState(() {
+            _savings[index].name = name;
+            _savings[index].monthlyContribution = monthlyContribution;
+            _savings[index].type = type;
+            _savings[index].goalAmount = goalAmount;
+            _savings[index].periodInMonths = periodInMonths;
+          }),
+        ),
+      ),
+    );
+  }
+
+  // --- UI HELPER WIDGETS for Panels ---
+
+  Widget _buildPanelHeader({
     required String title,
     required double total,
-    required List<TransactionItem> items,
+    required String? locale,
     required IconData icon,
     required Color color,
     required VoidCallback onAdd,
-    required Function(int) onEdit,
-    required String? locale,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))]),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return ListTile(
+      leading: Icon(icon, size: 28, color: color),
+      title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(children: [Icon(icon, size: 24, color: color), const SizedBox(width: 8), Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.grey.shade700))]),
-              Text(_formatCurrency(total, locale), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
-            ],
+          Text(_formatCurrency(total, locale), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500)),
+          IconButton(
+            icon: Icon(Icons.add_circle_outline, color: color, size: 28),
+            onPressed: onAdd,
           ),
-          const Divider(height: 20),
-          ...List.generate(items.length, (index) {
-            final item = items[index];
-            return InkWell(
-              onTap: () => onEdit(index),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(children: [Icon(item.icon, size: 20, color: Colors.grey.shade500), const SizedBox(width: 8), Text(item.name, style: TextStyle(fontSize: 15, color: Colors.grey.shade600))]),
-                    Text(_formatCurrency(item.amount, locale), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
-                  ],
-                ),
-              ),
-            );
-          }),
-          const SizedBox(height: 8),
-          Center(child: IconButton(icon: Icon(Icons.add_circle_outline, color: color, size: 28), onPressed: onAdd)),
         ],
       ),
     );
   }
 
-  /// Dedicated card builder for the "Expenses" section.
-  Widget _buildExpenseSectionCard({
-    required String title,
-    required double total,
-    required List<ExpenseItem> items,
-    required IconData icon,
-    required Color color,
-    required VoidCallback onAdd,
-    required Function(int) onEdit,
-    required String? locale,
-  }) {
+  Widget _buildSimplePanelBody({required List<TransactionItem> items, required String? locale, required Function(int) onEdit}) {
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))]),
+      padding: const EdgeInsets.symmetric(horizontal: 16.0).copyWith(bottom: 16.0),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(children: [Icon(icon, size: 24, color: color), const SizedBox(width: 8), Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.grey.shade700))]),
-              Text(_formatCurrency(total, locale), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
-            ],
-          ),
-          const Divider(height: 20),
-          ...List.generate(items.length, (index) {
-            final item = items[index];
-            final months = item.monthsToPayOff;
-            bool showPayoffDetails = item.isPayoff && months != null && months > 1;
-
-            return InkWell(
-              onTap: () => onEdit(index),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8.0),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(children: [Icon(item.icon, size: 20, color: Colors.grey.shade500), const SizedBox(width: 8), Text(item.name, style: TextStyle(fontSize: 15, color: Colors.grey.shade600))]),
-                        Text(_formatCurrency(item.monthlyPayment, locale), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
-                      ],
-                    ),
-                    if (showPayoffDetails)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4.0, left: 28.0, right: 4.0),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('Total: ${_formatCurrency(item.totalAmount, locale)}', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
-                            Text('$months months to pay off', style: TextStyle(fontSize: 12, color: Colors.grey.shade500, fontWeight: FontWeight.w500)),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            );
-          }),
-          const SizedBox(height: 8),
-          Center(child: IconButton(icon: Icon(Icons.add_circle_outline, color: color, size: 28), onPressed: onAdd)),
-        ],
+        children: List.generate(items.length, (index) {
+          final item = items[index];
+          return ListTile(
+            dense: true,
+            onTap: () => onEdit(index),
+            leading: Icon(item.icon, size: 20, color: Colors.grey.shade600),
+            title: Text(item.name),
+            trailing: Text(_formatCurrency(item.amount, locale), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+          );
+        }),
       ),
     );
   }
 
-  /// Dedicated card builder for the "Savings" section.
-  Widget _buildSavingSectionCard({
-    required String title,
-    required double total,
-    required List<SavingItem> items,
-    required IconData icon,
-    required Color color,
-    required VoidCallback onAdd,
-    required Function(int) onEdit,
-    required String? locale,
-  }) {
+  Widget _buildExpensePanelBody({required List<ExpenseItem> items, required String? locale, required Function(int) onEdit}) {
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))]),
+      padding: const EdgeInsets.symmetric(horizontal: 16.0).copyWith(bottom: 16.0),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(children: [Icon(icon, size: 24, color: color), const SizedBox(width: 8), Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.grey.shade700))]),
-              Text(_formatCurrency(total, locale), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
-            ],
-          ),
-          const Divider(height: 20),
-          ...List.generate(items.length, (index) {
-            final item = items[index];
-            Widget? details;
+        children: List.generate(items.length, (index) {
+          final item = items[index];
+          final months = item.monthsToPayOff;
+          bool showPayoffDetails = item.isPayoff && months != null && months > 1;
 
-            if (item.type == SavingType.goalBased && item.monthsToReachGoal != null) {
-              details = Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Goal: ${_formatCurrency(item.goalAmount!, locale)}', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
-                  Text('${item.monthsToReachGoal} months to goal', style: TextStyle(fontSize: 12, color: Colors.grey.shade500, fontWeight: FontWeight.w500)),
-                ],
-              );
-            } else if (item.type == SavingType.fixedPeriod && item.totalSavedAtEnd != null) {
-              details = Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('${item.periodInMonths} month period', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
-                  Text('Ends at: ${_formatCurrency(item.totalSavedAtEnd!, locale)}', style: TextStyle(fontSize: 12, color: Colors.grey.shade500, fontWeight: FontWeight.w500)),
-                ],
-              );
-            }
+          return ListTile(
+            dense: true,
+            onTap: () => onEdit(index),
+            leading: Icon(item.icon, size: 20, color: Colors.grey.shade600),
+            title: Text(item.name),
+            subtitle: showPayoffDetails
+                ? Text('Total: ${_formatCurrency(item.totalAmount, locale)} ・ $months months to pay off', style: TextStyle(fontSize: 12, color: Colors.grey.shade500))
+                : null,
+            trailing: Text(_formatCurrency(item.monthlyPayment, locale), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+          );
+        }),
+      ),
+    );
+  }
 
-            return InkWell(
-              onTap: () => onEdit(index),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8.0),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(children: [Icon(item.icon, size: 20, color: Colors.grey.shade500), const SizedBox(width: 8), Text(item.name, style: TextStyle(fontSize: 15, color: Colors.grey.shade600))]),
-                        Text(_formatCurrency(item.monthlyContribution, locale), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
-                      ],
-                    ),
-                    if (details != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4.0, left: 28.0, right: 4.0),
-                        child: details,
-                      ),
-                  ],
-                ),
-              ),
-            );
-          }),
-          const SizedBox(height: 8),
-          Center(child: IconButton(icon: Icon(Icons.add_circle_outline, color: color, size: 28), onPressed: onAdd)),
-        ],
+  Widget _buildSavingPanelBody({required List<SavingItem> items, required String? locale, required Function(int) onEdit}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0).copyWith(bottom: 16.0),
+      child: Column(
+        children: List.generate(items.length, (index) {
+          final item = items[index];
+          Widget? subtitle;
+
+          if (item.type == SavingType.goalBased && item.monthsToReachGoal != null) {
+            subtitle = Text('Goal: ${_formatCurrency(item.goalAmount!, locale)} ・ ${item.monthsToReachGoal} months to goal', style: TextStyle(fontSize: 12, color: Colors.grey.shade500));
+          } else if (item.type == SavingType.fixedPeriod && item.totalSavedAtEnd != null) {
+            subtitle = Text('${item.periodInMonths} month period ・ Ends at: ${_formatCurrency(item.totalSavedAtEnd!, locale)}', style: TextStyle(fontSize: 12, color: Colors.grey.shade500));
+          }
+
+          return ListTile(
+            dense: true,
+            onTap: () => onEdit(index),
+            leading: Icon(item.icon, size: 20, color: Colors.grey.shade600),
+            title: Text(item.name),
+            subtitle: subtitle,
+            trailing: Text(_formatCurrency(item.monthlyContribution, locale), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+          );
+        }),
       ),
     );
   }
