@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:share_plus/share_plus.dart'; // Import the share_plus package
 
-// --- Data Models (FIX: Added missing definitions) ---
+// --- Data Models ---
 
 /// Enum to identify the category of a transaction.
 enum Category { income, expense, saving }
@@ -221,8 +222,39 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     setState(() {});
   }
 
+  /// Generates a text summary and shares it.
+  void _shareSummary() {
+    final String? locale = Localizations.localeOf(context).toString();
 
-  // --- DIALOG AND EDITING LOGIC (FIX: Implemented placeholder methods) ---
+    // Calculate totals
+    double totalIncome = _incomes.fold(0, (sum, item) => sum + item.amount);
+    double totalExpenses = _expenses.fold(0, (sum, item) => sum + item.monthlyPayment);
+    double totalSavings = _savings.fold(0, (sum, item) => sum + item.monthlyContribution);
+    double amountLeft = totalIncome - totalExpenses - totalSavings;
+
+    // Build the text string
+    final summaryString = """
+**My Monthly Financial Summary**
+
+**INCOME: ${_formatCurrency(totalIncome, locale)}**
+${_incomes.map((i) => "- ${i.name}: ${_formatCurrency(i.amount, locale)}").join('\n')}
+
+**EXPENSES: ${_formatCurrency(totalExpenses, locale)}**
+${_expenses.map((e) => "- ${e.name}: ${_formatCurrency(e.monthlyPayment, locale)}").join('\n')}
+
+**SAVINGS: ${_formatCurrency(totalSavings, locale)}**
+${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, locale)}").join('\n')}
+
+--------------------
+**DISPOSABLE INCOME: ${_formatCurrency(amountLeft, locale)}**
+""";
+
+    // **FIX:** Use Share.share without the 'subject' parameter to show all apps.
+    Share.share(summaryString);
+  }
+
+
+  // --- DIALOG AND EDITING LOGIC ---
   void _showTransactionDialog({TransactionItem? item, required Function(String name, double amount) onSave}) {
     final nameController = TextEditingController(text: item?.name);
     final amountController = TextEditingController(text: item?.amount.toString() ?? '');
@@ -455,6 +487,12 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
         title: const Text('Financial Summary', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black87)),
         centerTitle: true,
         actions: [
+          // Share button
+          IconButton(
+            icon: const Icon(Icons.share),
+            onPressed: _shareSummary,
+            tooltip: 'Share Summary',
+          ),
           IconButton(
             icon: const Icon(Icons.history),
             onPressed: _navigateToHistory,
@@ -565,7 +603,8 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     );
   }
 
-  // --- UI HELPER WIDGETS for Panels (FIX: Implemented placeholder methods) ---
+
+  // --- UI HELPER WIDGETS for Panels ---
 
   Widget _buildPanelHeader({required String title, required double total, required String? locale, required IconData icon, required Color color, required VoidCallback onAdd,}) {
     return ListTile(
