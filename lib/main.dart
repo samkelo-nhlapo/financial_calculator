@@ -249,7 +249,7 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
 **DISPOSABLE INCOME: ${_formatCurrency(amountLeft, locale)}**
 """;
 
-    // **FIX:** Use Share.share without the 'subject' parameter to show all apps.
+    // Use Share.share without the 'subject' parameter to show all apps.
     Share.share(summaryString);
   }
 
@@ -278,6 +278,7 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                 TextFormField(
                   controller: amountController,
                   decoration: const InputDecoration(labelText: 'Amount'),
+                  // FIX: Ensure correct keyboard is shown
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   validator: (value) {
                     if (value == null || value.isEmpty) return 'Please enter an amount';
@@ -338,6 +339,7 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                         TextFormField(
                           controller: totalAmountController,
                           decoration: const InputDecoration(labelText: 'Total Amount'),
+                          // FIX: Ensure correct keyboard is shown
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           validator: (value) {
                             if (isPayoff && (double.tryParse(value ?? '') == null)) {
@@ -349,6 +351,7 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                       TextFormField(
                         controller: monthlyPaymentController,
                         decoration: InputDecoration(labelText: isPayoff ? 'Monthly Payment' : 'Monthly Cost'),
+                        // FIX: Ensure correct keyboard is shown
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         validator: (value) => (double.tryParse(value ?? '') == null) ? 'Enter a valid number' : null,
                       ),
@@ -423,6 +426,7 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                       TextFormField(
                         controller: monthlyContributionController,
                         decoration: const InputDecoration(labelText: 'Monthly Contribution'),
+                        // FIX: Ensure correct keyboard is shown
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         validator: (value) => (double.tryParse(value ?? '') == null) ? 'Enter a valid contribution' : null,
                       ),
@@ -430,6 +434,7 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                         TextFormField(
                           controller: goalAmountController,
                           decoration: const InputDecoration(labelText: 'Saving Goal Amount'),
+                          // FIX: Ensure correct keyboard is shown
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           validator: (value) => (type == SavingType.goalBased && double.tryParse(value ?? '') == null) ? 'Enter a valid goal' : null,
                         )
@@ -437,6 +442,7 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                         TextFormField(
                           controller: periodController,
                           decoration: const InputDecoration(labelText: 'Period (in months)'),
+                          // FIX: Use integer-only keyboard for months
                           keyboardType: TextInputType.number,
                           validator: (value) => (type == SavingType.fixedPeriod && int.tryParse(value ?? '') == null) ? 'Enter a valid number of months' : null,
                         ),
