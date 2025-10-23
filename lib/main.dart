@@ -145,15 +145,18 @@ class LocalStorageService {
   static const String _incomesKey = 'incomes';
   static const String _expensesKey = 'expenses';
   static const String _savingsKey = 'savings';
+  // FIX: Added a key for recently deleted items to persist them
+  static const String _recentlyDeletedKey = 'recentlyDeleted';
 
   Future<void> saveData({
     required List<TransactionItem> incomes,
     required List<ExpenseItem> expenses,
     required List<SavingItem> savings,
+    // FIX: Add recentlyDeleted to be saved
+    required List<DeletedItem> recentlyDeleted,
   }) async {
     final prefs = await SharedPreferences.getInstance();
 
-    // Convert lists to JSON strings and save
     final incomesJson = jsonEncode(incomes.map((item) => item.toJson()).toList());
     await prefs.setString(_incomesKey, incomesJson);
 
@@ -162,17 +165,32 @@ class LocalStorageService {
 
     final savingsJson = jsonEncode(savings.map((item) => item.toJson()).toList());
     await prefs.setString(_savingsKey, savingsJson);
+
+    // FIX: Persist the recently deleted list
+    // Note: We need a more robust way to serialize DeletedItem
+    final recentlyDeletedJson = jsonEncode(recentlyDeleted.map((deleted) {
+      dynamic itemJson;
+      if (deleted.item is TransactionItem) {
+        itemJson = (deleted.item as TransactionItem).toJson();
+      } else if (deleted.item is ExpenseItem) {
+        itemJson = (deleted.item as ExpenseItem).toJson();
+      } else if (deleted.item is SavingItem) {
+        itemJson = (deleted.item as SavingItem).toJson();
+      }
+      return {'category': deleted.category.index, 'item': itemJson};
+    }).toList());
+    await prefs.setString(_recentlyDeletedKey, recentlyDeletedJson);
   }
 
   Future<Map<String, List<dynamic>>> loadData() async {
     final prefs = await SharedPreferences.getInstance();
 
-    // Load JSON strings
     final incomesJson = prefs.getString(_incomesKey);
     final expensesJson = prefs.getString(_expensesKey);
     final savingsJson = prefs.getString(_savingsKey);
+    // FIX: Load the recently deleted list
+    final recentlyDeletedJson = prefs.getString(_recentlyDeletedKey);
 
-    // Decode JSON and create lists
     final List<TransactionItem> incomes = incomesJson != null
         ? (jsonDecode(incomesJson) as List).map((i) => TransactionItem.fromJson(i)).toList()
         : [];
@@ -185,10 +203,33 @@ class LocalStorageService {
         ? (jsonDecode(savingsJson) as List).map((i) => SavingItem.fromJson(i)).toList()
         : [];
 
+    // FIX: Deserialize the recently deleted list
+    final List<DeletedItem> recentlyDeleted = [];
+    if (recentlyDeletedJson != null) {
+      final List<dynamic> decodedList = jsonDecode(recentlyDeletedJson);
+      for (var map in decodedList) {
+        Category category = Category.values[map['category']];
+        Object item;
+        switch (category) {
+          case Category.income:
+            item = TransactionItem.fromJson(map['item']);
+            break;
+          case Category.expense:
+            item = ExpenseItem.fromJson(map['item']);
+            break;
+          case Category.saving:
+            item = SavingItem.fromJson(map['item']);
+            break;
+        }
+        recentlyDeleted.add(DeletedItem(item: item, category: category));
+      }
+    }
+
     return {
       'incomes': incomes,
       'expenses': expenses,
       'savings': savings,
+      'recentlyDeleted': recentlyDeleted,
     };
   }
 }
@@ -241,13 +282,11 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   List<ExpenseItem> _expenses = [];
   List<SavingItem> _savings = [];
 
-  // NEW: Service for persistence
   final LocalStorageService _storageService = LocalStorageService();
 
-  /// List to hold recently deleted items for the undo feature.
-  final List<DeletedItem> _recentlyDeleted = [];
+  // FIX: This list is also now loaded from persistence
+  List<DeletedItem> _recentlyDeleted = [];
 
-  // --- UI State for Expansion Panels ---
   bool _isIncomeExpanded = true;
   bool _isExpensesExpanded = true;
   bool _isSavingsExpanded = true;
@@ -259,13 +298,15 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _loadData();
   }
 
-  // --- NEW: Persistence Methods ---
+  // --- Persistence Methods ---
   Future<void> _loadData() async {
     final data = await _storageService.loadData();
     setState(() {
       _incomes = data['incomes'] as List<TransactionItem>;
       _expenses = data['expenses'] as List<ExpenseItem>;
       _savings = data['savings'] as List<SavingItem>;
+      // FIX: Load recently deleted items as well
+      _recentlyDeleted = data['recentlyDeleted'] as List<DeletedItem>;
       _isLoading = false;
     });
   }
@@ -275,6 +316,8 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
       incomes: _incomes,
       expenses: _expenses,
       savings: _savings,
+      // FIX: Pass recently deleted list to be saved
+      recentlyDeleted: _recentlyDeleted,
     );
   }
 
@@ -283,9 +326,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     return NumberFormat.simpleCurrency(locale: formatLocale).format(amount);
   }
 
-  // --- Core Logic (Now includes _saveData calls) ---
-
-  /// Generic delete function that moves an item to the recently deleted list.
+  // --- Core Logic ---
   void _deleteItem(int index, Category category) {
     Object itemToDelete;
     switch (category) {
@@ -306,7 +347,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
       _saveData(); // Save state after deletion
     });
 
-    // Show a snackbar with an undo option
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: const Text('Item deleted'),
@@ -318,7 +358,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     );
   }
 
-  /// Restores the most recently deleted item.
   void _undoDelete() {
     if (_recentlyDeleted.isEmpty) return;
 
@@ -329,7 +368,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     });
   }
 
-  /// Restores an item from the history screen to its original list.
   void _restoreItem(DeletedItem deletedItem) {
     switch (deletedItem.category) {
       case Category.income:
@@ -344,7 +382,14 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     }
   }
 
-  /// Navigates to the history screen.
+  // FIX: New method to handle permanent deletion
+  void _deleteItemPermanently(DeletedItem itemToDelete) {
+    setState(() {
+      _recentlyDeleted.removeWhere((element) => element.item == itemToDelete.item);
+      _saveData(); // Save the updated recently deleted list
+    });
+  }
+
   void _navigateToHistory() async {
     await Navigator.push(
       context,
@@ -353,7 +398,13 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
           deletedItems: _recentlyDeleted,
           onUndo: (item) {
             _restoreItem(item);
+            _recentlyDeleted.remove(item);
             _saveData(); // Save state after restoring from history
+            setState(() {}); // Re-render the main screen
+          },
+          // FIX: Pass the new callback
+          onDeletePermanently: (item) {
+            _deleteItemPermanently(item);
           },
         ),
       ),
@@ -362,17 +413,14 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     setState(() {});
   }
 
-  /// Generates a text summary and shares it.
   void _shareSummary() {
     final String? locale = Localizations.localeOf(context).toString();
 
-    // Calculate totals
     double totalIncome = _incomes.fold(0, (sum, item) => sum + item.amount);
     double totalExpenses = _expenses.fold(0, (sum, item) => sum + item.monthlyPayment);
     double totalSavings = _savings.fold(0, (sum, item) => sum + item.monthlyContribution);
     double amountLeft = totalIncome - totalExpenses - totalSavings;
 
-    // Build the text string
     final summaryString = """
 **My Monthly Financial Summary**
 
@@ -391,7 +439,6 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
 
     Share.share(summaryString);
   }
-
 
   // --- DIALOG AND EDITING LOGIC (Updated to call _saveData) ---
   void _showTransactionDialog({TransactionItem? item, required Function(String name, double amount) onSave}) {
@@ -813,7 +860,6 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
     );
   }
 
-  // Updated to include delete button
   Widget _buildSimplePanelBody({required List<TransactionItem> items, required String? locale, required Function(int) onEdit, required Function(int) onDelete}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16.0).copyWith(bottom: 16.0),
@@ -927,15 +973,21 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
 class HistoryScreen extends StatefulWidget {
   final List<DeletedItem> deletedItems;
   final Function(DeletedItem) onUndo;
+  // FIX: Add the new callback for permanent deletion
+  final Function(DeletedItem) onDeletePermanently;
 
-  const HistoryScreen({super.key, required this.deletedItems, required this.onUndo});
+  const HistoryScreen({
+    super.key,
+    required this.deletedItems,
+    required this.onUndo,
+    required this.onDeletePermanently, // FIX: Require the new callback
+  });
 
   @override
   _HistoryScreenState createState() => _HistoryScreenState();
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  // Get the item name for display
   String _getItemName(Object item) {
     if (item is TransactionItem) return item.name;
     if (item is ExpenseItem) return item.name;
@@ -943,7 +995,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return 'Unknown Item';
   }
 
-  // Get the category icon for display
   IconData _getCategoryIcon(Category category) {
     switch (category) {
       case Category.income: return Icons.account_balance_wallet_outlined;
@@ -976,18 +1027,19 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   icon: const Icon(Icons.undo, color: Colors.blue),
                   tooltip: 'Restore Item',
                   onPressed: () {
-                    // Call the callback to restore in the main screen's state
                     widget.onUndo(deletedItem);
-                    // Remove from the local list in the history screen
-                    setState(() {
-                      widget.deletedItems.removeAt(index);
-                    });
+                    // The UI will update when the previous screen rebuilds state
+                    // No need for setState here if Navigator.pop rebuilds the caller
                   },
                 ),
                 IconButton(
                   icon: const Icon(Icons.delete_forever, color: Colors.red),
                   tooltip: 'Delete Permanently',
                   onPressed: () {
+                    // FIX: Use the new callback to handle proper deletion
+                    widget.onDeletePermanently(deletedItem);
+                    // The main screen handles the state update, so we just
+                    // need to reflect the change on this screen.
                     setState(() {
                       widget.deletedItems.removeAt(index);
                     });
