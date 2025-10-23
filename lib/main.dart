@@ -224,7 +224,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
 
   /// Generates a text summary and shares it.
   void _shareSummary() {
-    final String? locale = Localizations.localeOf(context).toString();
+    final String locale = Localizations.localeOf(context).toString();
 
     // Calculate totals
     double totalIncome = _incomes.fold(0, (sum, item) => sum + item.amount);
@@ -477,7 +477,7 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
 
   @override
   Widget build(BuildContext context) {
-    final String? locale = Localizations.localeOf(context).toString();
+    final String locale = Localizations.localeOf(context).toString();
 
     double totalIncome = _incomes.fold(0, (sum, item) => sum + item.amount);
     double totalExpenses = _expenses.fold(0, (sum, item) => sum + item.monthlyPayment);
