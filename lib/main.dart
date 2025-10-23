@@ -5,19 +5,15 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 
-// --- Data Models (Updated with JSON serialization) ---
-
-/// Enum to identify the category of a transaction.
+// --- Data Models ---
 enum Category { income, expense, saving }
 
-/// Represents a simple financial transaction for income.
 class TransactionItem {
   String name;
   double amount;
   IconData icon;
   TransactionItem({required this.name, required this.amount, required this.icon});
 
-  // Serialization
   factory TransactionItem.fromJson(Map<String, dynamic> json) {
     return TransactionItem(
       name: json['name'],
@@ -27,15 +23,10 @@ class TransactionItem {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'name': name,
-      'amount': amount,
-      'icon': icon.codePoint,
-    };
+    return {'name': name, 'amount': amount, 'icon': icon.codePoint};
   }
 }
 
-/// Represents a financial expense.
 class ExpenseItem {
   String name;
   double totalAmount;
@@ -56,7 +47,6 @@ class ExpenseItem {
     return (totalAmount / monthlyPayment).ceil();
   }
 
-  // Serialization
   factory ExpenseItem.fromJson(Map<String, dynamic> json) {
     return ExpenseItem(
       name: json['name'],
@@ -78,10 +68,8 @@ class ExpenseItem {
   }
 }
 
-/// Enum to define the type of saving plan.
 enum SavingType { goalBased, fixedPeriod }
 
-/// Represents a saving plan.
 class SavingItem {
   String name;
   double monthlyContribution;
@@ -109,7 +97,6 @@ class SavingItem {
     return monthlyContribution * periodInMonths!;
   }
 
-  // Serialization
   factory SavingItem.fromJson(Map<String, dynamic> json) {
     return SavingItem(
       name: json['name'],
@@ -133,41 +120,31 @@ class SavingItem {
   }
 }
 
-/// Wraps a deleted item to keep track of its original category.
 class DeletedItem {
   final Object item;
   final Category category;
   DeletedItem({required this.item, required this.category});
 }
 
-// --- NEW: Local Storage Service ---
+// --- Local Storage Service ---
 class LocalStorageService {
   static const String _incomesKey = 'incomes';
   static const String _expensesKey = 'expenses';
   static const String _savingsKey = 'savings';
-  // FIX: Added a key for recently deleted items to persist them
   static const String _recentlyDeletedKey = 'recentlyDeleted';
 
   Future<void> saveData({
     required List<TransactionItem> incomes,
     required List<ExpenseItem> expenses,
     required List<SavingItem> savings,
-    // FIX: Add recentlyDeleted to be saved
     required List<DeletedItem> recentlyDeleted,
   }) async {
     final prefs = await SharedPreferences.getInstance();
 
-    final incomesJson = jsonEncode(incomes.map((item) => item.toJson()).toList());
-    await prefs.setString(_incomesKey, incomesJson);
+    await prefs.setString(_incomesKey, jsonEncode(incomes.map((item) => item.toJson()).toList()));
+    await prefs.setString(_expensesKey, jsonEncode(expenses.map((item) => item.toJson()).toList()));
+    await prefs.setString(_savingsKey, jsonEncode(savings.map((item) => item.toJson()).toList()));
 
-    final expensesJson = jsonEncode(expenses.map((item) => item.toJson()).toList());
-    await prefs.setString(_expensesKey, expensesJson);
-
-    final savingsJson = jsonEncode(savings.map((item) => item.toJson()).toList());
-    await prefs.setString(_savingsKey, savingsJson);
-
-    // FIX: Persist the recently deleted list
-    // Note: We need a more robust way to serialize DeletedItem
     final recentlyDeletedJson = jsonEncode(recentlyDeleted.map((deleted) {
       dynamic itemJson;
       if (deleted.item is TransactionItem) {
@@ -188,22 +165,18 @@ class LocalStorageService {
     final incomesJson = prefs.getString(_incomesKey);
     final expensesJson = prefs.getString(_expensesKey);
     final savingsJson = prefs.getString(_savingsKey);
-    // FIX: Load the recently deleted list
     final recentlyDeletedJson = prefs.getString(_recentlyDeletedKey);
 
     final List<TransactionItem> incomes = incomesJson != null
         ? (jsonDecode(incomesJson) as List).map((i) => TransactionItem.fromJson(i)).toList()
         : [];
-
     final List<ExpenseItem> expenses = expensesJson != null
         ? (jsonDecode(expensesJson) as List).map((i) => ExpenseItem.fromJson(i)).toList()
         : [];
-
     final List<SavingItem> savings = savingsJson != null
         ? (jsonDecode(savingsJson) as List).map((i) => SavingItem.fromJson(i)).toList()
         : [];
 
-    // FIX: Deserialize the recently deleted list
     final List<DeletedItem> recentlyDeleted = [];
     if (recentlyDeletedJson != null) {
       final List<dynamic> decodedList = jsonDecode(recentlyDeletedJson);
@@ -234,12 +207,10 @@ class LocalStorageService {
   }
 }
 
-
 void main() {
   runApp(const MyApp());
 }
 
-/// The root widget of the financial calculator application.
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
@@ -257,40 +228,32 @@ class MyApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      supportedLocales: const [
-        Locale('en', ''),
-        Locale('en', 'ZA'),
-        Locale('en', 'US'),
-      ],
+      supportedLocales: const [Locale('en', ''), Locale('en', 'ZA'), Locale('en', 'US')],
       home: const ExpenseScreen(),
       debugShowCheckedModeBanner: false,
     );
   }
 }
 
-/// The main screen of the application.
 class ExpenseScreen extends StatefulWidget {
   const ExpenseScreen({super.key});
   @override
   _ExpenseScreenState createState() => _ExpenseScreenState();
 }
 
-/// The state for the [ExpenseScreen].
 class _ExpenseScreenState extends State<ExpenseScreen> {
-  // --- Data Lists (Now populated from local storage) ---
   List<TransactionItem> _incomes = [];
   List<ExpenseItem> _expenses = [];
   List<SavingItem> _savings = [];
+  List<DeletedItem> _recentlyDeleted = [];
 
   final LocalStorageService _storageService = LocalStorageService();
-
-  // FIX: This list is also now loaded from persistence
-  List<DeletedItem> _recentlyDeleted = [];
 
   bool _isIncomeExpanded = true;
   bool _isExpensesExpanded = true;
   bool _isSavingsExpanded = true;
   bool _isLoading = true;
+  bool _initializationError = false;
 
   @override
   void initState() {
@@ -298,27 +261,51 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _loadData();
   }
 
-  // --- Persistence Methods ---
   Future<void> _loadData() async {
-    final data = await _storageService.loadData();
     setState(() {
-      _incomes = data['incomes'] as List<TransactionItem>;
-      _expenses = data['expenses'] as List<ExpenseItem>;
-      _savings = data['savings'] as List<SavingItem>;
-      // FIX: Load recently deleted items as well
-      _recentlyDeleted = data['recentlyDeleted'] as List<DeletedItem>;
-      _isLoading = false;
+      _isLoading = true;
+      _initializationError = false;
     });
+    try {
+      final data = await _storageService.loadData();
+      setState(() {
+        _incomes = data['incomes'] as List<TransactionItem>;
+        _expenses = data['expenses'] as List<ExpenseItem>;
+        _savings = data['savings'] as List<SavingItem>;
+        _recentlyDeleted = data['recentlyDeleted'] as List<DeletedItem>;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+        _initializationError = true;
+      });
+      _showErrorSnackBar("Failed to load data. Please try again.");
+    }
   }
 
   Future<void> _saveData() async {
-    await _storageService.saveData(
-      incomes: _incomes,
-      expenses: _expenses,
-      savings: _savings,
-      // FIX: Pass recently deleted list to be saved
-      recentlyDeleted: _recentlyDeleted,
-    );
+    try {
+      await _storageService.saveData(
+        incomes: _incomes,
+        expenses: _expenses,
+        savings: _savings,
+        recentlyDeleted: _recentlyDeleted,
+      );
+    } catch (e) {
+      _showErrorSnackBar("Could not save data. Changes may be lost.");
+    }
+  }
+
+  void _showErrorSnackBar(String message) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    }
   }
 
   String _formatCurrency(double amount, String? locale) {
@@ -326,7 +313,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     return NumberFormat.simpleCurrency(locale: formatLocale).format(amount);
   }
 
-  // --- Core Logic ---
   void _deleteItem(int index, Category category) {
     Object itemToDelete;
     switch (category) {
@@ -340,31 +326,25 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
         itemToDelete = _savings.removeAt(index);
         break;
     }
-
     final deletedItem = DeletedItem(item: itemToDelete, category: category);
     setState(() {
       _recentlyDeleted.add(deletedItem);
-      _saveData(); // Save state after deletion
+      _saveData();
     });
-
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: const Text('Item deleted'),
-        action: SnackBarAction(
-          label: 'UNDO',
-          onPressed: () => _undoDelete(),
-        ),
+        action: SnackBarAction(label: 'UNDO', onPressed: () => _undoDelete()),
       ),
     );
   }
 
   void _undoDelete() {
     if (_recentlyDeleted.isEmpty) return;
-
     final lastDeleted = _recentlyDeleted.removeLast();
     _restoreItem(lastDeleted);
     setState(() {
-      _saveData(); // Save state after undo
+      _saveData();
     });
   }
 
@@ -382,11 +362,10 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     }
   }
 
-  // FIX: New method to handle permanent deletion
   void _deleteItemPermanently(DeletedItem itemToDelete) {
     setState(() {
       _recentlyDeleted.removeWhere((element) => element.item == itemToDelete.item);
-      _saveData(); // Save the updated recently deleted list
+      _saveData();
     });
   }
 
@@ -395,32 +374,29 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
       context,
       MaterialPageRoute(
         builder: (context) => HistoryScreen(
-          deletedItems: _recentlyDeleted,
+          deletedItems: List.from(_recentlyDeleted), // Pass a copy
           onUndo: (item) {
+            // FIX: This is the single source of truth for the undo action
             _restoreItem(item);
             _recentlyDeleted.remove(item);
-            _saveData(); // Save state after restoring from history
-            setState(() {}); // Re-render the main screen
+            _saveData();
+            setState(() {});
           },
-          // FIX: Pass the new callback
           onDeletePermanently: (item) {
             _deleteItemPermanently(item);
           },
         ),
       ),
     );
-    // Refresh the main screen's state when returning from history
     setState(() {});
   }
 
   void _shareSummary() {
     final String? locale = Localizations.localeOf(context).toString();
-
     double totalIncome = _incomes.fold(0, (sum, item) => sum + item.amount);
     double totalExpenses = _expenses.fold(0, (sum, item) => sum + item.monthlyPayment);
     double totalSavings = _savings.fold(0, (sum, item) => sum + item.monthlyContribution);
     double amountLeft = totalIncome - totalExpenses - totalSavings;
-
     final summaryString = """
 **My Monthly Financial Summary**
 
@@ -436,16 +412,13 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
 --------------------
 **DISPOSABLE INCOME: ${_formatCurrency(amountLeft, locale)}**
 """;
-
     Share.share(summaryString);
   }
 
-  // --- DIALOG AND EDITING LOGIC (Updated to call _saveData) ---
   void _showTransactionDialog({TransactionItem? item, required Function(String name, double amount) onSave}) {
     final nameController = TextEditingController(text: item?.name);
     final amountController = TextEditingController(text: item?.amount.toString() ?? '');
     final formKey = GlobalKey<FormState>();
-
     showDialog(
       context: context,
       builder: (context) {
@@ -467,7 +440,9 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   validator: (value) {
                     if (value == null || value.isEmpty) return 'Please enter an amount';
-                    if (double.tryParse(value) == null) return 'Please enter a valid number';
+                    final number = double.tryParse(value);
+                    if (number == null) return 'Please enter a valid number';
+                    if (number <= 0) return 'Amount must be positive';
                     return null;
                   },
                 ),
@@ -480,7 +455,7 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
               onPressed: () {
                 if (formKey.currentState!.validate()) {
                   onSave(nameController.text, double.parse(amountController.text));
-                  _saveData(); // Save state after adding/editing
+                  _saveData();
                   Navigator.of(context).pop();
                 }
               },
@@ -492,13 +467,12 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
     );
   }
 
-  void _showExpenseDialog({ExpenseItem? item, required Function(String name, double totalAmount, double monthlyPayment, bool isPayoff) onSave,}) {
+  void _showExpenseDialog({ExpenseItem? item, required Function(String name, double totalAmount, double monthlyPayment, bool isPayoff) onSave}) {
     final nameController = TextEditingController(text: item?.name);
     final totalAmountController = TextEditingController(text: item?.totalAmount.toString() ?? '');
     final monthlyPaymentController = TextEditingController(text: item?.monthlyPayment.toString() ?? '');
     final formKey = GlobalKey<FormState>();
     bool isPayoff = item?.isPayoff ?? false;
-
     showDialog(
       context: context,
       builder: (context) {
@@ -528,8 +502,11 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                           decoration: const InputDecoration(labelText: 'Total Amount'),
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           validator: (value) {
-                            if (isPayoff && (double.tryParse(value ?? '') == null)) {
-                              return 'Enter a valid total';
+                            if (isPayoff) {
+                              if (value == null || value.isEmpty) return 'Enter a total';
+                              final number = double.tryParse(value);
+                              if (number == null) return 'Enter a valid number';
+                              if (number <= 0) return 'Amount must be positive';
                             }
                             return null;
                           },
@@ -538,7 +515,13 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                         controller: monthlyPaymentController,
                         decoration: InputDecoration(labelText: isPayoff ? 'Monthly Payment' : 'Monthly Cost'),
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        validator: (value) => (double.tryParse(value ?? '') == null) ? 'Enter a valid number' : null,
+                        validator: (value) {
+                          if (value == null || value.isEmpty) return 'Enter an amount';
+                          final number = double.tryParse(value);
+                          if (number == null) return 'Enter a valid number';
+                          if (number <= 0) return 'Amount must be positive';
+                          return null;
+                        },
                       ),
                     ],
                   ),
@@ -555,7 +538,7 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                         double.parse(monthlyPaymentController.text),
                         isPayoff,
                       );
-                      _saveData(); // Save state after adding/editing
+                      _saveData();
                       Navigator.of(context).pop();
                     }
                   },
@@ -569,14 +552,13 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
     );
   }
 
-  void _showSavingDialog({SavingItem? item, required Function(String name, double monthlyContribution, SavingType type, double? goalAmount, int? periodInMonths) onSave,}) {
+  void _showSavingDialog({SavingItem? item, required Function(String name, double monthlyContribution, SavingType type, double? goalAmount, int? periodInMonths) onSave}) {
     final nameController = TextEditingController(text: item?.name);
     final monthlyContributionController = TextEditingController(text: item?.monthlyContribution.toString() ?? '');
     final goalAmountController = TextEditingController(text: item?.goalAmount?.toString() ?? '');
     final periodController = TextEditingController(text: item?.periodInMonths?.toString() ?? '');
     final formKey = GlobalKey<FormState>();
     SavingType type = item?.type ?? SavingType.goalBased;
-
     showDialog(
       context: context,
       builder: (context) {
@@ -614,21 +596,43 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                         controller: monthlyContributionController,
                         decoration: const InputDecoration(labelText: 'Monthly Contribution'),
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        validator: (value) => (double.tryParse(value ?? '') == null) ? 'Enter a valid contribution' : null,
+                        validator: (value) {
+                          if (value == null || value.isEmpty) return 'Enter a contribution';
+                          final number = double.tryParse(value);
+                          if (number == null) return 'Enter a valid number';
+                          if (number <= 0) return 'Contribution must be positive';
+                          return null;
+                        },
                       ),
                       if (type == SavingType.goalBased)
                         TextFormField(
                           controller: goalAmountController,
                           decoration: const InputDecoration(labelText: 'Saving Goal Amount'),
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          validator: (value) => (type == SavingType.goalBased && double.tryParse(value ?? '') == null) ? 'Enter a valid goal' : null,
+                          validator: (value) {
+                            if (type == SavingType.goalBased) {
+                              if (value == null || value.isEmpty) return 'Enter a valid goal';
+                              final number = double.tryParse(value);
+                              if (number == null) return 'Enter a valid number';
+                              if (number <= 0) return 'Goal must be positive';
+                            }
+                            return null;
+                          },
                         )
-                      else // type == SavingType.fixedPeriod
+                      else
                         TextFormField(
                           controller: periodController,
                           decoration: const InputDecoration(labelText: 'Period (in months)'),
                           keyboardType: TextInputType.number,
-                          validator: (value) => (type == SavingType.fixedPeriod && int.tryParse(value ?? '') == null) ? 'Enter a valid number of months' : null,
+                          validator: (value) {
+                            if (type == SavingType.fixedPeriod) {
+                              if (value == null || value.isEmpty) return 'Enter a valid period';
+                              final number = int.tryParse(value);
+                              if (number == null) return 'Enter a valid number of months';
+                              if (number <= 0) return 'Period must be positive';
+                            }
+                            return null;
+                          },
                         ),
                     ],
                   ),
@@ -646,7 +650,7 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                         double.tryParse(goalAmountController.text),
                         int.tryParse(periodController.text),
                       );
-                      _saveData(); // Save state after adding/editing
+                      _saveData();
                       Navigator.of(context).pop();
                     }
                   },
@@ -663,19 +667,34 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (_initializationError) {
+      return Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.error_outline, color: Colors.red, size: 60),
+              const SizedBox(height: 20),
+              const Text('Failed to load your data.', style: TextStyle(fontSize: 18), textAlign: TextAlign.center),
+              const SizedBox(height: 20),
+              ElevatedButton.icon(
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry'),
+                onPressed: _loadData,
+              ),
+            ],
+          ),
+        ),
       );
     }
-
     final String? locale = Localizations.localeOf(context).toString();
-
     double totalIncome = _incomes.fold(0, (sum, item) => sum + item.amount);
     double totalExpenses = _expenses.fold(0, (sum, item) => sum + item.monthlyPayment);
     double totalSavings = _savings.fold(0, (sum, item) => sum + item.monthlyContribution);
     double amountLeft = totalIncome - totalExpenses - totalSavings;
     final bool isPositive = amountLeft >= 0;
-
     return Scaffold(
       backgroundColor: Colors.grey[50],
       appBar: AppBar(
@@ -684,16 +703,8 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
         title: const Text('Financial Summary', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black87)),
         centerTitle: true,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.share),
-            onPressed: _shareSummary,
-            tooltip: 'Share Summary',
-          ),
-          IconButton(
-            icon: const Icon(Icons.history),
-            onPressed: _navigateToHistory,
-            tooltip: 'Deletion History',
-          ),
+          IconButton(icon: const Icon(Icons.share), onPressed: _shareSummary, tooltip: 'Share Summary'),
+          IconButton(icon: const Icon(Icons.history), onPressed: _navigateToHistory, tooltip: 'Deletion History'),
         ],
       ),
       body: Column(
@@ -730,8 +741,6 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
       ),
     );
   }
-
-  // --- PANEL BUILDER WIDGETS ---
 
   ExpansionPanel _buildIncomePanel(BuildContext context, String? locale, double total) {
     return ExpansionPanel(
@@ -840,10 +849,7 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
     );
   }
 
-
-  // --- UI HELPER WIDGETS for Panels ---
-
-  Widget _buildPanelHeader({required String title, required double total, required String? locale, required IconData icon, required Color color, required VoidCallback onAdd,}) {
+  Widget _buildPanelHeader({required String title, required double total, required String? locale, required IconData icon, required Color color, required VoidCallback onAdd}) {
     return ListTile(
       leading: Icon(icon, size: 28, color: color),
       title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
@@ -875,7 +881,7 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(_formatCurrency(item.amount, locale), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
-                IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red, size: 22), onPressed: () => onDelete(index),),
+                IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red, size: 22), onPressed: () => onDelete(index)),
               ],
             ),
           );
@@ -892,20 +898,17 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
           final item = items[index];
           final months = item.monthsToPayOff;
           bool showPayoffDetails = item.isPayoff && months != null && months > 1;
-
           return ListTile(
             dense: true,
             onTap: () => onEdit(index),
             leading: Icon(item.icon, size: 20, color: Colors.grey.shade600),
             title: Text(item.name),
-            subtitle: showPayoffDetails
-                ? Text('Total: ${_formatCurrency(item.totalAmount, locale)} ・ $months months to pay off', style: TextStyle(fontSize: 12, color: Colors.grey.shade500))
-                : null,
+            subtitle: showPayoffDetails ? Text('Total: ${_formatCurrency(item.totalAmount, locale)} ・ $months months to pay off', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)) : null,
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(_formatCurrency(item.monthlyPayment, locale), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
-                IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red, size: 22), onPressed: () => onDelete(index),),
+                IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red, size: 22), onPressed: () => onDelete(index)),
               ],
             ),
           );
@@ -921,13 +924,11 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
         children: List.generate(items.length, (index) {
           final item = items[index];
           Widget? subtitle;
-
           if (item.type == SavingType.goalBased && item.monthsToReachGoal != null) {
             subtitle = Text('Goal: ${_formatCurrency(item.goalAmount!, locale)} ・ ${item.monthsToReachGoal} months to goal', style: TextStyle(fontSize: 12, color: Colors.grey.shade500));
           } else if (item.type == SavingType.fixedPeriod && item.totalSavedAtEnd != null) {
             subtitle = Text('${item.periodInMonths} month period ・ Ends at: ${_formatCurrency(item.totalSavedAtEnd!, locale)}', style: TextStyle(fontSize: 12, color: Colors.grey.shade500));
           }
-
           return ListTile(
             dense: true,
             onTap: () => onEdit(index),
@@ -938,7 +939,7 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(_formatCurrency(item.monthlyContribution, locale), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
-                IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red, size: 22), onPressed: () => onDelete(index),),
+                IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red, size: 22), onPressed: () => onDelete(index)),
               ],
             ),
           );
@@ -968,19 +969,17 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
   }
 }
 
-
 // --- History Screen Widget ---
 class HistoryScreen extends StatefulWidget {
   final List<DeletedItem> deletedItems;
   final Function(DeletedItem) onUndo;
-  // FIX: Add the new callback for permanent deletion
   final Function(DeletedItem) onDeletePermanently;
 
   const HistoryScreen({
     super.key,
     required this.deletedItems,
     required this.onUndo,
-    required this.onDeletePermanently, // FIX: Require the new callback
+    required this.onDeletePermanently,
   });
 
   @override
@@ -997,9 +996,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   IconData _getCategoryIcon(Category category) {
     switch (category) {
-      case Category.income: return Icons.account_balance_wallet_outlined;
-      case Category.expense: return Icons.receipt_long_outlined;
-      case Category.saving: return Icons.savings_outlined;
+      case Category.income:
+        return Icons.account_balance_wallet_outlined;
+      case Category.expense:
+        return Icons.receipt_long_outlined;
+      case Category.saving:
+        return Icons.savings_outlined;
     }
   }
 
@@ -1027,19 +1029,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   icon: const Icon(Icons.undo, color: Colors.blue),
                   tooltip: 'Restore Item',
                   onPressed: () {
+                    // The onUndo callback will handle data logic AND rebuilding the parent.
+                    // Popping the screen is the final action.
                     widget.onUndo(deletedItem);
-                    // The UI will update when the previous screen rebuilds state
-                    // No need for setState here if Navigator.pop rebuilds the caller
+                    if (mounted) {
+                      Navigator.of(context).pop();
+                    }
                   },
                 ),
                 IconButton(
                   icon: const Icon(Icons.delete_forever, color: Colors.red),
                   tooltip: 'Delete Permanently',
                   onPressed: () {
-                    // FIX: Use the new callback to handle proper deletion
                     widget.onDeletePermanently(deletedItem);
-                    // The main screen handles the state update, so we just
-                    // need to reflect the change on this screen.
+                    // We also need to remove it from this screen's list for instant UI feedback.
                     setState(() {
                       widget.deletedItems.removeAt(index);
                     });
@@ -1053,3 +1056,4 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 }
+
