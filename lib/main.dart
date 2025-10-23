@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart'; // FIX: Import for using input formatters
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
@@ -127,7 +128,8 @@ class DeletedItem {
   DeletedItem({required this.item, required this.category});
 }
 
-// --- Local Storage Service ---
+// --- Services ---
+
 class LocalStorageService {
   static const String _incomesKey = 'incomes';
   static const String _expensesKey = 'expenses';
@@ -141,11 +143,9 @@ class LocalStorageService {
     required List<DeletedItem> recentlyDeleted,
   }) async {
     final prefs = await SharedPreferences.getInstance();
-
     await prefs.setString(_incomesKey, jsonEncode(incomes.map((item) => item.toJson()).toList()));
     await prefs.setString(_expensesKey, jsonEncode(expenses.map((item) => item.toJson()).toList()));
     await prefs.setString(_savingsKey, jsonEncode(savings.map((item) => item.toJson()).toList()));
-
     final recentlyDeletedJson = jsonEncode(recentlyDeleted.map((deleted) {
       dynamic itemJson;
       if (deleted.item is TransactionItem) {
@@ -162,22 +162,13 @@ class LocalStorageService {
 
   Future<Map<String, List<dynamic>>> loadData() async {
     final prefs = await SharedPreferences.getInstance();
-
     final incomesJson = prefs.getString(_incomesKey);
     final expensesJson = prefs.getString(_expensesKey);
     final savingsJson = prefs.getString(_savingsKey);
     final recentlyDeletedJson = prefs.getString(_recentlyDeletedKey);
-
-    final List<TransactionItem> incomes = incomesJson != null
-        ? (jsonDecode(incomesJson) as List).map((i) => TransactionItem.fromJson(i)).toList()
-        : [];
-    final List<ExpenseItem> expenses = expensesJson != null
-        ? (jsonDecode(expensesJson) as List).map((i) => ExpenseItem.fromJson(i)).toList()
-        : [];
-    final List<SavingItem> savings = savingsJson != null
-        ? (jsonDecode(savingsJson) as List).map((i) => SavingItem.fromJson(i)).toList()
-        : [];
-
+    final List<TransactionItem> incomes = incomesJson != null ? (jsonDecode(incomesJson) as List).map((i) => TransactionItem.fromJson(i)).toList() : [];
+    final List<ExpenseItem> expenses = expensesJson != null ? (jsonDecode(expensesJson) as List).map((i) => ExpenseItem.fromJson(i)).toList() : [];
+    final List<SavingItem> savings = savingsJson != null ? (jsonDecode(savingsJson) as List).map((i) => SavingItem.fromJson(i)).toList() : [];
     final List<DeletedItem> recentlyDeleted = [];
     if (recentlyDeletedJson != null) {
       final List<dynamic> decodedList = jsonDecode(recentlyDeletedJson);
@@ -198,18 +189,89 @@ class LocalStorageService {
         recentlyDeleted.add(DeletedItem(item: item, category: category));
       }
     }
-
-    return {
-      'incomes': incomes,
-      'expenses': expenses,
-      'savings': savings,
-      'recentlyDeleted': recentlyDeleted,
-    };
+    return {'incomes': incomes, 'expenses': expenses, 'savings': savings, 'recentlyDeleted': recentlyDeleted};
   }
 }
 
-void main() {
-  runApp(const MyApp());
+class ThemeService with ChangeNotifier {
+  final SharedPreferences _prefs;
+  static const _themeKey = 'theme_mode';
+
+  ThemeService(this._prefs);
+
+  ThemeMode _themeMode = ThemeMode.system;
+  ThemeMode get themeMode => _themeMode;
+
+  void loadTheme() {
+    final themeIndex = _prefs.getInt(_themeKey) ?? ThemeMode.system.index;
+    _themeMode = ThemeMode.values[themeIndex];
+    notifyListeners();
+  }
+
+  void toggleTheme() {
+    _themeMode = _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    _prefs.setInt(_themeKey, _themeMode.index);
+    notifyListeners();
+  }
+}
+
+// FIX: Enhanced theme definitions for a better dark mode
+class AppThemes {
+  static final ThemeData lightTheme = ThemeData(
+    fontFamily: 'Inter',
+    useMaterial3: true,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: Colors.deepPurple,
+      brightness: Brightness.light,
+    ),
+    scaffoldBackgroundColor: Colors.grey[100],
+    appBarTheme: AppBarTheme(
+      backgroundColor: Colors.grey[100],
+      elevation: 0,
+      iconTheme: const IconThemeData(color: Colors.black87),
+      titleTextStyle: const TextStyle(
+        fontWeight: FontWeight.bold,
+        color: Colors.black87,
+        fontSize: 20,
+      ),
+    ),
+  );
+
+  static final ThemeData darkTheme = ThemeData(
+    fontFamily: 'Inter',
+    useMaterial3: true,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: Colors.deepPurple,
+      brightness: Brightness.dark,
+    ),
+    scaffoldBackgroundColor: Colors.grey[900], // Use dark gray instead of pure black
+    appBarTheme: AppBarTheme(
+      backgroundColor: Colors.grey[900],
+      elevation: 0,
+    ),
+    // Use a slightly lighter gray for card-like elements
+    cardTheme: CardThemeData(
+      color: Colors.grey[850],
+    ),
+    // Define how expansion panels should look in dark mode
+    expansionTileTheme: ExpansionTileThemeData(
+      backgroundColor: Colors.grey[850],
+      collapsedBackgroundColor: Colors.grey[850],
+      iconColor: Colors.white,
+      collapsedIconColor: Colors.white70,
+    ),
+  );
+}
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final prefs = await SharedPreferences.getInstance();
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => ThemeService(prefs)..loadTheme(),
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -217,13 +279,12 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeService = Provider.of<ThemeService>(context);
     return MaterialApp(
       title: 'Financial Calculator',
-      theme: ThemeData(
-        fontFamily: 'Inter',
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        useMaterial3: true,
-      ),
+      theme: AppThemes.lightTheme,
+      darkTheme: AppThemes.darkTheme,
+      themeMode: themeService.themeMode,
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -375,7 +436,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
       context,
       MaterialPageRoute(
         builder: (context) => HistoryScreen(
-          deletedItems: List.from(_recentlyDeleted), // Pass a copy
+          deletedItems: List.from(_recentlyDeleted),
           onUndo: (item) {
             _restoreItem(item);
             _recentlyDeleted.remove(item);
@@ -399,16 +460,12 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     double amountLeft = totalIncome - totalExpenses - totalSavings;
     final summaryString = """
 **My Monthly Financial Summary**
-
 **INCOME: ${_formatCurrency(totalIncome, locale)}**
 ${_incomes.map((i) => "- ${i.name}: ${_formatCurrency(i.amount, locale)}").join('\n')}
-
 **EXPENSES: ${_formatCurrency(totalExpenses, locale)}**
 ${_expenses.map((e) => "- ${e.name}: ${_formatCurrency(e.monthlyPayment, locale)}").join('\n')}
-
 **SAVINGS: ${_formatCurrency(totalSavings, locale)}**
 ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, locale)}").join('\n')}
-
 --------------------
 **DISPOSABLE INCOME: ${_formatCurrency(amountLeft, locale)}**
 """;
@@ -438,10 +495,7 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                   controller: amountController,
                   decoration: const InputDecoration(labelText: 'Amount'),
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  // FIX: Add input formatter to only allow numbers and one decimal point
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
-                  ],
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}'))],
                   validator: (value) {
                     if (value == null || value.isEmpty) return 'Please enter an amount';
                     final number = double.tryParse(value);
@@ -505,10 +559,7 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                           controller: totalAmountController,
                           decoration: const InputDecoration(labelText: 'Total Amount'),
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          // FIX: Add input formatter
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
-                          ],
+                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}'))],
                           validator: (value) {
                             if (isPayoff) {
                               if (value == null || value.isEmpty) return 'Enter a total';
@@ -523,10 +574,7 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                         controller: monthlyPaymentController,
                         decoration: InputDecoration(labelText: isPayoff ? 'Monthly Payment' : 'Monthly Cost'),
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        // FIX: Add input formatter
-                        inputFormatters: [
-                          FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
-                        ],
+                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}'))],
                         validator: (value) {
                           if (value == null || value.isEmpty) return 'Enter an amount';
                           final number = double.tryParse(value);
@@ -608,10 +656,7 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                         controller: monthlyContributionController,
                         decoration: const InputDecoration(labelText: 'Monthly Contribution'),
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        // FIX: Add input formatter
-                        inputFormatters: [
-                          FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
-                        ],
+                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}'))],
                         validator: (value) {
                           if (value == null || value.isEmpty) return 'Enter a contribution';
                           final number = double.tryParse(value);
@@ -625,10 +670,7 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                           controller: goalAmountController,
                           decoration: const InputDecoration(labelText: 'Saving Goal Amount'),
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          // FIX: Add input formatter
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
-                          ],
+                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}'))],
                           validator: (value) {
                             if (type == SavingType.goalBased) {
                               if (value == null || value.isEmpty) return 'Enter a valid goal';
@@ -639,15 +681,12 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                             return null;
                           },
                         )
-                      else // type == SavingType.fixedPeriod
+                      else
                         TextFormField(
                           controller: periodController,
                           decoration: const InputDecoration(labelText: 'Period (in months)'),
                           keyboardType: TextInputType.number,
-                          // FIX: Add input formatter for digits only
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
+                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                           validator: (value) {
                             if (type == SavingType.fixedPeriod) {
                               if (value == null || value.isEmpty) return 'Enter a valid period';
@@ -719,12 +758,20 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
     double totalSavings = _savings.fold(0, (sum, item) => sum + item.monthlyContribution);
     double amountLeft = totalIncome - totalExpenses - totalSavings;
     final bool isPositive = amountLeft >= 0;
+
+    // FIX: Use a Consumer to listen for theme changes
+    final themeService = Provider.of<ThemeService>(context);
+
     return Scaffold(
-      backgroundColor: Colors.grey[50],
       appBar: AppBar(
-        backgroundColor: Colors.grey[50],
-        elevation: 0,
-        title: const Text('Financial Summary', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black87)),
+        // FIX: Place a Switch in the leading position for theme toggling
+        leading: Switch(
+          value: themeService.themeMode == ThemeMode.dark,
+          onChanged: (value) {
+            themeService.toggleTheme();
+          },
+        ),
+        title: const Text('Financial Summary'),
         centerTitle: true,
         actions: [
           IconButton(icon: const Icon(Icons.share), onPressed: _shareSummary, tooltip: 'Share Summary'),
@@ -775,7 +822,8 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
           total: total,
           locale: locale,
           icon: Icons.account_balance_wallet_outlined,
-          color: Colors.blue,
+          // FIX: Use grayscale/desaturated color for dark mode
+          color: Theme.of(context).brightness == Brightness.dark ? Colors.blue.shade300 : Colors.blue,
           onAdd: () => _showTransactionDialog(
               onSave: (name, amount) => setState(() {
                 _incomes.add(TransactionItem(name: name, amount: amount, icon: Icons.add_card));
@@ -806,7 +854,8 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
           total: total,
           locale: locale,
           icon: Icons.receipt_long_outlined,
-          color: Colors.orange,
+          // FIX: Use grayscale/desaturated color for dark mode
+          color: Theme.of(context).brightness == Brightness.dark ? Colors.orange.shade300 : Colors.orange,
           onAdd: () => _showExpenseDialog(
               onSave: (name, totalAmount, monthlyPayment, isPayoff) => setState(() => _expenses.add(ExpenseItem(
                 name: name,
@@ -843,7 +892,8 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
           total: total,
           locale: locale,
           icon: Icons.savings_outlined,
-          color: Colors.purple,
+          // FIX: Use grayscale/desaturated color for dark mode
+          color: Theme.of(context).brightness == Brightness.dark ? Colors.purple.shade300 : Colors.purple,
           onAdd: () => _showSavingDialog(
               onSave: (name, monthlyContribution, type, goalAmount, periodInMonths) => setState(() => _savings.add(SavingItem(
                 name: name,
@@ -876,7 +926,7 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
   Widget _buildPanelHeader({required String title, required double total, required String? locale, required IconData icon, required Color color, required VoidCallback onAdd}) {
     return ListTile(
       leading: Icon(icon, size: 28, color: color),
-      title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
+      title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1034,8 +1084,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Deletion History'),
-        backgroundColor: Colors.grey[50],
-        elevation: 0,
       ),
       body: widget.deletedItems.isEmpty
           ? const Center(child: Text('No recently deleted items.'))
