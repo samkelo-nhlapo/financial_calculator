@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; // FIX: Import for using input formatters
 import 'package:intl/intl.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:share_plus/share_plus.dart';
@@ -376,7 +377,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
         builder: (context) => HistoryScreen(
           deletedItems: List.from(_recentlyDeleted), // Pass a copy
           onUndo: (item) {
-            // FIX: This is the single source of truth for the undo action
             _restoreItem(item);
             _recentlyDeleted.remove(item);
             _saveData();
@@ -438,6 +438,10 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                   controller: amountController,
                   decoration: const InputDecoration(labelText: 'Amount'),
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  // FIX: Add input formatter to only allow numbers and one decimal point
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
+                  ],
                   validator: (value) {
                     if (value == null || value.isEmpty) return 'Please enter an amount';
                     final number = double.tryParse(value);
@@ -501,6 +505,10 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                           controller: totalAmountController,
                           decoration: const InputDecoration(labelText: 'Total Amount'),
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          // FIX: Add input formatter
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
+                          ],
                           validator: (value) {
                             if (isPayoff) {
                               if (value == null || value.isEmpty) return 'Enter a total';
@@ -515,6 +523,10 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                         controller: monthlyPaymentController,
                         decoration: InputDecoration(labelText: isPayoff ? 'Monthly Payment' : 'Monthly Cost'),
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        // FIX: Add input formatter
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
+                        ],
                         validator: (value) {
                           if (value == null || value.isEmpty) return 'Enter an amount';
                           final number = double.tryParse(value);
@@ -596,6 +608,10 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                         controller: monthlyContributionController,
                         decoration: const InputDecoration(labelText: 'Monthly Contribution'),
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        // FIX: Add input formatter
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
+                        ],
                         validator: (value) {
                           if (value == null || value.isEmpty) return 'Enter a contribution';
                           final number = double.tryParse(value);
@@ -609,6 +625,10 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                           controller: goalAmountController,
                           decoration: const InputDecoration(labelText: 'Saving Goal Amount'),
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          // FIX: Add input formatter
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
+                          ],
                           validator: (value) {
                             if (type == SavingType.goalBased) {
                               if (value == null || value.isEmpty) return 'Enter a valid goal';
@@ -619,11 +639,15 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                             return null;
                           },
                         )
-                      else
+                      else // type == SavingType.fixedPeriod
                         TextFormField(
                           controller: periodController,
                           decoration: const InputDecoration(labelText: 'Period (in months)'),
                           keyboardType: TextInputType.number,
+                          // FIX: Add input formatter for digits only
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
                           validator: (value) {
                             if (type == SavingType.fixedPeriod) {
                               if (value == null || value.isEmpty) return 'Enter a valid period';
@@ -1029,8 +1053,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   icon: const Icon(Icons.undo, color: Colors.blue),
                   tooltip: 'Restore Item',
                   onPressed: () {
-                    // The onUndo callback will handle data logic AND rebuilding the parent.
-                    // Popping the screen is the final action.
                     widget.onUndo(deletedItem);
                     if (mounted) {
                       Navigator.of(context).pop();
@@ -1042,7 +1064,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   tooltip: 'Delete Permanently',
                   onPressed: () {
                     widget.onDeletePermanently(deletedItem);
-                    // We also need to remove it from this screen's list for instant UI feedback.
                     setState(() {
                       widget.deletedItems.removeAt(index);
                     });
@@ -1056,4 +1077,3 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 }
-
