@@ -10,6 +10,9 @@ import 'core/utils/logger.dart';
 import 'features/finance/screens/expense_screen.dart';
 import 'l10n/app_localizations.dart';
 
+/// The entry point of the application.
+///
+/// Initializes logging, shared preferences, and the theme service before running the app.
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   setupLogging();
@@ -23,7 +26,11 @@ void main() async {
   );
 }
 
+/// The root widget of the application.
+///
+/// Sets up the [MaterialApp] with localization, theming, and the home screen.
 class MyApp extends StatelessWidget {
+  /// Creates the main application widget.
   const MyApp({super.key});
 
   @override

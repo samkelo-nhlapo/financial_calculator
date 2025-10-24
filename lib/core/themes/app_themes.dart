@@ -1,5 +1,11 @@
 // lib/core/themes/app_themes.dart
-import 'package:flutter/material.dart';class AppThemes {
+import 'package:flutter/material.dart';
+
+/// A class that holds the theme data for the application.
+///
+/// It provides both a light and a dark theme.
+class AppThemes {
+  /// The light theme for the application.
   static final ThemeData lightTheme = ThemeData(
     fontFamily: 'Inter',
     useMaterial3: true,
@@ -20,6 +26,7 @@ import 'package:flutter/material.dart';class AppThemes {
     ),
   );
 
+  /// The dark theme for the application.
   static final ThemeData darkTheme = ThemeData(
     fontFamily: 'Inter',
     useMaterial3: true,

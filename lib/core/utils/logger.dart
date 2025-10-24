@@ -2,16 +2,16 @@
 import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 
-// Create a global logger instance for easy access
+/// A global logger instance for easy access throughout the app.
 final log = Logger('FinancialApp');
 
-// Centralized setup function
+/// Configures the logging for the application.
+///
+/// This setup captures all log levels and prints them to the debug console.
+/// In a production environment, this could be configured to send logs to a remote service.
 void setupLogging() {
-  Logger.root.level = Level.ALL; // Capture all logs
+  Logger.root.level = Level.ALL;
   Logger.root.onRecord.listen((record) {
-    // For this project, we just print to the console.
-    // In a real-world app, you might send this to a remote logging service
-    // like Sentry, Datadog, or Firebase Crashlytics.
     debugPrint('${record.level.name}: ${record.time}: ${record.message}');
     if (record.error != null) {
       debugPrint('Error: ${record.error}');
