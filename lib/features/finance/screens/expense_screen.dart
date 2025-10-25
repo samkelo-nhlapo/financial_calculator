@@ -20,7 +20,7 @@ import 'history_screen.dart';
 class ExpenseScreen extends StatefulWidget {
   const ExpenseScreen({super.key});
   @override
-  _ExpenseScreenState createState() => _ExpenseScreenState();
+  createState() => _ExpenseScreenState();
 }
 
 class _ExpenseScreenState extends State<ExpenseScreen> {
@@ -125,6 +125,8 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   }
 
   Future<void> _saveData() async {
+    final l10n = AppLocalizations.of(context)!;
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
     try {
       await _storageService.saveData(
         incomes: _incomes,
@@ -134,9 +136,15 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
       );
     } catch (e, stackTrace) {
       log.severe('Failed to save data to storage.', e, stackTrace);
-      final l10n = AppLocalizations.of(context)!;
+      //final l10n = AppLocalizations.of(context)!;
       if (mounted) {
-        _showErrorSnackBar(l10n.couldNotSaveData);
+        //_showErrorSnackBar(l10n.couldNotSaveData);
+        scaffoldMessenger.showSnackBar(
+          SnackBar(
+            content: Text(l10n.couldNotSaveData),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
       }
     }
   }
