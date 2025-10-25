@@ -182,7 +182,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
 
   void _shareSummary() {
     final l10n = AppLocalizations.of(context)!;
-    final String? locale = Localizations.localeOf(context).toString();
+    final String locale = Localizations.localeOf(context).toString();
     double totalIncome = _incomes.fold(0, (sum, item) => sum + item.amount);
     double totalExpenses = _expenses.fold(0, (sum, item) => sum + item.monthlyPayment);
     double totalSavings = _savings.fold(0, (sum, item) => sum + item.monthlyContribution);
@@ -515,7 +515,7 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
       );
     }
 
-    final String? locale = Localizations.localeOf(context).toString();
+    final String locale = Localizations.localeOf(context).toString();
     double totalIncome = _incomes.fold(0, (sum, item) => sum + item.amount);
     double totalExpenses = _expenses.fold(0, (sum, item) => sum + item.monthlyPayment);
     double totalSavings = _savings.fold(0, (sum, item) => sum + item.monthlyContribution);
@@ -531,9 +531,9 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
           onChanged: (value) {
             themeService.toggleTheme();
           },
-          thumbIcon: MaterialStateProperty.resolveWith<Icon?>(
-                (Set<MaterialState> states) {
-              if (states.contains(MaterialState.selected)) {
+          thumbIcon: WidgetStateProperty.resolveWith<Icon?>(
+                (Set<WidgetState> states) {
+              if (states.contains(WidgetState.selected)) {
                 return const Icon(Icons.dark_mode);
               }
               return const Icon(Icons.light_mode);
