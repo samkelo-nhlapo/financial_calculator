@@ -51,6 +51,9 @@ class AppLocalizations {
       'dataBackupWarning': 'Data is stored locally on this device.',
       'failedToLoadData': 'Failed to load your data. Please try again.',
       'couldNotSaveData': 'Could not save data. Changes may be lost.',
+      // MANUAL FIX 1: Add the new string to the map here.
+      'shareFailed': 'Could not open the share dialog.',
+
       // Validation Messages
       'errorEnterName': 'Please enter a name',
       'errorEnterAmount': 'Please enter an amount',
@@ -108,6 +111,9 @@ class AppLocalizations {
   String get dataBackupWarning => _getString('dataBackupWarning');
   String get failedToLoadData => _getString('failedToLoadData');
   String get couldNotSaveData => _getString('couldNotSaveData');
+  // MANUAL FIX 2: Add the public getter for the new string here.
+  String get shareFailed => _getString('shareFailed');
+
   String get errorEnterName => _getString('errorEnterName');
   String get errorEnterAmount => _getString('errorEnterAmount');
   String get errorEnterContribution => _getString('errorEnterContribution');

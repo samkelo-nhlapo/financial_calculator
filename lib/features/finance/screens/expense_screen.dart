@@ -1,7 +1,8 @@
 // lib/features/finance/screens/expense_screen.dart
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';import 'package:intl/intl.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -39,7 +40,65 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   @override
   void initState() {
     super.initState();
+    setupLogging(showErrorDialog: (title, content) {
+      if (mounted) {
+        _showErrorDialog(title, content);
+      }
+    });
     _loadData();
+  }
+
+  void _showErrorDialog(String title, String content) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('An Error Occurred'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                  "A critical error occurred. Please help us fix it by sending the error report to the developer."),
+              const SizedBox(height: 16),
+              Text(
+                title,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(8),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(127),
+                child: SelectableText(
+                  content,
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            child: const Text('CLOSE'),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          FilledButton(
+            child: const Text('SEND REPORT'),
+            onPressed: () {
+              final emailUri = Uri(
+                scheme: 'mailto',
+                path: 'samkelo.nhlapo@gmail.com',
+                query:
+                'subject=Financial Calculator App - Error Report&body=${Uri.encodeComponent(content)}',
+              );
+              // Fixed: Use ShareParams with SharePlus.instance
+              SharePlus.instance.share(ShareParams(text: emailUri.toString()));
+              Navigator.of(context).pop();
+            },
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _loadData() async {
@@ -180,14 +239,15 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     setState(() {});
   }
 
-  void _shareSummary() {
+  void _shareSummary(BuildContext buttonContext) async {
     final l10n = AppLocalizations.of(context)!;
-    final String locale = Localizations.localeOf(context).toString();
-    double totalIncome = _incomes.fold(0, (sum, item) => sum + item.amount);
-    double totalExpenses = _expenses.fold(0, (sum, item) => sum + item.monthlyPayment);
-    double totalSavings = _savings.fold(0, (sum, item) => sum + item.monthlyContribution);
-    double amountLeft = totalIncome - totalExpenses - totalSavings;
-    final summaryString = """
+    try {
+      final String locale = Localizations.localeOf(context).toString();
+      double totalIncome = _incomes.fold(0, (sum, item) => sum + item.amount);
+      double totalExpenses = _expenses.fold(0, (sum, item) => sum + item.monthlyPayment);
+      double totalSavings = _savings.fold(0, (sum, item) => sum + item.monthlyContribution);
+      double amountLeft = totalIncome - totalExpenses - totalSavings;
+      final summaryString = """
 **${l10n.financialSummary}**
 **${l10n.income.toUpperCase()}: ${_formatCurrency(totalIncome, locale)}**
 ${_incomes.map((i) => "- ${i.name}: ${_formatCurrency(i.amount, locale)}").join('\n')}
@@ -198,7 +258,19 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
 --------------------
 **${l10n.disposableIncome.toUpperCase()}: ${_formatCurrency(amountLeft, locale)}**
 """;
-    Share.share(summaryString);
+
+      final box = buttonContext.findRenderObject() as RenderBox?;
+      final rect = box != null ? box.localToGlobal(Offset.zero) & box.size : null;
+
+      // Fixed: Use ShareParams with SharePlus.instance
+      await SharePlus.instance.share(ShareParams(
+        text: summaryString,
+        sharePositionOrigin: rect,
+      ));
+    } catch (e, stackTrace) {
+      log.severe('Failed to share summary', e, stackTrace);
+      _showErrorSnackBar(l10n.shareFailed);
+    }
   }
 
   void _showTransactionDialog({TransactionItem? item}) {
@@ -244,7 +316,10 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                 if (formKey.currentState!.validate()) {
                   setState(() {
                     if (item == null) {
-                      _incomes.add(TransactionItem(name: nameController.text, amount: double.parse(amountController.text), icon: Icons.add_card));
+                      _incomes.add(TransactionItem(
+                          name: nameController.text,
+                          amount: double.parse(amountController.text),
+                          icon: Icons.add_card));
                     } else {
                       item.name = nameController.text;
                       item.amount = double.parse(amountController.text);
@@ -266,7 +341,8 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
     final l10n = AppLocalizations.of(context)!;
     final nameController = TextEditingController(text: item?.name);
     final totalAmountController = TextEditingController(text: item?.totalAmount.toString() ?? '');
-    final monthlyPaymentController = TextEditingController(text: item?.monthlyPayment.toString() ?? '');
+    final monthlyPaymentController =
+    TextEditingController(text: item?.monthlyPayment.toString() ?? '');
     final formKey = GlobalKey<FormState>();
     bool isPayoff = item?.isPayoff ?? false;
     showDialog(
@@ -297,7 +373,9 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                           controller: totalAmountController,
                           decoration: InputDecoration(labelText: l10n.totalAmount),
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}'))],
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}'))
+                          ],
                           validator: (value) {
                             if (isPayoff) {
                               if (value == null || value.isEmpty) return l10n.errorEnterTotal;
@@ -310,9 +388,12 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                         ),
                       TextFormField(
                         controller: monthlyPaymentController,
-                        decoration: InputDecoration(labelText: isPayoff ? l10n.monthlyPayment : l10n.monthlyCost),
+                        decoration: InputDecoration(
+                            labelText: isPayoff ? l10n.monthlyPayment : l10n.monthlyCost),
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}'))],
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}'))
+                        ],
                         validator: (value) {
                           if (value == null || value.isEmpty) return l10n.errorEnterAmount;
                           final number = double.tryParse(value);
@@ -363,7 +444,8 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
   void _showSavingDialog({SavingItem? item}) {
     final l10n = AppLocalizations.of(context)!;
     final nameController = TextEditingController(text: item?.name);
-    final monthlyContributionController = TextEditingController(text: item?.monthlyContribution.toString() ?? '');
+    final monthlyContributionController =
+    TextEditingController(text: item?.monthlyContribution.toString() ?? '');
     final goalAmountController = TextEditingController(text: item?.goalAmount?.toString() ?? '');
     final periodController = TextEditingController(text: item?.periodInMonths?.toString() ?? '');
     final formKey = GlobalKey<FormState>();
@@ -497,19 +579,23 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
     if (_initializationError) {
       return Scaffold(
         body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.error_outline, color: Colors.red, size: 60),
-              const SizedBox(height: 20),
-              Text(l10n.failedToLoadData, style: const TextStyle(fontSize: 18), textAlign: TextAlign.center),
-              const SizedBox(height: 20),
-              ElevatedButton.icon(
-                icon: const Icon(Icons.refresh),
-                label: Text(l10n.retry),
-                onPressed: _loadData,
-              ),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.error_outline, color: Colors.red, size: 60),
+                const SizedBox(height: 20),
+                Text(l10n.failedToLoadData,
+                    style: const TextStyle(fontSize: 18), textAlign: TextAlign.center),
+                const SizedBox(height: 20),
+                ElevatedButton.icon(
+                  icon: const Icon(Icons.refresh),
+                  label: Text(l10n.retry),
+                  onPressed: _loadData,
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -540,15 +626,24 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
             },
           ),
         ),
-
         title: Tooltip(
           message: l10n.dataBackupWarning,
           child: Text(l10n.financialSummary),
         ),
         centerTitle: true,
         actions: [
-          IconButton(icon: const Icon(Icons.share), onPressed: _shareSummary, tooltip: l10n.shareSummary),
-          IconButton(icon: const Icon(Icons.history), onPressed: _navigateToHistory, tooltip: l10n.deletionHistory),
+          Builder(
+            builder: (buttonContext) {
+              return IconButton(
+                  icon: const Icon(Icons.share),
+                  onPressed: () => _shareSummary(buttonContext),
+                  tooltip: l10n.shareSummary);
+            },
+          ),
+          IconButton(
+              icon: const Icon(Icons.history),
+              onPressed: _navigateToHistory,
+              tooltip: l10n.deletionHistory),
         ],
       ),
       body: Column(
@@ -597,7 +692,9 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
           total: total,
           locale: locale,
           icon: Icons.account_balance_wallet_outlined,
-          color: Theme.of(context).brightness == Brightness.dark ? Colors.blue.shade300 : Colors.blue,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Colors.blue.shade300
+              : Colors.blue,
           onAdd: () => _showTransactionDialog(),
         );
       },
@@ -615,14 +712,15 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
     return ExpansionPanel(
       isExpanded: _isExpensesExpanded,
       headerBuilder: (BuildContext context, bool isExpanded) {
-        // FIX: Correct the typo and add the missing 'onAdd' parameter.
         return _buildPanelHeader(
           l10n: l10n,
           title: l10n.expenses,
           total: total,
           locale: locale,
           icon: Icons.receipt_long_outlined,
-          color: Theme.of(context).brightness == Brightness.dark ? Colors.orange.shade300 : Colors.orange,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Colors.orange.shade300
+              : Colors.orange,
           onAdd: () => _showExpenseDialog(),
         );
       },
@@ -646,7 +744,9 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
           total: total,
           locale: locale,
           icon: Icons.savings_outlined,
-          color: Theme.of(context).brightness == Brightness.dark ? Colors.purple.shade300 : Colors.purple,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Colors.purple.shade300
+              : Colors.purple,
           onAdd: () => _showSavingDialog(),
         );
       },
@@ -659,14 +759,22 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
     );
   }
 
-  Widget _buildPanelHeader({required AppLocalizations l10n, required String title, required double total, required String? locale, required IconData icon, required Color color, required VoidCallback onAdd}) {
+  Widget _buildPanelHeader(
+      {required AppLocalizations l10n,
+        required String title,
+        required double total,
+        required String? locale,
+        required IconData icon,
+        required Color color,
+        required VoidCallback onAdd}) {
     return ListTile(
       leading: Icon(icon, size: 28, color: color),
       title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(_formatCurrency(total, locale), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500)),
+          Text(_formatCurrency(total, locale),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500)),
           IconButton(
             icon: Icon(Icons.add_circle_outline, color: color, size: 28),
             onPressed: onAdd,
@@ -676,7 +784,11 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
     );
   }
 
-  Widget _buildSimplePanelBody({required List<TransactionItem> items, required String? locale, required Function(int) onEdit, required Function(int) onDelete}) {
+  Widget _buildSimplePanelBody(
+      {required List<TransactionItem> items,
+        required String? locale,
+        required Function(int) onEdit,
+        required Function(int) onDelete}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16.0).copyWith(bottom: 16.0),
       child: Column(
@@ -690,8 +802,11 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(_formatCurrency(item.amount, locale), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
-                IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red, size: 22), onPressed: () => onDelete(index)),
+                Text(_formatCurrency(item.amount, locale),
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                IconButton(
+                    icon: const Icon(Icons.delete_outline, color: Colors.red, size: 22),
+                    onPressed: () => onDelete(index)),
               ],
             ),
           );
@@ -700,7 +815,11 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
     );
   }
 
-  Widget _buildExpensePanelBody({required List<ExpenseItem> items, required String? locale, required Function(int) onEdit, required Function(int) onDelete}) {
+  Widget _buildExpensePanelBody(
+      {required List<ExpenseItem> items,
+        required String? locale,
+        required Function(int) onEdit,
+        required Function(int) onDelete}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16.0).copyWith(bottom: 16.0),
       child: Column(
@@ -713,12 +832,18 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
             onTap: () => onEdit(index),
             leading: Icon(item.icon, size: 20, color: Colors.grey.shade600),
             title: Text(item.name),
-            subtitle: showPayoffDetails ? Text('Total: ${_formatCurrency(item.totalAmount, locale)} ・ $months months to pay off', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)) : null,
+            subtitle: showPayoffDetails
+                ? Text('Total: ${_formatCurrency(item.totalAmount, locale)} ・ $months months to pay off',
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade500))
+                : null,
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(_formatCurrency(item.monthlyPayment, locale), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
-                IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red, size: 22), onPressed: () => onDelete(index)),
+                Text(_formatCurrency(item.monthlyPayment, locale),
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                IconButton(
+                    icon: const Icon(Icons.delete_outline, color: Colors.red, size: 22),
+                    onPressed: () => onDelete(index)),
               ],
             ),
           );
@@ -727,7 +852,11 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
     );
   }
 
-  Widget _buildSavingPanelBody({required List<SavingItem> items, required String? locale, required Function(int) onEdit, required Function(int) onDelete}) {
+  Widget _buildSavingPanelBody(
+      {required List<SavingItem> items,
+        required String? locale,
+        required Function(int) onEdit,
+        required Function(int) onDelete}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16.0).copyWith(bottom: 16.0),
       child: Column(
@@ -735,9 +864,13 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
           final item = items[index];
           Widget? subtitle;
           if (item.type == SavingType.goalBased && item.monthsToReachGoal != null) {
-            subtitle = Text('Goal: ${_formatCurrency(item.goalAmount!, locale)} ・ ${item.monthsToReachGoal} months to goal', style: TextStyle(fontSize: 12, color: Colors.grey.shade500));
+            subtitle = Text(
+                'Goal: ${_formatCurrency(item.goalAmount!, locale)} ・ ${item.monthsToReachGoal} months to goal',
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade500));
           } else if (item.type == SavingType.fixedPeriod && item.totalSavedAtEnd != null) {
-            subtitle = Text('${item.periodInMonths} month period ・ Ends at: ${_formatCurrency(item.totalSavedAtEnd!, locale)}', style: TextStyle(fontSize: 12, color: Colors.grey.shade500));
+            subtitle = Text(
+                '${item.periodInMonths} month period ・ Ends at: ${_formatCurrency(item.totalSavedAtEnd!, locale)}',
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade500));
           }
           return ListTile(
             dense: true,
@@ -748,8 +881,11 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(_formatCurrency(item.monthlyContribution, locale), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
-                IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red, size: 22), onPressed: () => onDelete(index)),
+                Text(_formatCurrency(item.monthlyContribution, locale),
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                IconButton(
+                    icon: const Icon(Icons.delete_outline, color: Colors.red, size: 22),
+                    onPressed: () => onDelete(index)),
               ],
             ),
           );
@@ -767,7 +903,9 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
       child: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: isPositive ? [Colors.green.shade300, Colors.green.shade500] : [Colors.red.shade300, Colors.red.shade500],
+            colors: isPositive
+                ? [Colors.green.shade300, Colors.green.shade500]
+                : [Colors.red.shade300, Colors.red.shade500],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
