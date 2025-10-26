@@ -1,13 +1,15 @@
 // lib/features/finance/screens/expense_screen.dart
-
+import 'package:financial_calculator/features/finance/widgets/themed_app_bar.dart';
+import 'package:provider/provider.dart'; // Make sure provider is also imported
+import 'package:financial_calculator/core/services/theme_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:provider/provider.dart';
+//import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/services/local_storage_service.dart';
-import '../../../core/services/theme_service.dart';
+//import '../../../core/services/theme_service.dart';
 import '../../../core/utils/logger.dart';
 import '../../../l10n/app_localizations.dart';
 import '../models/category.dart';
@@ -584,13 +586,25 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-
     if (_isLoading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (_initializationError) {
       return Scaffold(
-        body: Center(
+        appBar: ThemedAppBar(
+          title: 'Financial Calculator',
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.brightness_6),
+                onPressed: () {
+                  final themeService = Provider.of<ThemeService>(context, listen: false);
+                  final isDarkMode = themeService.themeMode == ThemeMode.dark;
+                  themeService.setTheme(isDarkMode ? ThemeMode.light : ThemeMode.dark);
+                },
+              )
+            ]
+        ),
+          body: Center(
           child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: Column(
