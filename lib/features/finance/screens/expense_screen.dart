@@ -322,15 +322,19 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
             ElevatedButton(
               onPressed: () {
                 if (formKey.currentState!.validate()) {
+                  final newName = nameController.text;
+                  final newAmount = double.parse(amountController.text);
                   setState(() {
                     if (item == null) {
                       _incomes.add(TransactionItem(
-                          name: nameController.text,
-                          amount: double.parse(amountController.text),
+                          name: newName,
+                          amount: newAmount,
                           icon: Icons.add_card));
                     } else {
-                      item.name = nameController.text;
-                      item.amount = double.parse(amountController.text);
+                      final index = _incomes.indexOf(item);
+                      if(index != -1) {
+                        _incomes[index] = TransactionItem(name: newName, amount: newAmount, icon: item.icon);
+                      }
                     }
                   });
                   _saveData();
@@ -419,20 +423,20 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                 ElevatedButton(
                   onPressed: () {
                     if (formKey.currentState!.validate()) {
+                      final newExpense = ExpenseItem(
+                          name: nameController.text,
+                          totalAmount: double.tryParse(totalAmountController.text) ?? 0,
+                          monthlyPayment: double.parse(monthlyPaymentController.text),
+                          isPayoff: isPayoff,
+                          icon: item?.icon ?? Icons.receipt_outlined,);
                       setState(() {
                         if (item == null) {
-                          _expenses.add(ExpenseItem(
-                            name: nameController.text,
-                            totalAmount: double.tryParse(totalAmountController.text) ?? 0,
-                            monthlyPayment: double.parse(monthlyPaymentController.text),
-                            isPayoff: isPayoff,
-                            icon: Icons.receipt_outlined,
-                          ));
+                          _expenses.add(newExpense);
                         } else {
-                          item.name = nameController.text;
-                          item.totalAmount = double.tryParse(totalAmountController.text) ?? 0;
-                          item.monthlyPayment = double.parse(monthlyPaymentController.text);
-                          item.isPayoff = isPayoff;
+                          final index = _expenses.indexOf(item);
+                          if(index != -1) {
+                            _expenses[index] = newExpense;
+                          }
                         }
                       });
                       _saveData();
@@ -545,22 +549,22 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
                 ElevatedButton(
                   onPressed: () {
                     if (formKey.currentState!.validate()) {
+                      final newSavingItem = SavingItem(
+                          name: nameController.text,
+                          monthlyContribution: double.parse(monthlyContributionController.text),
+                          goalAmount: double.tryParse(goalAmountController.text),
+                          periodInMonths: int.tryParse(periodController.text),
+                          type: type,
+                          icon: item?.icon ?? Icons.savings_outlined,
+                      );
                       setState(() {
                         if (item == null) {
-                          _savings.add(SavingItem(
-                            name: nameController.text,
-                            monthlyContribution: double.parse(monthlyContributionController.text),
-                            type: type,
-                            goalAmount: double.tryParse(goalAmountController.text),
-                            periodInMonths: int.tryParse(periodController.text),
-                            icon: Icons.savings,
-                          ));
+                          _savings.add(newSavingItem);
                         } else {
-                          item.name = nameController.text;
-                          item.monthlyContribution = double.parse(monthlyContributionController.text);
-                          item.type = type;
-                          item.goalAmount = double.tryParse(goalAmountController.text);
-                          item.periodInMonths = int.tryParse(periodController.text);
+                          final index = _savings.indexOf(item);
+                          if(index != -1){
+                            _savings[index] = newSavingItem;
+                          }
                         }
                       });
                       _saveData();
@@ -623,7 +627,7 @@ ${_savings.map((s) => "- ${s.name}: ${_formatCurrency(s.monthlyContribution, loc
         leading: Switch(
           value: themeService.themeMode == ThemeMode.dark,
           onChanged: (value) {
-            themeService.toggleTheme();
+            themeService.setTheme(value ? ThemeMode.dark : ThemeMode.light);
           },
           thumbIcon: WidgetStateProperty.resolveWith<Icon?>(
                 (Set<WidgetState> states) {
