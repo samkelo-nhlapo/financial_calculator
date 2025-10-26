@@ -13,25 +13,32 @@ enum SavingType {
 /// Represents a saving plan item.
 class SavingItem {
   /// The name of the saving plan.
-  String name;
+  // FIX: Made the property 'final'
+  final String name;
 
   /// The amount contributed monthly to the saving plan.
-  double monthlyContribution;
+  // FIX: Made the property 'final'
+  final double monthlyContribution;
 
   /// The icon representing the saving plan.
-  IconData icon;
+  // FIX: Made the property 'final'
+  final IconData icon;
 
   /// The type of the saving plan.
-  SavingType type;
+  // FIX: Made the property 'final'
+  final SavingType type;
 
   /// The target amount for a goal-based saving plan. Can be null.
-  double? goalAmount;
+  // FIX: Made the property 'final'
+  final double? goalAmount;
 
   /// The duration in months for a fixed-period saving plan. Can be null.
-  int? periodInMonths;
+  // FIX: Made the property 'final'
+  final int? periodInMonths;
 
   /// Creates a new [SavingItem].
-  SavingItem({
+  // FIX: Added 'const' to the constructor
+  const SavingItem({
     required this.name,
     required this.monthlyContribution,
     required this.icon,
@@ -65,7 +72,8 @@ class SavingItem {
       name: json['name'],
       monthlyContribution: json['monthlyContribution'],
       icon: IconData(json['icon'], fontFamily: 'MaterialIcons'),
-      type: SavingType.values[json['type']],
+      // FIX: Correctly handle enum from stored index.
+      type: SavingType.values[json['type'] as int],
       goalAmount: json['goalAmount'],
       periodInMonths: json['periodInMonths'],
     );
@@ -77,7 +85,7 @@ class SavingItem {
       'name': name,
       'monthlyContribution': monthlyContribution,
       'icon': icon.codePoint,
-      'type': type.index,
+      'type': type.index, // Storing the index is correct
       'goalAmount': goalAmount,
       'periodInMonths': periodInMonths,
     };
