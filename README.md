@@ -1,4 +1,4 @@
-# Financial Summary Calculator
+# Financial Calculator
 
 A clean, modern, and production-ready financial summary application built with Flutter. This app helps users track their monthly income, expenses, and savings plans to calculate their disposable income.
 
