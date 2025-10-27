@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:financial_calculator/core/themes/app_themes.dart';
-import 'package:financial_calculator/features/finance/widgets/dialogs/themed_app_bar.dart';
+//import 'package:financial_calculator/features/finance/widgets/dialogs/themed_app_bar.dart';
+import 'package:financial_calculator/core/widgets/themed_app_bar.dart';
 
 void main() {
   // A helper function to create a testable widget.
