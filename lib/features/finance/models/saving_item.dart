@@ -1,93 +1,91 @@
-// lib/features/finance/models/saving_item.dart
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
-/// The type of saving plan.
 enum SavingType {
-  /// A saving plan with a specific goal amount to reach.
   goalBased,
-
-  /// A saving plan with a fixed duration.
-  fixedPeriod
+  general,
 }
 
-/// Represents a saving plan item.
-class SavingItem {
-  /// The name of the saving plan.
-  // FIX: Made the property 'final'
-  final String name;
+/// Represents a saving item, which can be for a specific goal or general savings.
+class SavingItem {  final String name;
+final double monthlyContribution;
+final IconData icon;
+final SavingType type;
+final double totalAmount;
+final DateTime? targetDate;
 
-  /// The amount contributed monthly to the saving plan.
-  // FIX: Made the property 'final'
-  final double monthlyContribution;
+const SavingItem({
+  required this.name,
+  required this.monthlyContribution,
+  required this.icon,
+  this.type = SavingType.general,
+  this.totalAmount = 0.0,
+  this.targetDate,
+});
 
-  /// The icon representing the saving plan.
-  // FIX: Made the property 'final'
-  final IconData icon;
+/// Calculates the time to reach the saving goal and returns it as a formatted string.
+/// This is used when the user provides a monthly contribution.
+/// Returns an empty string if it's not a valid goal-based saving.
+String get timeToGoal {
+  // This is the getter that was missing.
+  if (type != SavingType.goalBased || totalAmount <= 0 || monthlyContribution <= 0) {
+    return '';
+  }
 
-  /// The type of the saving plan.
-  // FIX: Made the property 'final'
-  final SavingType type;
+  final totalMonths = (totalAmount / monthlyContribution).ceil();
 
-  /// The target amount for a goal-based saving plan. Can be null.
-  // FIX: Made the property 'final'
-  final double? goalAmount;
+  if (totalMonths > 12) {
+    final years = totalMonths ~/ 12;
+    final remainingMonths = totalMonths % 12;
+    final yearString = '$years year${years > 1 ? 's' : ''}';
 
-  /// The duration in months for a fixed-period saving plan. Can be null.
-  // FIX: Made the property 'final'
-  final int? periodInMonths;
-
-  /// Creates a new [SavingItem].
-  // FIX: Added 'const' to the constructor
-  const SavingItem({
-    required this.name,
-    required this.monthlyContribution,
-    required this.icon,
-    required this.type,
-    this.goalAmount,
-    this.periodInMonths,
-  });
-
-  /// Calculates the number of months to reach the saving goal for a goal-based plan.
-  ///
-  /// Returns `null` if the plan is not goal-based, the contribution is zero or negative,
-  /// or the goal amount is not set.
-  int? get monthsToReachGoal {
-    if (type != SavingType.goalBased || monthlyContribution <= 0 || goalAmount == null) {
-      return null;
+    if (remainingMonths == 0) {
+      return '$yearString to reach goal';
+    } else {
+      final monthString = '$remainingMonths month${remainingMonths > 1 ? 's' : ''}';
+      return '$yearString and $monthString to reach goal';
     }
-    return (goalAmount! / monthlyContribution).ceil();
+  } else {
+    return '$totalMonths month${totalMonths > 1 ? 's' : ''} to reach goal';
   }
+}
 
-  /// Calculates the total amount saved at the end of a fixed-period plan.
-  ///
-  /// Returns `null` if the plan is not a fixed-period plan or the period is not set.
-  double? get totalSavedAtEnd {
-    if (type != SavingType.fixedPeriod || periodInMonths == null) return null;
-    return monthlyContribution * periodInMonths!;
+/// Formats the target date into a readable string like "Goal: January 2026".
+/// This is used when the user provides a target date.
+/// Returns an empty string if it's not a valid goal-based saving with a date.
+String get targetDateFormatted {
+  if (type == SavingType.goalBased && targetDate != null) {
+    return 'Goal: ${DateFormat.yMMMM().format(targetDate!)}';
   }
+  return '';
+}
 
-  /// Creates a [SavingItem] from a JSON map.
-  factory SavingItem.fromJson(Map<String, dynamic> json) {
-    return SavingItem(
-      name: json['name'],
-      monthlyContribution: json['monthlyContribution'],
-      icon: IconData(json['icon'], fontFamily: 'MaterialIcons'),
-      // FIX: Correctly handle enum from stored index.
-      type: SavingType.values[json['type'] as int],
-      goalAmount: json['goalAmount'],
-      periodInMonths: json['periodInMonths'],
-    );
-  }
+/// Converts the [SavingItem] to a JSON map for storage.
+Map<String, dynamic> toJson() {
+  return {
+    'name': name,
+    'monthlyContribution': monthlyContribution,
+    'icon': icon.codePoint,
+    'type': type.name,
+    'totalAmount': totalAmount,
+    'targetDate': targetDate?.toIso8601String(),
+  };
+}
 
-  /// Converts the [SavingItem] to a JSON map.
-  Map<String, dynamic> toJson() {
-    return {
-      'name': name,
-      'monthlyContribution': monthlyContribution,
-      'icon': icon.codePoint,
-      'type': type.index, // Storing the index is correct
-      'goalAmount': goalAmount,
-      'periodInMonths': periodInMonths,
-    };
-  }
+/// Creates a [SavingItem] from a JSON map.
+factory SavingItem.fromJson(Map<String, dynamic> json) {
+  return SavingItem(
+    name: json['name'],
+    icon: IconData(json['icon'], fontFamily: 'MaterialIcons'),
+    monthlyContribution: (json['monthlyContribution'] as num).toDouble(),
+    type: SavingType.values.firstWhere(
+          (e) => e.name == json['type'],
+      orElse: () => SavingType.general,
+    ),
+    totalAmount: (json['totalAmount'] as num?)?.toDouble() ?? 0.0,
+    targetDate: json['targetDate'] != null
+        ? DateTime.parse(json['targetDate'])
+        : null,
+  );
+}
 }

@@ -139,6 +139,74 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _saveAllData();
   }
 
+  /// --- NEW EDIT METHODS ---
+  /// Opens the dialog to edit an income item.
+  Future<void> _editIncomeItem(TransactionItem itemToEdit) async {
+    final editedItem = await showDialog<TransactionItem>(
+      context: context,
+      builder: (context) => AddItemDialog(
+        category: Category.income,
+        itemToEdit: itemToEdit, // Pass the item to the dialog
+      ),
+    );
+
+    if (!mounted || editedItem == null) return;
+
+    setState(() {
+      final index = _incomes.indexWhere((item) => item.name == itemToEdit.name);
+      if (index != -1) {
+        _incomes[index] = editedItem;
+      }
+      _calculateTotals();
+    });
+    _saveAllData();
+  }
+
+  // Opens the dialog to edit an expense item.
+  Future<void> _editExpenseItem(ExpenseItem itemToEdit) async {
+    final editedItem = await showDialog<ExpenseItem>(
+      context: context,
+      builder: (context) => AddItemDialog(
+        category: Category.expense,
+        itemToEdit: itemToEdit, // Pass the item to the dialog
+      ),
+    );
+
+    if (!mounted || editedItem == null) return;
+
+    setState(() {
+      final index = _expenses.indexWhere((item) => item.name == itemToEdit.name);
+      if (index != -1) {
+        _expenses[index] = editedItem;
+      }
+      _calculateTotals();
+    });
+    _saveAllData();
+  }
+
+  // Opens the dialog to edit a saving item.
+  Future<void> _editSavingItem(SavingItem itemToEdit) async {
+    final editedItem = await showDialog<SavingItem>(
+      context: context,
+      builder: (context) => AddItemDialog(
+        category: Category.saving,
+        itemToEdit: itemToEdit, // Pass the item to the dialog
+      ),
+    );
+
+    if (!mounted || editedItem == null) return;
+
+    setState(() {
+      final index = _savings.indexWhere((item) => item.name == itemToEdit.name);
+      if (index != -1) {
+        _savings[index] = editedItem;
+      }
+      _calculateTotals();
+    });
+    _saveAllData();
+  }
+
+
   // --- DELETE METHODS ---
   void _deleteIncome(TransactionItem income) {
     setState(() {
@@ -203,7 +271,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   @override
   Widget build(BuildContext context) {
     final themeService = Provider.of<ThemeService>(context);
-    final locale = AppLocalizations.of(context)?.locale.languageCode;
+    final localeForCard = AppLocalizations.of(context)?.locale.languageCode;
 
     return Scaffold(
       appBar: ThemedAppBar(
@@ -214,7 +282,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
             onChanged: (value) {
               themeService.setTheme(value ? ThemeMode.dark : ThemeMode.light);
             },
-            activeColor: Theme.of(context).colorScheme.primary,
+            activeThumbColor: Theme.of(context).colorScheme.primary,
           )
         ],
       ),
@@ -228,7 +296,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
             child: ResultCard(
               amount: _disposableIncome,
               isPositive: _disposableIncome >= 0,
-              locale: locale,
+              locale: localeForCard,
             ),
           ),
         ],
@@ -237,6 +305,9 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   }
 
   Widget _buildBody() {
+
+    final locale = AppLocalizations.of(context)?.locale.languageCode;
+
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -264,9 +335,9 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     }
     return ListView(
       children: [
-        IncomePanel(incomes: _incomes, onAdd: _addIncomeItem, onDelete: _deleteIncome),
-        ExpensePanel(expenses: _expenses, onAdd: _addExpenseItem, onDelete: _deleteExpense),
-        SavingPanel(savings: _savings, onAdd: _addSavingItem, onDelete: _deleteSaving),
+        IncomePanel(incomes: _incomes, onAdd: _addIncomeItem, onDelete: _deleteIncome, onEdit: _editIncomeItem, locale: locale),
+        ExpensePanel(expenses: _expenses, onAdd: _addExpenseItem, onDelete: _deleteExpense, onEdit: _editExpenseItem, locale: locale),
+        SavingPanel(savings: _savings, onAdd: _addSavingItem, onDelete: _deleteSaving, onEdit: _editSavingItem, locale: locale),
         const SizedBox(height: 80), // Padding at the bottom for scroll space
       ],
     );

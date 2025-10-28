@@ -1,27 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../models/transaction_item.dart';
-import '../../../../l10n/app_localizations.dart';class IncomePanel extends StatelessWidget {
+import '../../../../l10n/app_localizations.dart';
+
+class IncomePanel extends StatelessWidget {
   final List<TransactionItem> incomes;
   final Function(TransactionItem) onDelete;
+  final Function(TransactionItem) onEdit;
   final VoidCallback onAdd;
+  final String? locale;
 
   const IncomePanel({
     super.key,
     required this.incomes,
     required this.onDelete,
+    required this.onEdit,
     required this.onAdd,
+    this.locale,
   });
 
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final currencyFormat = NumberFormat.simpleCurrency(locale: locale);
 
-    // Calculate the total of all income amounts.
-    final double totalIncomes = incomes.fold(
-      0.0,
-          (sum, item) => sum + item.amount,
-    );
+    final double totalIncomes = incomes.fold(0.0, (sum, item) => sum + item.amount);
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
@@ -36,14 +40,13 @@ import '../../../../l10n/app_localizations.dart';class IncomePanel extends State
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Display the calculated total if it's greater than zero.
             if (totalIncomes > 0)
               Padding(
                 padding: const EdgeInsets.only(right: 8.0),
                 child: Text(
-                  'R${totalIncomes.toStringAsFixed(2)}',
+                  currencyFormat.format(totalIncomes),
                   style: theme.textTheme.titleMedium?.copyWith(
-                    color: Colors.green[800], // Use a matching green color
+                    color: Colors.green[800],
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -61,13 +64,23 @@ import '../../../../l10n/app_localizations.dart';class IncomePanel extends State
             : incomes.map((income) {
           return ListTile(
             title: Text(income.name),
+            // FIX: The trailing property now contains a Row with three distinct widgets.
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('R${income.amount.toStringAsFixed(2)}'),
+                // 1. The amount Text
+                Text(currencyFormat.format(income.amount)),
+                // 2. The Edit IconButton
+                IconButton(
+                  icon: Icon(Icons.edit, color: theme.colorScheme.secondary),
+                  onPressed: () => onEdit(income),
+                  tooltip: 'Edit Item',
+                ),
+                // 3. The Delete IconButton
                 IconButton(
                   icon: Icon(Icons.delete, color: theme.colorScheme.error),
                   onPressed: () => onDelete(income),
+                  tooltip: 'Delete Item',
                 ),
               ],
             ),
