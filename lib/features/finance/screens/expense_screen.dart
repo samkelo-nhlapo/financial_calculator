@@ -1,13 +1,16 @@
 import 'package:financial_calculator/core/services/local_storage_service.dart';
-import 'package:financial_calculator/core/services/theme_service.dart';
-import 'package:financial_calculator/core/widgets/themed_app_bar.dart';
+import 'package:financial_calculator/core/services/theme_service.dart';import 'package:financial_calculator/core/widgets/themed_app_bar.dart';
 import 'package:financial_calculator/features/finance/models/category.dart';
 import 'package:financial_calculator/features/finance/models/deleted_item.dart';
 import 'package:financial_calculator/features/finance/models/expense_item.dart';
+import 'package:financial_calculator/features/finance/models/financial_item.dart';
 import 'package:financial_calculator/features/finance/models/saving_item.dart';
 import 'package:financial_calculator/features/finance/models/transaction_item.dart';
+import 'package:financial_calculator/features/finance/screens/history_screen.dart';
 import 'package:financial_calculator/features/finance/services/finance_service.dart';
 import 'package:financial_calculator/features/finance/widgets/dialogs/add_item_dialog.dart';
+// Import the new dialogs
+import 'package:financial_calculator/features/finance/widgets/dialogs/summary_dialog.dart';
 import 'package:financial_calculator/features/finance/widgets/panels/expense_panel.dart';
 import 'package:financial_calculator/features/finance/widgets/panels/income_panel.dart';
 import 'package:financial_calculator/features/finance/widgets/panels/saving_panel.dart';
@@ -52,7 +55,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _loadAllData();
   }
 
-  /// Loads all financial data from local storage and updates the state.
   Future<void> _loadAllData() async {
     try {
       final data = await _storageService.loadData();
@@ -74,7 +76,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     }
   }
 
-  /// Saves all data at once using the single `saveData` method.
   Future<void> _saveAllData() async {
     await _storageService.saveData(
       incomes: _incomes,
@@ -84,7 +85,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     );
   }
 
-  /// Recalculates all financial totals and the final disposable income.
   void _calculateTotals() {
     _totalIncome = _financeService.calculateTotal(_incomes);
     _totalExpenses = _financeService.calculateTotalMonthlyExpenses(_expenses);
@@ -96,8 +96,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     );
   }
 
-  /// --- DIRECT ADD METHODS ---
-  /// Opens the AddItemDialog specifically for incomes.
+  // --- ADD METHODS ---
   Future<void> _addIncomeItem() async {
     final newIncome = await showDialog<TransactionItem>(
       context: context,
@@ -111,7 +110,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _saveAllData();
   }
 
-  /// Opens the AddItemDialog specifically for expenses.
   Future<void> _addExpenseItem() async {
     final newExpense = await showDialog<ExpenseItem>(
       context: context,
@@ -125,7 +123,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _saveAllData();
   }
 
-  /// Opens the AddItemDialog specifically for savings.
   Future<void> _addSavingItem() async {
     final newSaving = await showDialog<SavingItem>(
       context: context,
@@ -139,19 +136,16 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _saveAllData();
   }
 
-  /// --- NEW EDIT METHODS ---
-  /// Opens the dialog to edit an income item.
+  // --- EDIT METHODS ---
   Future<void> _editIncomeItem(TransactionItem itemToEdit) async {
     final editedItem = await showDialog<TransactionItem>(
       context: context,
       builder: (context) => AddItemDialog(
         category: Category.income,
-        itemToEdit: itemToEdit, // Pass the item to the dialog
+        itemToEdit: itemToEdit,
       ),
     );
-
     if (!mounted || editedItem == null) return;
-
     setState(() {
       final index = _incomes.indexWhere((item) => item.name == itemToEdit.name);
       if (index != -1) {
@@ -162,18 +156,15 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _saveAllData();
   }
 
-  // Opens the dialog to edit an expense item.
   Future<void> _editExpenseItem(ExpenseItem itemToEdit) async {
     final editedItem = await showDialog<ExpenseItem>(
       context: context,
       builder: (context) => AddItemDialog(
         category: Category.expense,
-        itemToEdit: itemToEdit, // Pass the item to the dialog
+        itemToEdit: itemToEdit,
       ),
     );
-
     if (!mounted || editedItem == null) return;
-
     setState(() {
       final index = _expenses.indexWhere((item) => item.name == itemToEdit.name);
       if (index != -1) {
@@ -184,18 +175,15 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _saveAllData();
   }
 
-  // Opens the dialog to edit a saving item.
   Future<void> _editSavingItem(SavingItem itemToEdit) async {
     final editedItem = await showDialog<SavingItem>(
       context: context,
       builder: (context) => AddItemDialog(
         category: Category.saving,
-        itemToEdit: itemToEdit, // Pass the item to the dialog
+        itemToEdit: itemToEdit,
       ),
     );
-
     if (!mounted || editedItem == null) return;
-
     setState(() {
       final index = _savings.indexWhere((item) => item.name == itemToEdit.name);
       if (index != -1) {
@@ -206,8 +194,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _saveAllData();
   }
 
-
-  // --- DELETE METHODS ---
+  // --- DELETE & RESTORE METHODS ---
   void _deleteIncome(TransactionItem income) {
     setState(() {
       _incomes.removeWhere((item) => item.name == income.name);
@@ -238,36 +225,79 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _showUndoSnackBar();
   }
 
+  void _restoreItem(DeletedItem deletedItem) {
+    final FinancialItem itemToRestore = deletedItem.item as FinancialItem;
+    if (_recentlyDeleted.any((d) => (d.item as FinancialItem).name == itemToRestore.name)) {
+      setState(() {
+        if (itemToRestore is TransactionItem && deletedItem.category == Category.income) {
+          _incomes.add(itemToRestore);
+        } else if (itemToRestore is ExpenseItem && deletedItem.category == Category.expense) {
+          _expenses.add(itemToRestore);
+        } else if (itemToRestore is SavingItem && deletedItem.category == Category.saving) {
+          _savings.add(itemToRestore);
+        }
+        _recentlyDeleted.removeWhere((d) => (d.item as FinancialItem).name == itemToRestore.name);
+        _calculateTotals();
+      });
+      _saveAllData();
+    }
+  }
+
   void _showUndoSnackBar() {
-    if (!mounted) return;
+    if (!mounted || _recentlyDeleted.isEmpty) return;
+    final lastDeleted = _recentlyDeleted.last;
+    final FinancialItem item = lastDeleted.item as FinancialItem;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Item deleted'),
-        action: SnackBarAction(
-          label: 'UNDO',
-          onPressed: _restoreLastDeletedItem,
-        ),
-      ),
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text('"${item.name}" deleted'),
+      action: SnackBarAction(label: 'UNDO', onPressed: () => _restoreItem(lastDeleted)),
+    ));
+  }
+
+  // --- NAVIGATION & DIALOGS ---
+
+  /// Shows a dialog with a summary of the financial calculations.
+  void _showSummaryDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        // CORRECTED: Pass the full item lists to the dialog to build the tree view.
+        return SummaryDialog(
+          // Pass the lists
+          incomes: _incomes,
+          expenses: _expenses,
+          savings: _savings,
+          // Pass the totals (as before)
+          totalIncome: _totalIncome,
+          totalExpenses: _totalExpenses,
+          totalSavings: _totalSavings,
+          disposableIncome: _disposableIncome,
+          locale: AppLocalizations.of(context)?.locale.languageCode,
+        );
+      },
     );
   }
 
-  void _restoreLastDeletedItem() {
-    if (_recentlyDeleted.isEmpty) return;
-    setState(() {
-      final lastDeleted = _recentlyDeleted.removeLast();
-      if (lastDeleted.item is TransactionItem && lastDeleted.category == Category.income) {
-        _incomes.add(lastDeleted.item as TransactionItem);
-      } else if (lastDeleted.item is ExpenseItem && lastDeleted.category == Category.expense) {
-        _expenses.add(lastDeleted.item as ExpenseItem);
-      } else if (lastDeleted.item is SavingItem && lastDeleted.category == Category.saving) {
-        _savings.add(lastDeleted.item as SavingItem);
-      }
-      _calculateTotals();
+  void _openHistoryScreen() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => HistoryScreen(
+          deletedItems: List.from(_recentlyDeleted),
+          onRestore: (itemToRestore) {
+            _restoreItem(itemToRestore);
+            final FinancialItem restoredItem = itemToRestore.item as FinancialItem;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('"${restoredItem.name}" has been restored.')),
+            );
+          },
+        ),
+      ),
+    ).then((_) {
+      setState(() {});
     });
-    _saveAllData();
   }
 
+  // --- BUILD METHOD ---
   @override
   Widget build(BuildContext context) {
     final themeService = Provider.of<ThemeService>(context);
@@ -277,6 +307,11 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
       appBar: ThemedAppBar(
         title: 'Financial Calculator',
         actions: [
+          IconButton(
+            icon: const Icon(Icons.history),
+            tooltip: 'Deleted Items',
+            onPressed: _openHistoryScreen,
+          ),
           Switch(
             value: themeService.themeMode == ThemeMode.dark,
             onChanged: (value) {
@@ -297,6 +332,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
               amount: _disposableIncome,
               isPositive: _disposableIncome >= 0,
               locale: localeForCard,
+              onTap: _showSummaryDialog, // This makes the card tappable
             ),
           ),
         ],
@@ -305,7 +341,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   }
 
   Widget _buildBody() {
-
     final locale = AppLocalizations.of(context)?.locale.languageCode;
 
     if (_isLoading) {
@@ -324,20 +359,36 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: _loadAllData,
-                child: const Text('Retry'),
-              )
+              ElevatedButton(onPressed: _loadAllData, child: const Text('Retry')),
             ],
           ),
         ),
       );
     }
+
     return ListView(
       children: [
-        IncomePanel(incomes: _incomes, onAdd: _addIncomeItem, onDelete: _deleteIncome, onEdit: _editIncomeItem, locale: locale),
-        ExpensePanel(expenses: _expenses, onAdd: _addExpenseItem, onDelete: _deleteExpense, onEdit: _editExpenseItem, locale: locale),
-        SavingPanel(savings: _savings, onAdd: _addSavingItem, onDelete: _deleteSaving, onEdit: _editSavingItem, locale: locale),
+        IncomePanel(
+          incomes: _incomes,
+          onAdd: _addIncomeItem,
+          onDelete: _deleteIncome,
+          onEdit: _editIncomeItem,
+          locale: locale,
+        ),
+        ExpensePanel(
+          expenses: _expenses,
+          onAdd: _addExpenseItem,
+          onDelete: _deleteExpense,
+          onEdit: _editExpenseItem,
+          locale: locale,
+        ),
+        SavingPanel(
+          savings: _savings,
+          onAdd: _addSavingItem,
+          onDelete: _deleteSaving,
+          onEdit: _editSavingItem,
+          locale: locale,
+        ),
         const SizedBox(height: 80), // Padding at the bottom for scroll space
       ],
     );

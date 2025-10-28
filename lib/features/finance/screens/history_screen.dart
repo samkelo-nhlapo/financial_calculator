@@ -1,25 +1,20 @@
-// lib/features/finance/screens/history_screen.dart
+import 'package:financial_calculator/features/finance/models/deleted_item.dart';// This import is crucial for accessing the 'amount' property
+import 'package:financial_calculator/features/finance/models/financial_item.dart';
 import 'package:flutter/material.dart';
-import '../../../l10n/app_localizations.dart';
-import '../models/category.dart';
-import '../models/deleted_item.dart'; // FIX: Add the missing import
-import '../models/expense_item.dart';
-import '../models/saving_item.dart';
-import '../models/transaction_item.dart';
+import 'package:intl/intl.dart';
 
-// --- History Screen Widget ---
+/// A screen that displays a list of recently deleted items and allows restoring them.
 class HistoryScreen extends StatefulWidget {
-  final AppLocalizations l10n;
+  /// The list of items that have been deleted.
   final List<DeletedItem> deletedItems;
-  final Function(DeletedItem) onUndo;
-  final Function(DeletedItem) onDeletePermanently;
+
+  /// A callback function to be executed when an item's restore button is pressed.
+  final Function(DeletedItem) onRestore;
 
   const HistoryScreen({
     super.key,
-    required this.l10n,
     required this.deletedItems,
-    required this.onUndo,
-    required this.onDeletePermanently,
+    required this.onRestore,
   });
 
   @override
@@ -27,71 +22,71 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  String _getItemName(Object item) {
-    if (item is TransactionItem) return item.name;
-    if (item is ExpenseItem) return item.name;
-    if (item is SavingItem) return item.name;
-    return 'Unknown Item';
-  }
+  // A local copy of the list to allow for instant UI updates on this screen.
+  late List<DeletedItem> _localDeletedItems;
 
-  IconData _getCategoryIcon(Category category) {
-    switch (category) {
-      case Category.income:
-        return Icons.account_balance_wallet_outlined;
-      case Category.expense:
-        return Icons.receipt_long_outlined;
-      case Category.saving:
-        return Icons.savings_outlined;
-    }
+  @override
+  void initState() {
+    super.initState();
+    _localDeletedItems = widget.deletedItems;
   }
 
   @override
   Widget build(BuildContext context) {
+    // Formatter to display the currency correctly
+    final currencyFormat = NumberFormat.simpleCurrency(
+      locale: Localizations.localeOf(context).toString(),
+    );
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.l10n.deletionHistory),
+        title: const Text('Deleted Items'),
       ),
-      body: widget.deletedItems.isEmpty
-          ? Center(child: Text(widget.l10n.noDeletedItems))
+      body: _localDeletedItems.isEmpty
+          ? const Center(
+        child: Text(
+          'The recycle bin is empty.',
+          style: TextStyle(fontSize: 16, color: Colors.grey),
+        ),
+      )
           : ListView.builder(
-        itemCount: widget.deletedItems.length,
+        itemCount: _localDeletedItems.length,
         itemBuilder: (context, index) {
-          // Defensive check in case the list is modified during a rebuild
-          if (index >= widget.deletedItems.length) {
-            return const SizedBox.shrink();
-          }
+          final deletedItem = _localDeletedItems[index];
+          // FIX: Cast the item to FinancialItem to access its properties safely.
+          final FinancialItem item = deletedItem.item as FinancialItem;
 
-          final deletedItem = widget.deletedItems[index];
           return ListTile(
-            leading: Icon(_getCategoryIcon(deletedItem.category)),
-            title: Text(_getItemName(deletedItem.item)),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.undo, color: Colors.blue),
-                  tooltip: widget.l10n.restoreItem,
-                  onPressed: () {
-                    // This is correct: notify parent, then pop the screen.
-                    widget.onUndo(deletedItem);
-                    if (mounted) {
-                      Navigator.of(context).pop();
-                    }
-                  },
-                ),
-                IconButton(
-                  icon: const Icon(Icons.delete_forever, color: Colors.red),
-                  tooltip: widget.l10n.deletePermanently,
-                  onPressed: () {
-                    // The parent is the source of truth and will trigger the rebuild.
-                    widget.onDeletePermanently(deletedItem);
-                  },
-                ),
-              ],
+            leading: Icon(item.icon),
+            title: Text(item.name),
+            // UPDATE: Display the category and the formatted amount in the subtitle.
+            subtitle: Text(
+              '${deletedItem.category.name.capitalize()} • ${currencyFormat.format(item.amount)}',
+            ),
+            trailing: ElevatedButton.icon(
+              icon: const Icon(Icons.restore_from_trash),
+              label: const Text('Restore'),
+              onPressed: () {
+                // 1. Call the callback function passed from the ExpenseScreen.
+                widget.onRestore(deletedItem);
+
+                // 2. Update the local UI by removing the item from this screen's list.
+                setState(() {
+                  _localDeletedItems.removeAt(index);
+                });
+              },
             ),
           );
         },
       ),
     );
+  }
+}
+
+// Helper extension to capitalize the category name
+extension StringExtension on String {
+  String capitalize() {
+    if (isEmpty) return "";
+    return "${this[0].toUpperCase()}${substring(1)}";
   }
 }
