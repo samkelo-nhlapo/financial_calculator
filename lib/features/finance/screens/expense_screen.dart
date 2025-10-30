@@ -1,5 +1,18 @@
+// Core Flutter & project imports
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+// New imports for PDF and Sharing
+import 'package:financial_calculator/features/finance/services/pdf_service.dart';
+// SOLUTION: Import the library with a prefix to resolve any ambiguity for the analyzer.
+import 'package:flutter/foundation.dart' hide Category;
+import 'package:share_plus/share_plus.dart';
+
+
+// Existing project imports
 import 'package:financial_calculator/core/services/local_storage_service.dart';
-import 'package:financial_calculator/core/services/theme_service.dart';import 'package:financial_calculator/core/widgets/themed_app_bar.dart';
+import 'package:financial_calculator/core/services/theme_service.dart';
+import 'package:financial_calculator/core/widgets/themed_app_bar.dart';
 import 'package:financial_calculator/features/finance/models/category.dart';
 import 'package:financial_calculator/features/finance/models/deleted_item.dart';
 import 'package:financial_calculator/features/finance/models/expense_item.dart';
@@ -9,15 +22,12 @@ import 'package:financial_calculator/features/finance/models/transaction_item.da
 import 'package:financial_calculator/features/finance/screens/history_screen.dart';
 import 'package:financial_calculator/features/finance/services/finance_service.dart';
 import 'package:financial_calculator/features/finance/widgets/dialogs/add_item_dialog.dart';
-// Import the new dialogs
 import 'package:financial_calculator/features/finance/widgets/dialogs/summary_dialog.dart';
 import 'package:financial_calculator/features/finance/widgets/panels/expense_panel.dart';
 import 'package:financial_calculator/features/finance/widgets/panels/income_panel.dart';
 import 'package:financial_calculator/features/finance/widgets/panels/saving_panel.dart';
 import 'package:financial_calculator/features/finance/widgets/result_card.dart';
-import 'package:financial_calculator/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+
 
 class ExpenseScreen extends StatefulWidget {
   const ExpenseScreen({super.key});
@@ -198,7 +208,12 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   void _deleteIncome(TransactionItem income) {
     setState(() {
       _incomes.removeWhere((item) => item.name == income.name);
-      _recentlyDeleted.add(DeletedItem(item: income, category: Category.income));
+      _recentlyDeleted.add(DeletedItem(
+        item: income,
+        category: Category.income,
+        createdAt: DateTime.now(),
+        deletedAt: DateTime.now(),
+      ));
       _calculateTotals();
     });
     _saveAllData();
@@ -208,7 +223,12 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   void _deleteExpense(ExpenseItem expense) {
     setState(() {
       _expenses.removeWhere((item) => item.name == expense.name);
-      _recentlyDeleted.add(DeletedItem(item: expense, category: Category.expense));
+      _recentlyDeleted.add(DeletedItem(
+        item: expense,
+        category: Category.expense,
+        createdAt: DateTime.now(),
+        deletedAt: DateTime.now(),
+      ));
       _calculateTotals();
     });
     _saveAllData();
@@ -218,7 +238,12 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   void _deleteSaving(SavingItem saving) {
     setState(() {
       _savings.removeWhere((item) => item.name == saving.name);
-      _recentlyDeleted.add(DeletedItem(item: saving, category: Category.saving));
+      _recentlyDeleted.add(DeletedItem(
+        item: saving,
+        category: Category.saving,
+        createdAt: DateTime.now(),
+        deletedAt: DateTime.now(),
+      ));
       _calculateTotals();
     });
     _saveAllData();
@@ -254,25 +279,20 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     ));
   }
 
-  // --- NAVIGATION & DIALOGS ---
-
-  /// Shows a dialog with a summary of the financial calculations.
+  // --- NAVIGATION, DIALOGS, & SHARING ---
   void _showSummaryDialog() {
     showDialog(
       context: context,
-      builder: (BuildContext context) {
-        // CORRECTED: Pass the full item lists to the dialog to build the tree view.
+      builder: (BuildContext dialogContext) {
         return SummaryDialog(
-          // Pass the lists
           incomes: _incomes,
           expenses: _expenses,
           savings: _savings,
-          // Pass the totals (as before)
           totalIncome: _totalIncome,
           totalExpenses: _totalExpenses,
           totalSavings: _totalSavings,
           disposableIncome: _disposableIncome,
-          locale: AppLocalizations.of(context)?.locale.languageCode,
+          locale: Localizations.localeOf(dialogContext).languageCode,
         );
       },
     );
@@ -293,20 +313,66 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
         ),
       ),
     ).then((_) {
+      // Refresh state if items were restored from the history screen
       setState(() {});
     });
+  }
+
+  Future<void> _sharePdfReport() async {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(const SnackBar(content: Text('Generating PDF report...')));
+
+    if (kIsWeb || defaultTargetPlatform == TargetPlatform.linux){
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Sharing is not available on this platform.')),
+      );
+      return;
+    }
+
+    final pdfService = PdfService(
+      incomes: _incomes,
+      expenses: _expenses,
+      savings: _savings,
+      deletedItems: _recentlyDeleted,
+      totalIncome: _totalIncome,
+      totalExpenses: _totalExpenses,
+      totalSavings: _totalSavings,
+      disposableIncome: _disposableIncome,
+    );
+
+    try {
+      final filePath = await pdfService.generatePdf();
+      // SOLUTION: Call the function using the prefix defined in the import.
+      await Share.shareXFiles([XFile(filePath)], text: 'Here is my financial summary report.');
+    } catch (e) {
+      if(e is UnimplementedError){
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Sharing is not available on this device.')),
+        );
+        return;
+      }
+      messenger.showSnackBar(
+        SnackBar(content: Text('Error generating or sharing PDF: $e')),
+      );
+    }
   }
 
   // --- BUILD METHOD ---
   @override
   Widget build(BuildContext context) {
     final themeService = Provider.of<ThemeService>(context);
-    final localeForCard = AppLocalizations.of(context)?.locale.languageCode;
+    // Get the locale here to pass down to child widgets
+    final locale = Localizations.localeOf(context).languageCode;
 
     return Scaffold(
       appBar: ThemedAppBar(
         title: 'Financial Calculator',
         actions: [
+          IconButton(
+            icon: const Icon(Icons.share),
+            tooltip: 'Share Report as PDF',
+            onPressed: _sharePdfReport,
+          ),
           IconButton(
             icon: const Icon(Icons.history),
             tooltip: 'Deleted Items',
@@ -324,15 +390,15 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
       body: Column(
         children: [
           Expanded(
-            child: _buildBody(),
+            child: _buildBody(locale),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 16.0),
             child: ResultCard(
               amount: _disposableIncome,
               isPositive: _disposableIncome >= 0,
-              locale: localeForCard,
-              onTap: _showSummaryDialog, // This makes the card tappable
+              locale: locale,
+              onTap: _showSummaryDialog,
             ),
           ),
         ],
@@ -340,9 +406,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     );
   }
 
-  Widget _buildBody() {
-    final locale = AppLocalizations.of(context)?.locale.languageCode;
-
+  Widget _buildBody(String locale) {
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
