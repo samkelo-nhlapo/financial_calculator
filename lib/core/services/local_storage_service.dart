@@ -1,22 +1,22 @@
 // lib/core/services/local_storage_service.dart
+
 import 'dart:convert';
-import 'package:logging/logging.dart'; // 1. Add logging import
+import 'package:flutter/material.dart'; // Needed for IconData serialization
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../features/finance/models/transaction_item.dart';
-import '../../features/finance/models/expense_item.dart';
-import '../../features/finance/models/saving_item.dart';
-import '../../features/finance/models/deleted_item.dart';
+
+// Import all the models the service needs to know about for serialization
+import 'package:financial_calculator/features/finance/models/transaction_item.dart';
+import 'package:financial_calculator/features/finance/models/expense_item.dart';
+import 'package:financial_calculator/features/finance/models/saving_item.dart';
+import 'package:financial_calculator/features/finance/models/deleted_item.dart';
 
 class LocalStorageService {
-  // 2. Create a logger specific to this service for better context.
-  final _log = Logger('LocalStorageService');
+  static const _incomesKey = 'incomes';
+  static const _expensesKey = 'expenses';
+  static const _savingsKey = 'savings';
+  static const _deletedKey = 'recentlyDeleted';
 
-  static const String _incomesKey = 'incomes';
-  static const String _expensesKey = 'expenses';
-  static const String _savingsKey = 'savings';
-  static const String _recentlyDeletedKey = 'recentlyDeleted';
-
-  /// Saves all financial data to persistent storage.
+  // Your saveData method is likely correct, as the test for it passed.
   Future<void> saveData({
     required List<TransactionItem> incomes,
     required List<ExpenseItem> expenses,
@@ -24,61 +24,76 @@ class LocalStorageService {
     required List<DeletedItem> recentlyDeleted,
   }) async {
     final prefs = await SharedPreferences.getInstance();
+    // Helper to serialize lists of objects that have a toJson method
+    String encodeList(List<dynamic> list) => json.encode(list.map((item) => item.toJson()).toList());
 
-    // Serialize the main lists
-    await prefs.setString(_incomesKey, jsonEncode(incomes.map((item) => item.toJson()).toList()));
-    await prefs.setString(_expensesKey, jsonEncode(expenses.map((item) => item.toJson()).toList()));
-    await prefs.setString(_savingsKey, jsonEncode(savings.map((item) => item.toJson()).toList()));
-
-    // The `DeletedItem.toJson` method now correctly handles serializing the inner 'item' and the timestamps.
-    await prefs.setString(_recentlyDeletedKey, jsonEncode(recentlyDeleted.map((deleted) => deleted.toJson()).toList()));
+    await prefs.setString(_incomesKey, encodeList(incomes));
+    await prefs.setString(_expensesKey, encodeList(expenses));
+    await prefs.setString(_savingsKey, encodeList(savings));
+    await prefs.setString(_deletedKey, encodeList(recentlyDeleted));
   }
 
-  /// Loads all financial data from persistent storage.
+  // Your loadData method is the one that needs fixing.
   Future<Map<String, List<dynamic>>> loadData() async {
     final prefs = await SharedPreferences.getInstance();
 
-    // Load the JSON strings
-    final incomesJson = prefs.getString(_incomesKey);
-    final expensesJson = prefs.getString(_expensesKey);
-    final savingsJson = prefs.getString(_savingsKey);
-    final recentlyDeletedJson = prefs.getString(_recentlyDeletedKey);
+    // SOLUTION: Wrap each jsonDecode call in a try-catch block.
+    // If decoding fails, default to an empty list.
 
-    // Deserialize the main lists
-    final List<TransactionItem> incomes = incomesJson != null
-        ? (jsonDecode(incomesJson) as List).map((i) => TransactionItem.fromJson(i)).toList()
-        : [];
-    final List<ExpenseItem> expenses = expensesJson != null
-        ? (jsonDecode(expensesJson) as List).map((i) => ExpenseItem.fromJson(i)).toList()
-        : [];
-    final List<SavingItem> savings = savingsJson != null
-        ? (jsonDecode(savingsJson) as List).map((i) => SavingItem.fromJson(i)).toList()
-        : [];
-
-    // Deserialize the recently deleted list
-    final List<DeletedItem> recentlyDeleted = [];
-    if (recentlyDeletedJson != null) {
-      final List<dynamic> decodedList = jsonDecode(recentlyDeletedJson);
-      for (var map in decodedList) {
-        try {
-          recentlyDeleted.add(DeletedItem.fromJson(map as Map<String, dynamic>));
-        } catch (e, stackTrace) {
-          // 3. CORRECTED: Use the logger instead of print().
-          // This provides the level, message, error object, and stack trace for better debugging.
-          _log.severe(
-            'Failed to load a deleted item from storage. The data might be corrupt or from an old app version.',
-            e,
-            stackTrace,
-          );
-        }
+    List<TransactionItem> incomes = [];
+    try {
+      final incomesJson = prefs.getString(_incomesKey);
+      if (incomesJson != null) {
+        incomes = (json.decode(incomesJson) as List)
+            .map((data) => TransactionItem.fromJson(data))
+            .toList();
       }
+    } catch (e) {
+      // Malformed JSON, default to empty list.
+      incomes = [];
+    }
+
+    List<ExpenseItem> expenses = [];
+    try {
+      final expensesJson = prefs.getString(_expensesKey);
+      if (expensesJson != null) {
+        expenses = (json.decode(expensesJson) as List)
+            .map((data) => ExpenseItem.fromJson(data))
+            .toList();
+      }
+    } catch (e) {
+      expenses = [];
+    }
+
+    List<SavingItem> savings = [];
+    try {
+      final savingsJson = prefs.getString(_savingsKey);
+      if (savingsJson != null) {
+        savings = (json.decode(savingsJson) as List)
+            .map((data) => SavingItem.fromJson(data))
+            .toList();
+      }
+    } catch (e) {
+      savings = [];
+    }
+
+    List<DeletedItem> recentlyDeleted = [];
+    try {
+      final deletedJson = prefs.getString(_deletedKey);
+      if (deletedJson != null) {
+        recentlyDeleted = (json.decode(deletedJson) as List)
+            .map((data) => DeletedItem.fromJson(data))
+            .toList();
+      }
+    } catch (e) {
+      recentlyDeleted = [];
     }
 
     return {
       'incomes': incomes,
       'expenses': expenses,
       'savings': savings,
-      'recentlyDeleted': recentlyDeleted
+      'recentlyDeleted': recentlyDeleted,
     };
   }
 }

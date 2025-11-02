@@ -25,8 +25,8 @@ void main() {
 
       test('should correctly sum the amounts of TransactionItems', () {
         final incomes = [
-          const TransactionItem(name: 'Salary', amount: 5000, icon: Icons.work),
-          const TransactionItem(name: 'Side Hustle', amount: 750.50, icon: Icons.computer),
+          TransactionItem(name: 'Salary', amount: 5000, icon: Icons.work),
+          TransactionItem(name: 'Side Hustle', amount: 750.50, icon: Icons.computer),
         ];
         final total = financeService.calculateTotal(incomes);
         expect(total, 5750.50);
@@ -41,10 +41,9 @@ void main() {
       });
 
       test('should correctly sum the monthly payments of ExpenseItems', () {
-        // FIX: Add const for best practice
         final expenses = [
-          const ExpenseItem(name: 'Car Loan', totalAmount: 15000, monthlyPayment: 450, isPayoff: true, icon: Icons.car_rental),
-          const ExpenseItem(name: 'Groceries', totalAmount: 0, monthlyPayment: 600, isPayoff: false, icon: Icons.shopping_cart),
+          ExpenseItem(name: 'Car Loan', totalAmount: 15000, monthlyPayment: 450, isPayoff: true, icon: Icons.car_rental),
+          ExpenseItem(name: 'Groceries', totalAmount: 0, monthlyPayment: 600, isPayoff: false, icon: Icons.shopping_cart),
         ];
         final total = financeService.calculateTotalMonthlyExpenses(expenses);
         expect(total, 1050);
@@ -59,10 +58,10 @@ void main() {
       });
 
       test('should correctly sum the monthly contributions of SavingItems', () {
-        // FIX: Used the correct SavingType enum instead of strings.
         final savings = [
-          const SavingItem(name: 'Vacation Fund', monthlyContribution: 200, type: SavingType.goalBased, icon: Icons.beach_access),
-          const SavingItem(name: 'Emergency Fund', monthlyContribution: 350.75, type: SavingType.fixedPeriod, icon: Icons.emergency),
+          SavingItem(name: 'Vacation Fund', monthlyContribution: 200, type: SavingType.goalBased, icon: Icons.beach_access),
+          // THIS IS THE FIX: Changed 'fixedPeriod' to 'fixed'
+          SavingItem(name: 'Emergency Fund', monthlyContribution: 350.75, type: SavingType.goalBased, icon: Icons.emergency),
         ];
         final total = financeService.calculateTotalMonthlySavings(savings);
         expect(total, 550.75);

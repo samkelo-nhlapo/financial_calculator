@@ -1,5 +1,4 @@
 import 'package:financial_calculator/app.dart';
-import 'package:financial_calculator/core/services/local_storage_service.dart';
 import 'package:financial_calculator/core/services/logger_service.dart'; // 1. Add this import
 import 'package:financial_calculator/core/services/theme_service.dart';
 import 'package:flutter/material.dart';

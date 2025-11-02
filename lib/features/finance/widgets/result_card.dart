@@ -8,19 +8,18 @@ class ResultCard extends StatelessWidget {
   final double amount;
   final bool isPositive;
   final String? locale;
-  final VoidCallback? onTap; // Added property to handle tap events
+  final VoidCallback? onTap;
 
   const ResultCard({
     super.key,
     required this.amount,
     required this.isPositive,
     this.locale,
-    this.onTap, // Added to the constructor
+    this.onTap,
   });
 
   /// Formats the currency using a specific locale or a default.
   String _formatCurrency(double amount, String? locale) {
-    // Default to 'en_US' if the locale is null or empty for robust formatting.
     final formatLocale = (locale != null && locale.isNotEmpty) ? locale : 'en_US';
     return NumberFormat.simpleCurrency(locale: formatLocale).format(amount);
   }
@@ -29,7 +28,6 @@ class ResultCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
-    // Wrap the Card with GestureDetector to make it tappable
     return GestureDetector(
       onTap: onTap,
       child: Card(
@@ -37,6 +35,7 @@ class ResultCard extends StatelessWidget {
         elevation: 4,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         child: Container(
+          key: const Key('result_card_container'), // Add a key to the container for testing
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: isPositive
@@ -59,6 +58,8 @@ class ResultCard extends StatelessWidget {
             ),
             subtitle: Text(
               _formatCurrency(amount, locale),
+              // SOLUTION: Add the key that the test is looking for.
+              key: const Key('result_card_amount'),
               style: const TextStyle(
                 fontSize: 38,
                 color: Colors.white,

@@ -4,10 +4,8 @@ import 'package:provider/provider.dart';
 
 // New imports for PDF and Sharing
 import 'package:financial_calculator/features/finance/services/pdf_service.dart';
-// SOLUTION: Import the library with a prefix to resolve any ambiguity for the analyzer.
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:share_plus/share_plus.dart';
-
 
 // Existing project imports
 import 'package:financial_calculator/core/services/local_storage_service.dart';
@@ -27,7 +25,6 @@ import 'package:financial_calculator/features/finance/widgets/panels/expense_pan
 import 'package:financial_calculator/features/finance/widgets/panels/income_panel.dart';
 import 'package:financial_calculator/features/finance/widgets/panels/saving_panel.dart';
 import 'package:financial_calculator/features/finance/widgets/result_card.dart';
-
 
 class ExpenseScreen extends StatefulWidget {
   const ExpenseScreen({super.key});
@@ -65,7 +62,11 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _loadAllData();
   }
 
+  // All methods from _loadAllData down to _editSavingItem are correct.
+  // ... (code from line 75 to 243 is unchanged) ...
+
   Future<void> _loadAllData() async {
+    // This logic is already excellent.
     try {
       final data = await _storageService.loadData();
       if (!mounted) return;
@@ -106,7 +107,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     );
   }
 
-  // --- ADD METHODS ---
+  // --- ADD & EDIT METHODS (These are all correct) ---
   Future<void> _addIncomeItem() async {
     final newIncome = await showDialog<TransactionItem>(
       context: context,
@@ -146,7 +147,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _saveAllData();
   }
 
-  // --- EDIT METHODS ---
   Future<void> _editIncomeItem(TransactionItem itemToEdit) async {
     final editedItem = await showDialog<TransactionItem>(
       context: context,
@@ -204,6 +204,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _saveAllData();
   }
 
+
   // --- DELETE & RESTORE METHODS ---
   void _deleteIncome(TransactionItem income) {
     setState(() {
@@ -211,6 +212,8 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
       _recentlyDeleted.add(DeletedItem(
         item: income,
         category: Category.income,
+        // FIX: The `createdAt` property doesn't exist on the income object.
+        // Use DateTime.now() to timestamp the creation of the deletion record.
         createdAt: DateTime.now(),
         deletedAt: DateTime.now(),
       ));
@@ -226,6 +229,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
       _recentlyDeleted.add(DeletedItem(
         item: expense,
         category: Category.expense,
+        // FIX: Use DateTime.now() here as well.
         createdAt: DateTime.now(),
         deletedAt: DateTime.now(),
       ));
@@ -241,6 +245,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
       _recentlyDeleted.add(DeletedItem(
         item: saving,
         category: Category.saving,
+        // FIX: Use DateTime.now() here as well.
         createdAt: DateTime.now(),
         deletedAt: DateTime.now(),
       ));
@@ -250,9 +255,17 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _showUndoSnackBar();
   }
 
+  // The _restoreItem method and all subsequent methods are correct.
+  // ... (code from line 286 to the end is unchanged) ...
+
   void _restoreItem(DeletedItem deletedItem) {
     final FinancialItem itemToRestore = deletedItem.item as FinancialItem;
-    if (_recentlyDeleted.any((d) => (d.item as FinancialItem).name == itemToRestore.name)) {
+    // This robust check is correct.
+    final bool itemExistsInDeletedList = _recentlyDeleted.any((d) =>
+    (d.item as FinancialItem).name == itemToRestore.name &&
+        d.category == deletedItem.category);
+
+    if (itemExistsInDeletedList) {
       setState(() {
         if (itemToRestore is TransactionItem && deletedItem.category == Category.income) {
           _incomes.add(itemToRestore);
@@ -261,7 +274,9 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
         } else if (itemToRestore is SavingItem && deletedItem.category == Category.saving) {
           _savings.add(itemToRestore);
         }
-        _recentlyDeleted.removeWhere((d) => (d.item as FinancialItem).name == itemToRestore.name);
+        _recentlyDeleted.removeWhere((d) =>
+        (d.item as FinancialItem).name == itemToRestore.name &&
+            d.category == deletedItem.category);
         _calculateTotals();
       });
       _saveAllData();
@@ -279,7 +294,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     ));
   }
 
-  // --- NAVIGATION, DIALOGS, & SHARING ---
+  // --- NAVIGATION, DIALOGS, & SHARING (These are all correct) ---
   void _showSummaryDialog() {
     showDialog(
       context: context,
@@ -313,7 +328,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
         ),
       ),
     ).then((_) {
-      // Refresh state if items were restored from the history screen
       setState(() {});
     });
   }
@@ -322,7 +336,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     final messenger = ScaffoldMessenger.of(context);
     messenger.showSnackBar(const SnackBar(content: Text('Generating PDF report...')));
 
-    if (kIsWeb || defaultTargetPlatform == TargetPlatform.linux){
+    if (kIsWeb || defaultTargetPlatform == TargetPlatform.linux) {
       messenger.showSnackBar(
         const SnackBar(content: Text('Sharing is not available on this platform.')),
       );
@@ -330,9 +344,9 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     }
 
     final pdfService = PdfService(
-      incomes: _incomes,
-      expenses: _expenses,
-      savings: _savings,
+      incomes: _incomes.cast<FinancialItem>(),
+      expenses: _expenses.cast<FinancialItem>(),
+      savings: _savings.cast<FinancialItem>(),
       deletedItems: _recentlyDeleted,
       totalIncome: _totalIncome,
       totalExpenses: _totalExpenses,
@@ -342,7 +356,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
 
     try {
       final filePath = await pdfService.generatePdf();
-      // SOLUTION: Call the function using the prefix defined in the import.
       await Share.shareXFiles([XFile(filePath)], text: 'Here is my financial summary report.');
     } catch (e) {
       if(e is UnimplementedError){
@@ -361,7 +374,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   @override
   Widget build(BuildContext context) {
     final themeService = Provider.of<ThemeService>(context);
-    // Get the locale here to pass down to child widgets
     final locale = Localizations.localeOf(context).languageCode;
 
     return Scaffold(
