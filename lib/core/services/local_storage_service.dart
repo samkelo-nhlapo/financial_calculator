@@ -1,7 +1,7 @@
 // lib/core/services/local_storage_service.dart
 
 import 'dart:convert';
-import 'package:flutter/material.dart'; // Needed for IconData serialization
+//import 'package:flutter/material.dart'; // Needed for IconData serialization
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Import all the models the service needs to know about for serialization

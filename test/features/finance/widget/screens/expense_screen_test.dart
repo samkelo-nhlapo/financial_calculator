@@ -2,8 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:provider/provider.dart';import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/services.dart'; // Import for MethodChannel
 
 import 'package:financial_calculator/l10n/app_localizations.dart';
@@ -40,16 +39,19 @@ void main() {
   late ThemeService themeService;
   late AppLocalizations l10n;
 
-  // SOLUTION: Add setup to mock the share_plus plugin channel.
   setUpAll(() {
-    // This is the official way to mock platform channels for plugins like share_plus.
     TestWidgetsFlutterBinding.ensureInitialized();
-    const MethodChannel('dev.fluttercommunity.plus/share').setMockMethodCallHandler((MethodCall methodCall) async {
-      // We are only interested in the 'share' or 'shareFiles' calls.
-      // We can just return 'success' or null to fake a successful share.
+
+    // SOLUTION: Use the modern, non-deprecated API for mocking platform channels.
+    final channel = const MethodChannel('dev.fluttercommunity.plus/share');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
       if (methodCall.method == 'share' || methodCall.method == 'shareXFiles') {
+        // Return a value that the plugin expects on success.
+        // Often, returning `null` is sufficient.
         return null;
       }
+      return null;
     });
   });
 
@@ -65,7 +67,11 @@ void main() {
     testWidgets('should render all initial UI components correctly', (WidgetTester tester) async {
       // ARRANGE: Provide mock data for local storage to prevent loading errors.
       SharedPreferences.setMockInitialValues({
-        'finance_data': '{"incomes":[],"expenses":[],"savings":[],"recentlyDeleted":[]}'
+        // An empty JSON structure is enough to prevent load errors.
+        'incomes': '[]',
+        'expenses': '[]',
+        'savings': '[]',
+        'recentlyDeleted': '[]',
       });
 
       await tester.pumpWidget(createTestableWidget(themeService: themeService, child: const ExpenseScreen()));
@@ -82,7 +88,8 @@ void main() {
 
     testWidgets('should display initial disposable income correctly', (WidgetTester tester) async {
       SharedPreferences.setMockInitialValues({
-        'finance_data': '{"incomes":[],"expenses":[],"savings":[],"recentlyDeleted":[]}'
+        'incomes': '[]',
+        'expenses': '[]',
       });
 
       await tester.pumpWidget(createTestableWidget(themeService: themeService, child: const ExpenseScreen()));
@@ -97,7 +104,8 @@ void main() {
 
     testWidgets('should open AddItemDialog when Income panel "Add" button is tapped', (WidgetTester tester) async {
       SharedPreferences.setMockInitialValues({
-        'finance_data': '{"incomes":[],"expenses":[],"savings":[],"recentlyDeleted":[]}'
+        'incomes': '[]',
+        'expenses': '[]',
       });
 
       await tester.pumpWidget(createTestableWidget(themeService: themeService, child: const ExpenseScreen()));
