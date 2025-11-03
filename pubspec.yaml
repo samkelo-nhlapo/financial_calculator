@@ -50,6 +50,8 @@ dependencies:
   cupertino_icons: ^1.0.8
   flutter_slidable: ^4.0.3
 
+  sentry_flutter: ^8.1.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

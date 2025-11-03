@@ -4,32 +4,35 @@ import 'package:intl/intl.dart';
 
 /// Defines the type of saving plan.
 enum SavingType {
+  /// A saving plan with a specific goal amount and/or target date.
   goalBased,
+
+  /// A saving plan for general savings without a specific goal.
   general,
 }
 
 /// Represents a saving item, which can be for a specific goal or general savings.
 /// It extends [FinancialItem] to inherit common properties.
 class SavingItem extends FinancialItem {
-  // This is the descriptive name for the amount in this context.
   final double monthlyContribution;
-
   final SavingType type;
   final double totalAmount;
   final DateTime? targetDate;
 
-  // The constructor correctly initializes the parent's 'amount' field
-  // by passing the value of 'monthlyContribution' to it.
-  const SavingItem({
+  // SOLUTION: Remove 'const' and add 'id' and 'createdAt' to the constructor.
+  SavingItem({
+    super.id, // For reconstructing from JSON
     required super.name,
     required super.icon,
     required this.monthlyContribution,
     this.type = SavingType.general,
     this.totalAmount = 0.0,
     this.targetDate,
-  }) : super(amount: monthlyContribution); // This line maps monthlyContribution to the parent's amount.
+    super.createdAt, // For reconstructing from JSON
+    // The parent's 'amount' field is initialized by passing 'monthlyContribution'.
+  }) : super(amount: monthlyContribution);
 
-  /// Calculates the time to reach the goal when a monthly contribution is set.
+  /// Calculates a human-readable string indicating the time required to reach the saving goal.
   String get timeToGoal {
     if (type != SavingType.goalBased || totalAmount <= 0 || monthlyContribution <= 0) {
       return '';
@@ -50,7 +53,7 @@ class SavingItem extends FinancialItem {
     }
   }
 
-  /// Formats the target date into a readable string when a date is set.
+  /// Formats the [targetDate] into a readable string like "Goal: January 2025".
   String get targetDateFormatted {
     if (type == SavingType.goalBased && targetDate != null) {
       return 'Goal: ${DateFormat.yMMMM().format(targetDate!)}';
@@ -58,12 +61,15 @@ class SavingItem extends FinancialItem {
     return '';
   }
 
-  /// Converts the [SavingItem] to a JSON map for storage.
+  /// Converts the [SavingItem] instance to a JSON map for persistent storage.
+  @override
   Map<String, dynamic> toJson() {
     return {
+      // SOLUTION: Add id and createdAt to the JSON output.
+      'id': id,
+      'createdAt': createdAt.toIso8601String(),
       'name': name,
       'icon': icon.codePoint,
-      // We save 'monthlyContribution' which is the source of truth for this class.
       'monthlyContribution': monthlyContribution,
       'type': type.name,
       'totalAmount': totalAmount,
@@ -71,12 +77,17 @@ class SavingItem extends FinancialItem {
     };
   }
 
-  /// Creates a [SavingItem] from a JSON map.
+  /// Creates a [SavingItem] instance from a JSON map.
+  @override
   factory SavingItem.fromJson(Map<String, dynamic> json) {
     return SavingItem(
+      // SOLUTION: Read id and createdAt from the JSON map.
+      id: json['id'] as String?,
+      createdAt: json['createdAt'] != null
+          ? DateTime.parse(json['createdAt'] as String)
+          : DateTime.now(),
       name: json['name'] as String,
       icon: IconData(json['icon'] as int, fontFamily: 'MaterialIcons'),
-      // Read the specific field from JSON.
       monthlyContribution: (json['monthlyContribution'] as num?)?.toDouble() ?? 0.0,
       type: SavingType.values.firstWhere(
             (e) => e.name == (json['type'] as String?),

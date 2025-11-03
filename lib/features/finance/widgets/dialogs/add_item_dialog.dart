@@ -6,8 +6,7 @@ import 'package:financial_calculator/features/finance/models/saving_item.dart';
 import 'package:financial_calculator/features/finance/models/transaction_item.dart';
 import 'package:financial_calculator/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-// The intl package is no longer needed after removing the unused _selectDate method.
-// import 'package:intl/intl.dart';
+import 'package:intl/intl.dart'; // Import for date formatting
 
 enum GoalCalculationType { byContribution, byDate }
 
@@ -114,9 +113,13 @@ class _AddItemDialogState extends State<AddItemDialog> {
 
           if (_goalCalcType == GoalCalculationType.byDate) {
             targetDate = _selectedDate;
-            final now = DateTime.now();
-            final monthsDifference = (targetDate!.year - now.year) * 12 + targetDate.month - now.month;
-            monthlyContribution = (monthsDifference > 0) ? totalAmount / monthsDifference : totalAmount;
+            if (targetDate != null) {
+              final now = DateTime.now();
+              final monthsDifference = (targetDate.year - now.year) * 12 + targetDate.month - now.month;
+              monthlyContribution = (monthsDifference > 0) ? totalAmount / monthsDifference : totalAmount;
+            } else {
+              monthlyContribution = totalAmount; // Fallback if date is somehow null
+            }
           } else {
             monthlyContribution = double.tryParse(_amountController.text) ?? 0.0;
           }
@@ -142,8 +145,6 @@ class _AddItemDialogState extends State<AddItemDialog> {
     Navigator.of(context).pop(newItem);
   }
 
-  // SOLUTION: Removed the unused _selectDate method.
-  /*
   Future<void> _selectDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
       context: context,
@@ -157,7 +158,6 @@ class _AddItemDialogState extends State<AddItemDialog> {
       });
     }
   }
-  */
 
   String _getTitle(AppLocalizations l10n) {
     switch (widget.category) {
@@ -213,6 +213,135 @@ class _AddItemDialogState extends State<AddItemDialog> {
     );
   }
 
+  // SOLUTION: This method now uses the localization keys from your app_en.arb file.
+  List<Widget> _buildSavingFields(AppLocalizations l10n) {
+    return [
+      DropdownButtonFormField<SavingType>(
+        initialValue: _savingType,
+        decoration: InputDecoration(labelText: l10n.savingType), // Correct key
+        items: SavingType.values.map((type) {
+          return DropdownMenuItem(
+            value: type,
+            // Simple string manipulation to format the enum name
+            child: Text(type.name == 'goalBased' ? 'Goal-Based' : 'General'),
+          );
+        }).toList(),
+        onChanged: (value) {
+          if (value != null) {
+            setState(() {
+              _savingType = value;
+            });
+          }
+        },
+      ),
+      if (_savingType == SavingType.goalBased)
+        ..._buildSavingGoalFields(l10n)
+      else
+        TextFormField(
+          controller: _amountController,
+          decoration: InputDecoration(labelText: l10n.monthlyContribution), // Correct key
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          validator: (value) {
+            if (value == null || value.isEmpty) return l10n.errorEnterContribution; // Correct key
+            final n = double.tryParse(value);
+            if (n == null) return l10n.errorInvalidNumber;
+            if (n <= 0) return l10n.errorContributionPositive; // Correct key
+            return null;
+          },
+        ),
+    ];
+  }
+
+  // SOLUTION: This helper method is also updated to use your keys.
+  List<Widget> _buildSavingGoalFields(AppLocalizations l10n) {
+    // NOTE: 'byAmount' and 'byDate' don't exist in your .arb file.
+    // I'm using "Goal" and "Period" as reasonable substitutes from your file.
+    // You may want to add more specific keys like "Calculate by Amount" later.
+    return [
+      const SizedBox(height: 16),
+      SegmentedButton<GoalCalculationType>(
+        segments: [
+          ButtonSegment(value: GoalCalculationType.byContribution, label: Text(l10n.amount)), // Using 'Amount'
+          ButtonSegment(value: GoalCalculationType.byDate, label: Text(l10n.period)),         // Using 'Period'
+        ],
+        selected: {_goalCalcType},
+        onSelectionChanged: (Set<GoalCalculationType> newSelection) {
+          setState(() {
+            _goalCalcType = newSelection.first;
+          });
+        },
+      ),
+      const SizedBox(height: 8),
+      TextFormField(
+        controller: _totalAmountController,
+        decoration: InputDecoration(labelText: l10n.savingGoalAmount), // Correct key
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        validator: (value) {
+          if (value == null || value.isEmpty) return l10n.errorEnterGoal; // Correct key
+          final n = double.tryParse(value);
+          if (n == null) return l10n.errorInvalidNumber;
+          if (n <= 0) return l10n.errorGoalPositive; // Correct key
+          return null;
+        },
+      ),
+      if (_goalCalcType == GoalCalculationType.byContribution)
+        TextFormField(
+          controller: _amountController,
+          decoration: InputDecoration(labelText: l10n.monthlyContribution), // Correct key
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          validator: (value) {
+            if (value == null || value.isEmpty) return l10n.errorEnterContribution; // Correct key
+            final n = double.tryParse(value);
+            if (n == null) return l10n.errorInvalidNumber;
+            if (n <= 0) return l10n.errorContributionPositive; // Correct key
+            return null;
+          },
+        )
+      else // byDate
+        FormField<DateTime>(
+          validator: (value) {
+            // NOTE: 'errorSelectDate' doesn't exist. Using a generic one for now.
+            if (_selectedDate == null) return l10n.errorEnterPeriod;
+            return null;
+          },
+          builder: (FormFieldState<DateTime> state) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    // NOTE: 'selectTargetDate' doesn't exist. Using a generic one.
+                    _selectedDate == null
+                        ? l10n.periodInMonths // Generic but available
+                        : 'Target: ${DateFormat.yMMMd().format(_selectedDate!)}',
+                  ),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.calendar_today),
+                    onPressed: () async {
+                      await _selectDate(context);
+                      state.didChange(_selectedDate); // Manually trigger validation
+                    },
+                  ),
+                ),
+                if (state.hasError)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 12.0, top: 5.0),
+                    child: Text(
+                      state.errorText!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+    ];
+  }
+
   List<Widget> _buildIncomeFields(AppLocalizations l10n) {
     return [
       TextFormField(
@@ -221,16 +350,10 @@ class _AddItemDialogState extends State<AddItemDialog> {
         decoration: InputDecoration(labelText: l10n.amount),
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         validator: (value) {
-          if (value == null || value.isEmpty) {
-            return l10n.errorEnterAmount;
-          }
+          if (value == null || value.isEmpty) return l10n.errorEnterAmount;
           final number = double.tryParse(value);
-          if (number == null) {
-            return l10n.errorInvalidNumber;
-          }
-          if (number <= 0) {
-            return l10n.errorAmountPositive;
-          }
+          if (number == null) return l10n.errorInvalidNumber;
+          if (number <= 0) return l10n.errorAmountPositive;
           return null;
         },
       ),
@@ -253,15 +376,11 @@ class _AddItemDialogState extends State<AddItemDialog> {
           return null;
         },
       ),
-      Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(l10n.payoffExpense),
-          Switch(
-            value: _isPayoffExpense,
-            onChanged: (value) => setState(() => _isPayoffExpense = value),
-          ),
-        ],
+      SwitchListTile(
+        title: Text(l10n.payoffExpense),
+        value: _isPayoffExpense,
+        onChanged: (value) => setState(() => _isPayoffExpense = value),
+        contentPadding: EdgeInsets.zero,
       ),
       if (_isPayoffExpense) ...[
         TextFormField(
@@ -278,13 +397,7 @@ class _AddItemDialogState extends State<AddItemDialog> {
             return null;
           },
         ),
-        // ... Dropdown for frequency
       ],
     ];
-  }
-
-  List<Widget> _buildSavingFields(AppLocalizations l10n) {
-    // This implementation is still missing, but the error is fixed.
-    return [ /* ... implementation ... */ ];
   }
 }

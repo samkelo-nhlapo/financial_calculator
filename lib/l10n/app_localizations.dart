@@ -93,295 +93,295 @@ abstract class AppLocalizations {
     Locale('en')
   ];
 
-  /// No description provided for @financialSummary.
+  /// The title of the financial summary screen.
   ///
   /// In en, this message translates to:
   /// **'Financial Summary'**
   String get financialSummary;
 
-  /// No description provided for @dataBackupWarning.
+  /// A warning message about local data backup.
   ///
   /// In en, this message translates to:
   /// **'This app stores data locally. Remember to back up your data.'**
   String get dataBackupWarning;
 
-  /// No description provided for @shareSummary.
+  /// The label for the share summary action.
   ///
   /// In en, this message translates to:
   /// **'Share Summary'**
   String get shareSummary;
 
-  /// No description provided for @deletionHistory.
+  /// The title of the deletion history screen.
   ///
   /// In en, this message translates to:
   /// **'Deletion History'**
   String get deletionHistory;
 
-  /// No description provided for @income.
+  /// The label for the income category.
   ///
   /// In en, this message translates to:
   /// **'Income'**
   String get income;
 
-  /// No description provided for @expenses.
+  /// The label for the expenses category.
   ///
   /// In en, this message translates to:
   /// **'Expenses'**
   String get expenses;
 
-  /// No description provided for @savings.
+  /// The label for the savings category.
   ///
   /// In en, this message translates to:
   /// **'Savings'**
   String get savings;
 
-  /// No description provided for @disposableIncome.
+  /// The label for the disposable income.
   ///
   /// In en, this message translates to:
   /// **'Disposable Income'**
   String get disposableIncome;
 
-  /// No description provided for @itemDeleted.
+  /// A message indicating that an item has been deleted.
   ///
   /// In en, this message translates to:
   /// **'Item Deleted'**
   String get itemDeleted;
 
-  /// No description provided for @undo.
+  /// The label for the undo action.
   ///
   /// In en, this message translates to:
   /// **'Undo'**
   String get undo;
 
-  /// No description provided for @couldNotSaveData.
+  /// An error message indicating that data could not be saved.
   ///
   /// In en, this message translates to:
   /// **'Could not save data.'**
   String get couldNotSaveData;
 
-  /// No description provided for @failedToLoadData.
+  /// An error message indicating that data could not be loaded.
   ///
   /// In en, this message translates to:
   /// **'Failed to load data. Please check storage and try again.'**
   String get failedToLoadData;
 
-  /// No description provided for @retry.
+  /// The label for the retry action.
   ///
   /// In en, this message translates to:
   /// **'Retry'**
   String get retry;
 
-  /// No description provided for @addIncome.
+  /// The title for the add income dialog.
   ///
   /// In en, this message translates to:
   /// **'Add Income'**
   String get addIncome;
 
-  /// No description provided for @editIncome.
+  /// The title for the edit income dialog.
   ///
   /// In en, this message translates to:
   /// **'Edit Income'**
   String get editIncome;
 
-  /// No description provided for @name.
+  /// The label for a name input field.
   ///
   /// In en, this message translates to:
   /// **'Name'**
   String get name;
 
-  /// No description provided for @amount.
+  /// The label for an amount input field.
   ///
   /// In en, this message translates to:
   /// **'Amount'**
   String get amount;
 
-  /// No description provided for @errorEnterName.
+  /// An error message for a missing name.
   ///
   /// In en, this message translates to:
   /// **'Please enter a name.'**
   String get errorEnterName;
 
-  /// No description provided for @errorEnterAmount.
+  /// An error message for a missing amount.
   ///
   /// In en, this message translates to:
   /// **'Please enter an amount.'**
   String get errorEnterAmount;
 
-  /// No description provided for @errorInvalidNumber.
+  /// An error message for an invalid number.
   ///
   /// In en, this message translates to:
   /// **'Please enter a valid number.'**
   String get errorInvalidNumber;
 
-  /// No description provided for @errorAmountPositive.
+  /// An error message for a non-positive amount.
   ///
   /// In en, this message translates to:
   /// **'Amount must be positive.'**
   String get errorAmountPositive;
 
-  /// No description provided for @cancel.
+  /// The label for the cancel button.
   ///
   /// In en, this message translates to:
   /// **'Cancel'**
   String get cancel;
 
-  /// No description provided for @save.
+  /// The label for the save button.
   ///
   /// In en, this message translates to:
   /// **'Save'**
   String get save;
 
-  /// No description provided for @addExpense.
+  /// The title for the add expense dialog.
   ///
   /// In en, this message translates to:
   /// **'Add Expense'**
   String get addExpense;
 
-  /// No description provided for @editExpense.
+  /// The title for the edit expense dialog.
   ///
   /// In en, this message translates to:
   /// **'Edit Expense'**
   String get editExpense;
 
-  /// No description provided for @payoffExpense.
+  /// The label for the payoff expense switch.
   ///
   /// In en, this message translates to:
   /// **'Is this a payoff expense?'**
   String get payoffExpense;
 
-  /// No description provided for @totalAmount.
+  /// The label for the total amount input field.
   ///
   /// In en, this message translates to:
   /// **'Total Amount'**
   String get totalAmount;
 
-  /// No description provided for @monthlyPayment.
+  /// The label for the monthly payment input field.
   ///
   /// In en, this message translates to:
   /// **'Monthly Payment'**
   String get monthlyPayment;
 
-  /// No description provided for @monthlyCost.
+  /// The label for the monthly cost input field.
   ///
   /// In en, this message translates to:
   /// **'Monthly Cost'**
   String get monthlyCost;
 
-  /// No description provided for @errorEnterTotal.
+  /// An error message for a missing total amount.
   ///
   /// In en, this message translates to:
   /// **'Please enter a total amount.'**
   String get errorEnterTotal;
 
-  /// No description provided for @addSavingPlan.
+  /// The title for the add saving plan dialog.
   ///
   /// In en, this message translates to:
   /// **'Add Saving Plan'**
   String get addSavingPlan;
 
-  /// No description provided for @editSavingPlan.
+  /// The title for the edit saving plan dialog.
   ///
   /// In en, this message translates to:
   /// **'Edit Saving Plan'**
   String get editSavingPlan;
 
-  /// No description provided for @savingType.
+  /// The label for the saving type input field.
   ///
   /// In en, this message translates to:
   /// **'Saving Type'**
   String get savingType;
 
-  /// No description provided for @goal.
+  /// The label for the goal saving type.
   ///
   /// In en, this message translates to:
   /// **'Goal'**
   String get goal;
 
-  /// No description provided for @period.
+  /// The label for the period saving type.
   ///
   /// In en, this message translates to:
   /// **'Period'**
   String get period;
 
-  /// No description provided for @monthlyContribution.
+  /// The label for the monthly contribution input field.
   ///
   /// In en, this message translates to:
   /// **'Monthly Contribution'**
   String get monthlyContribution;
 
-  /// No description provided for @errorEnterContribution.
+  /// An error message for a missing contribution amount.
   ///
   /// In en, this message translates to:
   /// **'Please enter a contribution amount.'**
   String get errorEnterContribution;
 
-  /// No description provided for @errorContributionPositive.
+  /// An error message for a non-positive contribution amount.
   ///
   /// In en, this message translates to:
   /// **'Contribution must be positive.'**
   String get errorContributionPositive;
 
-  /// No description provided for @savingGoalAmount.
+  /// The label for the saving goal amount input field.
   ///
   /// In en, this message translates to:
   /// **'Saving Goal Amount'**
   String get savingGoalAmount;
 
-  /// No description provided for @errorEnterGoal.
+  /// An error message for a missing goal amount.
   ///
   /// In en, this message translates to:
   /// **'Please enter a goal amount.'**
   String get errorEnterGoal;
 
-  /// No description provided for @errorGoalPositive.
+  /// An error message for a non-positive goal amount.
   ///
   /// In en, this message translates to:
   /// **'Goal amount must be positive.'**
   String get errorGoalPositive;
 
-  /// No description provided for @periodInMonths.
+  /// The label for the period in months input field.
   ///
   /// In en, this message translates to:
   /// **'Period (in months)'**
   String get periodInMonths;
 
-  /// No description provided for @errorEnterPeriod.
+  /// An error message for a missing period.
   ///
   /// In en, this message translates to:
   /// **'Please enter a period.'**
   String get errorEnterPeriod;
 
-  /// No description provided for @errorPeriodPositive.
+  /// An error message for a non-positive period.
   ///
   /// In en, this message translates to:
   /// **'Period must be positive.'**
   String get errorPeriodPositive;
 
-  /// No description provided for @permanentDelete.
+  /// The label for the permanent delete action.
   ///
   /// In en, this message translates to:
   /// **'Delete Permanently'**
   String get permanentDelete;
 
-  /// No description provided for @history.
+  /// The title for the history screen.
   ///
   /// In en, this message translates to:
   /// **'History'**
   String get history;
 
-  /// No description provided for @noDeletedItems.
+  /// A message indicating that there are no deleted items.
   ///
   /// In en, this message translates to:
   /// **'No recently deleted items.'**
   String get noDeletedItems;
 
-  /// No description provided for @deletedOn.
+  /// A label indicating when an item was deleted.
   ///
   /// In en, this message translates to:
   /// **'Deleted on'**
   String get deletedOn;
 
-  /// No description provided for @shareFailed.
+  /// An error message indicating that sharing failed.
   ///
   /// In en, this message translates to:
   /// **'Could not share summary.'**

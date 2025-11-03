@@ -11,30 +11,30 @@ enum PaymentFrequency {
 /// Represents an expense, which can be a recurring cost or a debt to be paid off.
 /// It extends [FinancialItem] to inherit common properties.
 class ExpenseItem extends FinancialItem {
-  // This is the descriptive name for the amount in this context.
   final double monthlyPayment;
-
   final double totalAmount;
   final bool isPayoff;
   final PaymentFrequency paymentFrequency;
 
-  // The constructor correctly initializes the parent's 'amount' field
-  // by passing the value of 'monthlyPayment' to it.
-  const ExpenseItem({
+  // SOLUTION: Remove 'const' and add 'id' and 'createdAt' to the constructor.
+  ExpenseItem({
+    super.id, // For reconstructing from JSON
     required super.name,
     required super.icon,
     required this.monthlyPayment,
     this.totalAmount = 0.0,
     this.isPayoff = false,
     this.paymentFrequency = PaymentFrequency.monthly,
-  }) : super(amount: monthlyPayment); // This line maps monthlyPayment to the parent's amount.
+    super.createdAt, // For reconstructing from JSON
+    // The parent's 'amount' field is now initialized by passing 'monthlyPayment'.
+  }) : super(amount: monthlyPayment);
 
   /// Calculates the payoff time and returns it as a formatted string.
   String get payoffTime {
     if (!isPayoff || totalAmount <= 0 || monthlyPayment <= 0) {
       return '';
     }
-
+    // ... (rest of the getter remains unchanged)
     final double periodsToPayoff = totalAmount / monthlyPayment;
 
     switch (paymentFrequency) {
@@ -61,12 +61,14 @@ class ExpenseItem extends FinancialItem {
   }
 
   /// Converts the [ExpenseItem] to a JSON map for storage.
+  @override
   Map<String, dynamic> toJson() {
     return {
+      // SOLUTION: Add id and createdAt to the JSON output.
+      'id': id,
+      'createdAt': createdAt.toIso8601String(),
       'name': name,
       'icon': icon.codePoint,
-      // We save 'monthlyPayment' which is the source of truth for this class.
-      // The base 'amount' is for polymorphism and doesn't need to be saved separately.
       'monthlyPayment': monthlyPayment,
       'totalAmount': totalAmount,
       'isPayoff': isPayoff,
@@ -75,11 +77,16 @@ class ExpenseItem extends FinancialItem {
   }
 
   /// Creates an [ExpenseItem] from a JSON map.
+  @override
   factory ExpenseItem.fromJson(Map<String, dynamic> json) {
     return ExpenseItem(
+      // SOLUTION: Read id and createdAt from the JSON map.
+      id: json['id'] as String?,
+      createdAt: json['createdAt'] != null
+          ? DateTime.parse(json['createdAt'] as String)
+          : DateTime.now(),
       name: json['name'] as String,
       icon: IconData(json['icon'] as int, fontFamily: 'MaterialIcons'),
-      // Read the specific field from JSON. The constructor handles passing it to the base class.
       monthlyPayment: (json['monthlyPayment'] as num?)?.toDouble() ?? 0.0,
       totalAmount: (json['totalAmount'] as num?)?.toDouble() ?? 0.0,
       isPayoff: json['isPayoff'] as bool? ?? false,

@@ -1,31 +1,32 @@
-// Core Flutter & project imports
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-
-// New imports for PDF and Sharing
+import 'package:financial_calculator/features/finance/models/financial_item.dart';
 import 'package:financial_calculator/features/finance/services/pdf_service.dart';
 import 'package:flutter/foundation.dart' hide Category;
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-// Existing project imports
-import 'package:financial_calculator/core/services/local_storage_service.dart';
-import 'package:financial_calculator/core/services/theme_service.dart';
-import 'package:financial_calculator/core/widgets/themed_app_bar.dart';
-import 'package:financial_calculator/features/finance/models/category.dart';
-import 'package:financial_calculator/features/finance/models/deleted_item.dart';
-import 'package:financial_calculator/features/finance/models/expense_item.dart';
-import 'package:financial_calculator/features/finance/models/financial_item.dart';
-import 'package:financial_calculator/features/finance/models/saving_item.dart';
-import 'package:financial_calculator/features/finance/models/transaction_item.dart';
-import 'package:financial_calculator/features/finance/screens/history_screen.dart';
-import 'package:financial_calculator/features/finance/services/finance_service.dart';
-import 'package:financial_calculator/features/finance/widgets/dialogs/add_item_dialog.dart';
-import 'package:financial_calculator/features/finance/widgets/dialogs/summary_dialog.dart';
-import 'package:financial_calculator/features/finance/widgets/panels/expense_panel.dart';
-import 'package:financial_calculator/features/finance/widgets/panels/income_panel.dart';
-import 'package:financial_calculator/features/finance/widgets/panels/saving_panel.dart';
-import 'package:financial_calculator/features/finance/widgets/result_card.dart';
+import '../../../core/services/local_storage_service.dart';
+import '../../../core/services/theme_service.dart';
+import '../../../core/widgets/themed_app_bar.dart';
+import '../models/category.dart';
+import '../models/deleted_item.dart';
+import '../models/expense_item.dart';
+import '../models/saving_item.dart';
+import '../models/transaction_item.dart';
+import '../services/finance_service.dart';
+import '../widgets/dialogs/add_item_dialog.dart';
+import '../widgets/dialogs/summary_dialog.dart';
+import '../widgets/panels/expense_panel.dart';
+import '../widgets/panels/income_panel.dart';
+import '../widgets/panels/saving_panel.dart';
+import '../widgets/result_card.dart';
+import 'history_screen.dart';
 
+/// The main screen of the financial calculator app.
+///
+/// This screen displays the user's financial overview, including income,
+/// expenses, and savings. It allows users to add, edit, and delete financial
+/// items, and it calculates and displays the disposable income.
 class ExpenseScreen extends StatefulWidget {
   const ExpenseScreen({super.key});
 
@@ -34,23 +35,23 @@ class ExpenseScreen extends StatefulWidget {
 }
 
 class _ExpenseScreenState extends State<ExpenseScreen> {
-  // Services
+  // --- SERVICES ---
   late final FinanceService _financeService;
   late final LocalStorageService _storageService;
 
-  // State Lists
+  // --- STATE LISTS ---
   List<TransactionItem> _incomes = [];
   List<ExpenseItem> _expenses = [];
   List<SavingItem> _savings = [];
   List<DeletedItem> _recentlyDeleted = [];
 
-  // Calculated Totals
+  // --- CALCULATED TOTALS ---
   double _totalIncome = 0;
   double _totalExpenses = 0;
   double _totalSavings = 0;
   double _disposableIncome = 0;
 
-  // State Management
+  // --- UI STATE ---
   bool _isLoading = true;
   String? _initializationError;
 
@@ -62,11 +63,12 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _loadAllData();
   }
 
-  // All methods from _loadAllData down to _editSavingItem are correct.
-  // ... (code from line 75 to 243 is unchanged) ...
+  // --- DATA MANAGEMENT ---
 
+  /// Loads all financial data from local storage.
+  ///
+  /// Sets the loading state and handles any potential errors during data retrieval.
   Future<void> _loadAllData() async {
-    // This logic is already excellent.
     try {
       final data = await _storageService.loadData();
       if (!mounted) return;
@@ -87,6 +89,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     }
   }
 
+  /// Saves all current financial data to local storage.
   Future<void> _saveAllData() async {
     await _storageService.saveData(
       incomes: _incomes,
@@ -96,6 +99,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     );
   }
 
+  /// Recalculates all financial totals and updates the state.
   void _calculateTotals() {
     _totalIncome = _financeService.calculateTotal(_incomes);
     _totalExpenses = _financeService.calculateTotalMonthlyExpenses(_expenses);
@@ -107,7 +111,9 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     );
   }
 
-  // --- ADD & EDIT METHODS (These are all correct) ---
+  // --- ADD & EDIT METHODS ---
+
+  /// Shows a dialog to add a new income item.
   Future<void> _addIncomeItem() async {
     final newIncome = await showDialog<TransactionItem>(
       context: context,
@@ -121,6 +127,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _saveAllData();
   }
 
+  /// Shows a dialog to add a new expense item.
   Future<void> _addExpenseItem() async {
     final newExpense = await showDialog<ExpenseItem>(
       context: context,
@@ -134,6 +141,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _saveAllData();
   }
 
+  /// Shows a dialog to add a new saving item.
   Future<void> _addSavingItem() async {
     final newSaving = await showDialog<SavingItem>(
       context: context,
@@ -147,6 +155,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _saveAllData();
   }
 
+  /// Shows a dialog to edit an existing income item.
   Future<void> _editIncomeItem(TransactionItem itemToEdit) async {
     final editedItem = await showDialog<TransactionItem>(
       context: context,
@@ -166,6 +175,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _saveAllData();
   }
 
+  /// Shows a dialog to edit an existing expense item.
   Future<void> _editExpenseItem(ExpenseItem itemToEdit) async {
     final editedItem = await showDialog<ExpenseItem>(
       context: context,
@@ -185,6 +195,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _saveAllData();
   }
 
+  /// Shows a dialog to edit an existing saving item.
   Future<void> _editSavingItem(SavingItem itemToEdit) async {
     final editedItem = await showDialog<SavingItem>(
       context: context,
@@ -204,17 +215,16 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _saveAllData();
   }
 
-
   // --- DELETE & RESTORE METHODS ---
+
+  /// Deletes an income item and adds it to the recently deleted list.
   void _deleteIncome(TransactionItem income) {
     setState(() {
       _incomes.removeWhere((item) => item.name == income.name);
       _recentlyDeleted.add(DeletedItem(
         item: income,
         category: Category.income,
-        // FIX: The `createdAt` property doesn't exist on the income object.
-        // Use DateTime.now() to timestamp the creation of the deletion record.
-        createdAt: DateTime.now(),
+        createdAt: income.createdAt,
         deletedAt: DateTime.now(),
       ));
       _calculateTotals();
@@ -223,14 +233,14 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _showUndoSnackBar();
   }
 
+  /// Deletes an expense item and adds it to the recently deleted list.
   void _deleteExpense(ExpenseItem expense) {
     setState(() {
       _expenses.removeWhere((item) => item.name == expense.name);
       _recentlyDeleted.add(DeletedItem(
         item: expense,
         category: Category.expense,
-        // FIX: Use DateTime.now() here as well.
-        createdAt: DateTime.now(),
+        createdAt: expense.createdAt,
         deletedAt: DateTime.now(),
       ));
       _calculateTotals();
@@ -239,14 +249,14 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _showUndoSnackBar();
   }
 
+  /// Deletes a saving item and adds it to the recently deleted list.
   void _deleteSaving(SavingItem saving) {
     setState(() {
       _savings.removeWhere((item) => item.name == saving.name);
       _recentlyDeleted.add(DeletedItem(
         item: saving,
         category: Category.saving,
-        // FIX: Use DateTime.now() here as well.
-        createdAt: DateTime.now(),
+        createdAt: saving.createdAt,
         deletedAt: DateTime.now(),
       ));
       _calculateTotals();
@@ -255,12 +265,9 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _showUndoSnackBar();
   }
 
-  // The _restoreItem method and all subsequent methods are correct.
-  // ... (code from line 286 to the end is unchanged) ...
-
+  /// Restores a deleted item from the recently deleted list.
   void _restoreItem(DeletedItem deletedItem) {
     final FinancialItem itemToRestore = deletedItem.item as FinancialItem;
-    // This robust check is correct.
     final bool itemExistsInDeletedList = _recentlyDeleted.any((d) =>
     (d.item as FinancialItem).name == itemToRestore.name &&
         d.category == deletedItem.category);
@@ -283,6 +290,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     }
   }
 
+  /// Shows a snackbar with an "UNDO" action after an item is deleted.
   void _showUndoSnackBar() {
     if (!mounted || _recentlyDeleted.isEmpty) return;
     final lastDeleted = _recentlyDeleted.last;
@@ -294,7 +302,9 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     ));
   }
 
-  // --- NAVIGATION, DIALOGS, & SHARING (These are all correct) ---
+  // --- NAVIGATION, DIALOGS, & SHARING ---
+
+  /// Shows a dialog with a summary of the financial data.
   void _showSummaryDialog() {
     showDialog(
       context: context,
@@ -313,6 +323,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     );
   }
 
+  /// Navigates to the history screen to show deleted items.
   void _openHistoryScreen() {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -332,6 +343,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     });
   }
 
+  /// Generates and shares a PDF report of the financial summary.
   Future<void> _sharePdfReport() async {
     final messenger = ScaffoldMessenger.of(context);
     messenger.showSnackBar(const SnackBar(content: Text('Generating PDF report...')));
@@ -371,6 +383,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   }
 
   // --- BUILD METHOD ---
+
   @override
   Widget build(BuildContext context) {
     final themeService = Provider.of<ThemeService>(context);
@@ -418,6 +431,9 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     );
   }
 
+  /// Builds the main body of the screen.
+  ///
+  /// Displays a loading indicator, an error message, or the list of financial panels.
   Widget _buildBody(String locale) {
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
