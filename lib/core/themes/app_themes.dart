@@ -38,11 +38,11 @@ class AppThemes {
       surface: _AppColors.lightSurface,
       onSurface: _AppColors.lightOnSurface,
     ),
-    appBarTheme: AppBarTheme(
+    appBarTheme: const AppBarTheme(
       backgroundColor: _AppColors.lightBackground,
       elevation: 0,
-      iconTheme: const IconThemeData(color: _AppColors.lightOnSurface),
-      titleTextStyle: const TextStyle(
+      iconTheme: IconThemeData(color: _AppColors.lightOnSurface),
+      titleTextStyle: TextStyle(
         fontFamily: 'Inter',
         fontWeight: FontWeight.bold,
         color: _AppColors.lightOnSurface,
@@ -59,7 +59,7 @@ class AppThemes {
         side: BorderSide(color: Colors.grey.shade300, width: 1),
       ),
     ),
-    expansionTileTheme: ExpansionTileThemeData(
+    expansionTileTheme: const ExpansionTileThemeData(
       backgroundColor: _AppColors.lightSurface,
       collapsedBackgroundColor: _AppColors.lightSurface,
       iconColor: _AppColors.lightOnSurface,
@@ -83,7 +83,7 @@ class AppThemes {
       surface: _AppColors.darkSurface,
       onSurface: _AppColors.darkOnSurface,
     ),
-    appBarTheme: AppBarTheme(
+    appBarTheme: const AppBarTheme(
       backgroundColor: _AppColors.darkBackground,
       elevation: 0,
     ),
@@ -93,7 +93,7 @@ class AppThemes {
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
-    expansionTileTheme: ExpansionTileThemeData(
+    expansionTileTheme: const ExpansionTileThemeData(
       backgroundColor: _AppColors.darkSurface,
       collapsedBackgroundColor: _AppColors.darkSurface,
       iconColor: _AppColors.darkOnSurface,

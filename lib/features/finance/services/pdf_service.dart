@@ -139,7 +139,7 @@ class PdfService {
         pw.Text('Deletion History', style: pw.TextStyle(font: boldFont, fontSize: 16)),
         pw.Divider(thickness: 1),
         ...items.map((deleted) {
-          final item = deleted.item as FinancialItem;
+          final item = deleted.item;
           return pw.Padding(
             padding: const pw.EdgeInsets.symmetric(vertical: 4),
             child: pw.Column(
@@ -153,7 +153,7 @@ class PdfService {
                       ]
                   ),
                   pw.Text(
-                    'Added: ${dateFormat.format(deleted.createdAt)} | Deleted: ${dateFormat.format(deleted.deletedAt)}',
+                    'Added: ${dateFormat.format(deleted.item.createdAt)} | Deleted: ${dateFormat.format(deleted.deletedAt)}',
                     style: pw.TextStyle(font: font, fontSize: 9, color: PdfColors.grey600),
                   )
                 ]

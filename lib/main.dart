@@ -1,69 +1,70 @@
-import 'dart:async'; // Required for runZonedGuarded
+import 'dart:async';
 
 import 'package:financial_calculator/app.dart';
+// Import the services and models you need
+import 'package:financial_calculator/core/services/local_storage_service.dart';
 import 'package:financial_calculator/core/services/theme_service.dart';
+import 'package:financial_calculator/features/finance/models/financial_model.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:sentry_flutter/sentry_flutter.dart'; // 1. Import Sentry
+import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The main entry point for the application.
-///
-/// This function sets up the following:
-/// 1.  **Error Handling**: It uses [runZonedGuarded] to catch all uncaught asynchronous
-///     errors and reports them to Sentry.
-/// 2.  **Sentry Initialization**: It initializes the Sentry SDK for performance
-///     monitoring and crash reporting. The DSN should be replaced with a valid one
-///     from your Sentry project.
-/// 3.  **Service Initialization**: It initializes [SharedPreferences] for local data
-///     storage and the [ThemeService] to manage the app's theme, loading the
-///     user's preferred theme before the app starts.
-/// 4.  **State Management**: It uses [MultiProvider] to make services like
-///     [ThemeService] available to the entire widget tree.
-/// 5.  **App Execution**: It runs the main application widget, [MyApp].
 Future<void> main() async {
-  // Use runZonedGuarded to catch all errors and report them to Sentry.
   await runZonedGuarded<Future<void>>(
         () async {
-      // This is the main execution block of your app.
-
-      // 2. Initialize Sentry.
-      // This MUST be done inside the guarded zone but before runApp().
       await SentryFlutter.init(
             (options) {
-          // IMPORTANT: Replace this with the DSN from your Sentry project.
-          options.dsn = 'https://bd9c24c3b80d8883703173b6f8b47255@o4510302363910144.ingest.de.sentry.io/4510302366924880';
-
-          // Set tracesSampleRate to 1.0 to capture 100% of transactions for performance monitoring.
-          // For production, a lower value like 0.2 is recommended.
+          options.dsn = 'YOUR_SENTRY_DSN'; // Replace with your DSN
           options.tracesSampleRate = 1.0;
         },
       );
 
-      // 3. Ensure Flutter bindings are initialized before calling native code.
       WidgetsFlutterBinding.ensureInitialized();
 
-      // 4. Initialize SharedPreferences and your ThemeService.
+      // Initialize SharedPreferences once.
       final prefs = await SharedPreferences.getInstance();
-      final themeService = ThemeService(prefs);
-      await themeService.loadTheme(); // Load theme settings before the app starts.
 
-      // 5. Run the app within a MultiProvider for state management.
       runApp(
         MultiProvider(
           providers: [
-            // Use .value since themeService is created before the provider.
-            ChangeNotifierProvider.value(
-              value: themeService,
+            // 1. Provider for SharedPreferences instance.
+            // This is provided so that other services can access it.
+            Provider<SharedPreferences>.value(value: prefs),
+
+            // 2. Provider for ThemeService, which depends on SharedPreferences.
+            // We use ChangeNotifierProxyProvider because it depends on another provider.
+            ChangeNotifierProxyProvider<SharedPreferences, ThemeService>(
+              // `create` is called only once to create the initial service instance.
+              create: (context) => ThemeService(context.read<SharedPreferences>())..loadTheme(),
+
+              // --- THIS IS THE FIX ---
+              // `update` is called when dependencies change. We just return the existing `previous` instance.
+              // The `??` handles the very first time update is called where `previous` might be null.
+              update: (context, _, previous) => previous ?? ThemeService(context.read<SharedPreferences>()),
             ),
-            // You can add other providers here in the future.
+
+            // 3. Provider for LocalStorageService, which also depends on SharedPreferences.
+            // Since this provider doesn't notify listeners, a simple ProxyProvider is sufficient.
+            ProxyProvider<SharedPreferences, LocalStorageService>(
+                update: (context, prefs, _) => LocalStorageService(prefs)
+            ),
+
+            // 4. Provider for FinanceModel, which depends on LocalStorageService.
+            ChangeNotifierProxyProvider<LocalStorageService, FinanceModel>(
+              create: (context) => FinanceModel(
+                storageService: context.read<LocalStorageService>(),
+              ),
+              // --- THIS IS THE FIX ---
+              // Same fix as above: `update` should reuse the `previous` instance.
+              update: (context, storageService, previous) =>
+              previous ?? FinanceModel(storageService: storageService),
+            ),
           ],
           child: const MyApp(),
         ),
       );
     },
-    // This is the crash handler. It's called for any unhandled error.
-    // It sends the error and stack trace directly to Sentry.
         (error, stack) {
       Sentry.captureException(error, stackTrace: stack);
     },

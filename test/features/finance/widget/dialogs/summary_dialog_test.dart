@@ -1,6 +1,7 @@
 // test/features/finance/widget/dialogs/summary_dialog_test.dart
 
-import 'package:financial_calculator/features/finance/models/financial_item.dart';
+import 'package:financial_calculator/features/finance/models/expense_item.dart';
+import 'package:financial_calculator/features/finance/models/saving_item.dart';
 import 'package:financial_calculator/features/finance/models/transaction_item.dart';
 import 'package:financial_calculator/features/finance/widgets/dialogs/summary_dialog.dart';
 import 'package:flutter/material.dart';
@@ -33,11 +34,12 @@ void main() {
   }
 
   // ARRANGE: Create sample data that will be used across tests.
-  final List<FinancialItem> sampleIncomes = [
+  // --- FIX: Use the correct, concrete types for the lists ---
+  final List<TransactionItem> sampleIncomes = [
     TransactionItem(name: 'Salary', amount: 5000, icon: Icons.work),
   ];
-  final List<FinancialItem> sampleExpenses = []; // Keep others empty for simplicity
-  final List<FinancialItem> sampleSavings = [];
+  final List<ExpenseItem> sampleExpenses = [];
+  final List<SavingItem> sampleSavings = [];
 
   group('SummaryDialog Tests', () {
     testWidgets('should display all titles and totals correctly', (WidgetTester tester) async {
@@ -48,10 +50,8 @@ void main() {
           incomes: sampleIncomes,
           expenses: sampleExpenses,
           savings: sampleSavings,
-          totalIncome: 5000.0,
-          totalExpenses: 0.0,
-          totalSavings: 0.0,
-          disposableIncome: 5000.0,
+          // --- FIX: Add the required 'deletedItems' parameter ---
+          deletedItems: const [], // Provide an empty list for this test
         ),
       );
 
@@ -65,11 +65,11 @@ void main() {
       expect(find.textContaining('Disposable Income'), findsOneWidget);
 
       // Verify amounts are also displayed (using textContaining for format flexibility)
+      // The dialog now calculates totals itself, so 5000 - 0 = 5000.
       expect(find.textContaining('5,000.00'), findsWidgets, reason: "Income and Disposable should show 5,000");
 
       // Verify the close button
       expect(find.text('CLOSE'), findsOneWidget);
-      expect(find.text('Generate PDF'), findsNothing, reason: "The new dialog does not have a PDF button");
     });
 
     testWidgets('should display items when an ExpansionTile is tapped', (WidgetTester tester) async {
@@ -80,10 +80,8 @@ void main() {
           incomes: sampleIncomes,
           expenses: sampleExpenses,
           savings: sampleSavings,
-          totalIncome: 5000.0,
-          totalExpenses: 0.0,
-          totalSavings: 0.0,
-          disposableIncome: 5000.0,
+          // --- FIX: Add the required 'deletedItems' parameter ---
+          deletedItems: const [],
         ),
       );
 
@@ -106,10 +104,8 @@ void main() {
           incomes: sampleIncomes,
           expenses: sampleExpenses, // This list is empty
           savings: sampleSavings,
-          totalIncome: 5000.0,
-          totalExpenses: 0.0,
-          totalSavings: 0.0,
-          disposableIncome: 5000.0,
+          // --- FIX: Add the required 'deletedItems' parameter ---
+          deletedItems: const [],
         ),
       );
 
@@ -125,9 +121,12 @@ void main() {
       // ACT
       await showTestDialog(
         tester,
-        SummaryDialog(
-          incomes: [], expenses: [], savings: [],
-          totalIncome: 0, totalExpenses: 0, totalSavings: 0, disposableIncome: 0,
+        const SummaryDialog(
+          incomes: [],
+          expenses: [],
+          savings: [],
+          // --- FIX: Add the required 'deletedItems' parameter ---
+          deletedItems: [],
         ),
       );
 

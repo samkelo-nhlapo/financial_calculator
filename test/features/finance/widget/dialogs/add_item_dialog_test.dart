@@ -1,42 +1,26 @@
 // test/features/finance/widget/dialogs/add_item_dialog_test.dart
 
-import 'package:financial_calculator/features/finance/models/category.dart';
-//import 'package:financial_calculator/features/finance/models/saving_item.dart';
-import 'package:financial_calculator/features/finance/models/transaction_item.dart';
 import 'package:financial_calculator/features/finance/widgets/dialogs/add_item_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:financial_calculator/l10n/app_localizations.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
-
-// This helper is robust and correct.
-Future<void> pumpDialog(
-    WidgetTester tester, {
-      required Widget dialog,
-      required Function(dynamic result) onResult,
-    }) async {
+// Helper function to wrap the dialog in a MaterialApp for testing.
+// It simplifies the test setup for each case.
+Future<void> pumpDialog(WidgetTester tester, {required Widget dialog}) async {
   await tester.pumpWidget(
     MaterialApp(
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ],
-      supportedLocales: const [Locale('en', '')],
       home: Scaffold(
         body: Builder(
           builder: (context) {
             return Center(
               child: TextButton(
-                onPressed: () async {
-                  final result = await showDialog<dynamic>(
+                child: const Text('Show Dialog'),
+                onPressed: () {
+                  showDialog<void>(
                     context: context,
                     builder: (BuildContext context) => dialog,
                   );
-                  onResult(result);
                 },
-                child: const Text('Show Dialog'),
               ),
             );
           },
@@ -51,100 +35,93 @@ Future<void> pumpDialog(
 }
 
 void main() {
-  late AppLocalizations l10n;
-
-  setUpAll(() async {
-    l10n = await AppLocalizations.delegate.load(const Locale('en'));
-  });
-
-  group('AddItemDialog Tests', () {
-    testWidgets('should display correct title and fields for Income category', (WidgetTester tester) async {
+  group('AddItemDialog', () {
+    testWidgets('should display correct title and fields', (WidgetTester tester) async {
+      // ARRANGE & ACT
       await pumpDialog(
         tester,
-        dialog: const AddItemDialog(category: Category.income),
-        onResult: (_) {},
+        // --- FIX: Use the correct constructor with title and onSave ---
+        dialog: AddItemDialog(
+          title: 'Add New Item',
+          onSave: (name, amount) {}, // Provide a dummy onSave function
+        ),
       );
 
-      // This test was already passing and is correct.
-      expect(find.text(l10n.addIncome), findsOneWidget);
-      expect(find.byType(TextField), findsNWidgets(2));
-      expect(find.text(l10n.name), findsOneWidget);
-      expect(find.text(l10n.amount), findsOneWidget);
-    });
-
-    testWidgets('should display correct title and fields for Expense category', (WidgetTester tester) async {
-      await pumpDialog(
-        tester,
-        dialog: const AddItemDialog(category: Category.expense),
-        onResult: (_) {},
-      );
-
-      expect(find.text(l10n.addExpense), findsOneWidget);
-      // SOLUTION: Look for a Switch widget, not a SwitchListTile.
-      expect(find.byType(Switch), findsOneWidget);
-    });
-
-    testWidgets('should display correct title and fields for Saving category', (WidgetTester tester) async {
-      await pumpDialog(
-        tester,
-        dialog: const AddItemDialog(category: Category.saving),
-        onResult: (_) {},
-      );
-
-      expect(find.text(l10n.addSavingPlan), findsOneWidget);
-      // SOLUTION: Temporarily remove the check for the dropdown, since it's not implemented yet.
-      // expect(find.byType(DropdownButtonFormField<SavingType>), findsOneWidget);
+      // ASSERT
+      expect(find.text('Add New Item'), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, 'Name'), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, 'Amount'), findsOneWidget);
     });
 
     testWidgets('should show validation errors for empty fields', (WidgetTester tester) async {
+      // ARRANGE & ACT
       await pumpDialog(
         tester,
-        dialog: const AddItemDialog(category: Category.income),
-        onResult: (_) {},
+        dialog: AddItemDialog(
+          title: 'Test Validation',
+          onSave: (name, amount) {},
+        ),
       );
 
-      // SOLUTION: Look for the uppercased text "SAVE".
-      await tester.tap(find.text(l10n.save.toUpperCase()));
+      // ACT: Tap save without entering any text
+      await tester.tap(find.widgetWithText(ElevatedButton, 'SAVE'));
       await tester.pumpAndSettle();
 
-      expect(find.text(l10n.errorEnterName), findsOneWidget);
-      expect(find.text(l10n.errorEnterAmount), findsOneWidget);
+      // ASSERT
+      expect(find.text('Please enter a name.'), findsOneWidget);
+      expect(find.text('Please enter an amount.'), findsOneWidget);
     });
 
-    testWidgets('should close and return null when Cancel is tapped', (WidgetTester tester) async {
-      dynamic returnedItem;
+    testWidgets('should call onSave with correct data on valid submission', (WidgetTester tester) async {
+      // ARRANGE
+      String? savedName;
+      double? savedAmount;
+
       await pumpDialog(
         tester,
-        dialog: const AddItemDialog(category: Category.income),
-        onResult: (result) => returnedItem = result,
+        dialog: AddItemDialog(
+          title: 'Test Save',
+          onSave: (name, amount) {
+            savedName = name;
+            savedAmount = amount;
+          },
+        ),
       );
 
-      // SOLUTION: Look for the uppercased text "CANCEL".
-      await tester.tap(find.text(l10n.cancel.toUpperCase()));
+      // ACT: Enter text and tap save
+      await tester.enterText(find.widgetWithText(TextFormField, 'Name'), 'Salary');
+      await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '5000');
+      await tester.tap(find.widgetWithText(ElevatedButton, 'SAVE'));
       await tester.pumpAndSettle();
 
+      // ASSERT
+      // The dialog should be closed
       expect(find.byType(AddItemDialog), findsNothing);
-      expect(returnedItem, isNull);
+      // The callback should have been called with the correct values
+      expect(savedName, 'Salary');
+      expect(savedAmount, 5000.0);
     });
 
-    testWidgets('should close and return a TransactionItem on valid submission', (WidgetTester tester) async {
-      dynamic returnedItem;
+    testWidgets('should close when Cancel is tapped', (WidgetTester tester) async {
+      // ARRANGE
+      bool onSaveCalled = false;
       await pumpDialog(
         tester,
-        dialog: const AddItemDialog(category: Category.income),
-        onResult: (result) => returnedItem = result,
+        dialog: AddItemDialog(
+          title: 'Test Cancel',
+          onSave: (name, amount) {
+            onSaveCalled = true;
+          },
+        ),
       );
 
-      await tester.enterText(find.byKey(const Key('name_field')), 'Salary');
-      await tester.enterText(find.byKey(const Key('amount_field')), '5000');
-      // SOLUTION: Look for the uppercased text "SAVE".
-      await tester.tap(find.text(l10n.save.toUpperCase()));
+      // ACT: Tap the cancel button
+      await tester.tap(find.widgetWithText(TextButton, 'CANCEL'));
       await tester.pumpAndSettle();
 
+      // ASSERT
       expect(find.byType(AddItemDialog), findsNothing);
-      expect(returnedItem, isA<TransactionItem>());
-      expect((returnedItem as TransactionItem).name, 'Salary');
-      expect(returnedItem.amount, 5000.0);
+      expect(onSaveCalled, isFalse, reason: 'onSave should not be called when cancelling');
     });
   });
 }

@@ -16,18 +16,43 @@ class ExpenseItem extends FinancialItem {
   final bool isPayoff;
   final PaymentFrequency paymentFrequency;
 
-  // SOLUTION: Remove 'const' and add 'id' and 'createdAt' to the constructor.
   ExpenseItem({
-    super.id, // For reconstructing from JSON
+    super.id,
     required super.name,
     required super.icon,
     required this.monthlyPayment,
     this.totalAmount = 0.0,
     this.isPayoff = false,
     this.paymentFrequency = PaymentFrequency.monthly,
-    super.createdAt, // For reconstructing from JSON
-    // The parent's 'amount' field is now initialized by passing 'monthlyPayment'.
+    super.createdAt,
   }) : super(amount: monthlyPayment);
+
+  // --- THIS IS THE FIX ---
+  // Add the copyWith method to the class.
+
+  /// Creates a copy of this ExpenseItem but with the given fields replaced with new values.
+  ExpenseItem copyWith({
+    String? id,
+    String? name,
+    IconData? icon,
+    double? monthlyPayment,
+    double? totalAmount,
+    bool? isPayoff,
+    PaymentFrequency? paymentFrequency,
+    DateTime? createdAt,
+  }) {
+    return ExpenseItem(
+      // Use the new value if provided, otherwise fall back to the existing value.
+      id: id ?? this.id,
+      name: name ?? this.name,
+      icon: icon ?? this.icon,
+      monthlyPayment: monthlyPayment ?? this.monthlyPayment,
+      totalAmount: totalAmount ?? this.totalAmount,
+      isPayoff: isPayoff ?? this.isPayoff,
+      paymentFrequency: paymentFrequency ?? this.paymentFrequency,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
 
   /// Calculates the payoff time and returns it as a formatted string.
   String get payoffTime {
@@ -64,7 +89,6 @@ class ExpenseItem extends FinancialItem {
   @override
   Map<String, dynamic> toJson() {
     return {
-      // SOLUTION: Add id and createdAt to the JSON output.
       'id': id,
       'createdAt': createdAt.toIso8601String(),
       'name': name,
@@ -80,7 +104,6 @@ class ExpenseItem extends FinancialItem {
   @override
   factory ExpenseItem.fromJson(Map<String, dynamic> json) {
     return ExpenseItem(
-      // SOLUTION: Read id and createdAt from the JSON map.
       id: json['id'] as String?,
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'] as String)

@@ -19,7 +19,6 @@ class SavingItem extends FinancialItem {
   final double totalAmount;
   final DateTime? targetDate;
 
-  // SOLUTION: Remove 'const' and add 'id' and 'createdAt' to the constructor.
   SavingItem({
     super.id, // For reconstructing from JSON
     required super.name,
@@ -31,6 +30,32 @@ class SavingItem extends FinancialItem {
     super.createdAt, // For reconstructing from JSON
     // The parent's 'amount' field is initialized by passing 'monthlyContribution'.
   }) : super(amount: monthlyContribution);
+
+  // --- ADD THIS METHOD ---
+  /// Creates a copy of this SavingItem but with the given fields replaced with new values.
+  SavingItem copyWith({
+    String? id,
+    String? name,
+    IconData? icon,
+    double? monthlyContribution,
+    SavingType? type,
+    double? totalAmount,
+    DateTime? targetDate,
+    DateTime? createdAt,
+  }) {
+    return SavingItem(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      icon: icon ?? this.icon,
+      monthlyContribution: monthlyContribution ?? this.monthlyContribution,
+      type: type ?? this.type,
+      totalAmount: totalAmount ?? this.totalAmount,
+      // Special handling for nullable `targetDate`
+      targetDate: targetDate,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
 
   /// Calculates a human-readable string indicating the time required to reach the saving goal.
   String get timeToGoal {
@@ -65,7 +90,6 @@ class SavingItem extends FinancialItem {
   @override
   Map<String, dynamic> toJson() {
     return {
-      // SOLUTION: Add id and createdAt to the JSON output.
       'id': id,
       'createdAt': createdAt.toIso8601String(),
       'name': name,
@@ -81,7 +105,6 @@ class SavingItem extends FinancialItem {
   @override
   factory SavingItem.fromJson(Map<String, dynamic> json) {
     return SavingItem(
-      // SOLUTION: Read id and createdAt from the JSON map.
       id: json['id'] as String?,
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'] as String)

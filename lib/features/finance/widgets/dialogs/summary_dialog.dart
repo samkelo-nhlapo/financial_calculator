@@ -1,16 +1,21 @@
-import 'package:financial_calculator/features/finance/models/financial_item.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../models/deleted_item.dart'; // Import DeletedItem
+import '../../models/financial_item.dart';
+import '../../models/transaction_item.dart';
+import '../../models/expense_item.dart';
+import '../../models/saving_item.dart';
+
+
 /// A dialog that displays a detailed, expandable tree view of the financial summary.
 class SummaryDialog extends StatefulWidget {
-  final List<FinancialItem> incomes;
-  final List<FinancialItem> expenses;
-  final List<FinancialItem> savings;
-  final double totalIncome;
-  final double totalExpenses;
-  final double totalSavings;
-  final double disposableIncome;
+  // --- FIX: The constructor is simplified ---
+  // It now takes the raw lists and calculates the totals itself.
+  final List<TransactionItem> incomes;
+  final List<ExpenseItem> expenses;
+  final List<SavingItem> savings;
+  final List<DeletedItem> deletedItems; // Add the required parameter
   final String? locale;
 
   const SummaryDialog({
@@ -18,10 +23,7 @@ class SummaryDialog extends StatefulWidget {
     required this.incomes,
     required this.expenses,
     required this.savings,
-    required this.totalIncome,
-    required this.totalExpenses,
-    required this.totalSavings,
-    required this.disposableIncome,
+    required this.deletedItems, // Add to constructor
     this.locale,
   });
 
@@ -32,10 +34,22 @@ class SummaryDialog extends StatefulWidget {
 class _SummaryDialogState extends State<SummaryDialog> {
   late final NumberFormat _currencyFormat;
 
+  // --- FIX: Totals are now calculated here ---
+  late final double totalIncome;
+  late final double totalExpenses;
+  late final double totalSavings;
+  late final double disposableIncome;
+
   @override
   void initState() {
     super.initState();
     _currencyFormat = NumberFormat.simpleCurrency(locale: widget.locale);
+
+    // Calculate all totals within the dialog itself
+    totalIncome = widget.incomes.fold(0, (sum, item) => sum + item.amount);
+    totalExpenses = widget.expenses.fold(0, (sum, item) => sum + item.amount);
+    totalSavings = widget.savings.fold(0, (sum, item) => sum + item.amount);
+    disposableIncome = totalIncome - totalExpenses;
   }
 
   @override
@@ -44,7 +58,6 @@ class _SummaryDialogState extends State<SummaryDialog> {
 
     return AlertDialog(
       title: const Text('Financial Summary'),
-      // Use SizedBox to constrain the height of the dialog
       content: SizedBox(
         width: double.maxFinite,
         child: ListView(
@@ -53,7 +66,7 @@ class _SummaryDialogState extends State<SummaryDialog> {
             // Income Tree Node
             _buildTree(
               title: 'Total Income',
-              totalAmount: widget.totalIncome,
+              totalAmount: totalIncome,
               items: widget.incomes,
               color: Colors.green[700]!,
             ),
@@ -62,7 +75,7 @@ class _SummaryDialogState extends State<SummaryDialog> {
             // Expenses Tree Node
             _buildTree(
               title: 'Total Expenses',
-              totalAmount: -widget.totalExpenses, // Display as negative
+              totalAmount: -totalExpenses, // Display as negative
               items: widget.expenses,
               color: Colors.red[700]!,
             ),
@@ -71,18 +84,29 @@ class _SummaryDialogState extends State<SummaryDialog> {
             // Savings Tree Node
             _buildTree(
               title: 'Total Savings',
-              totalAmount: -widget.totalSavings, // Display as negative
+              totalAmount: -totalSavings, // Display as negative
               items: widget.savings,
               color: Colors.orange[800]!,
             ),
+
+            // --- You can optionally add a tree for deleted items here ---
+            // if (widget.deletedItems.isNotEmpty) ...[
+            //   const SizedBox(height: 8),
+            //   _buildTree(
+            //     title: 'Deleted Items',
+            //     totalAmount: widget.deletedItems.fold(0, (sum, item) => sum + item.item.amount),
+            //     items: widget.deletedItems.map((d) => d.item).toList(),
+            //     color: Colors.grey[600]!,
+            //   ),
+            // ],
 
             const Divider(height: 24, thickness: 1.5),
 
             // Final Disposable Income Row
             _buildTotalRow(
               title: 'Disposable Income',
-              amount: widget.disposableIncome,
-              color: widget.disposableIncome >= 0
+              amount: disposableIncome,
+              color: disposableIncome >= 0
                   ? theme.colorScheme.primary
                   : theme.colorScheme.error,
             ),
@@ -108,9 +132,8 @@ class _SummaryDialogState extends State<SummaryDialog> {
     required Color color,
   }) {
     return ExpansionTile(
-      // Use a key to maintain state if the list rebuilds
       key: PageStorageKey(title),
-      initiallyExpanded: false, // Start collapsed
+      initiallyExpanded: false,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       collapsedShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: Row(

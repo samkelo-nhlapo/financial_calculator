@@ -54,7 +54,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         itemBuilder: (context, index) {
           final deletedItem = _localDeletedItems[index];
           // FIX: Cast the item to FinancialItem to access its properties safely.
-          final FinancialItem item = deletedItem.item as FinancialItem;
+          final FinancialItem item = deletedItem.item;
 
           return ListTile(
             leading: Icon(item.icon),

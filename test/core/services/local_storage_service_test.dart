@@ -1,46 +1,58 @@
+import 'package:financial_calculator/core/services/local_storage_service.dart';
+import 'package:financial_calculator/features/finance/models/category.dart';
+import 'package:financial_calculator/features/finance/models/deleted_item.dart';
+import 'package:financial_calculator/features/finance/models/expense_item.dart';
+import 'package:financial_calculator/features/finance/models/saving_item.dart';
+import 'package:financial_calculator/features/finance/models/transaction_item.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// Import the service and all the models it depends on
-import 'package:financial_calculator/core/services/local_storage_service.dart';
-import 'package:financial_calculator/features/finance/models/transaction_item.dart';
-import 'package:financial_calculator/features/finance/models/expense_item.dart';
-import 'package:financial_calculator/features/finance/models/saving_item.dart';
-import 'package:financial_calculator/features/finance/models/deleted_item.dart';
-import 'package:financial_calculator/features/finance/models/category.dart';
-
 void main() {
+  // Use `late` because it will be initialized in setUp.
   late LocalStorageService localStorageService;
+  late SharedPreferences sharedPreferences;
 
-  // This setup runs before each test to ensure we start with a clean state
-  setUp(() {
-    localStorageService = LocalStorageService();
+  // This setup runs before each test.
+  // We make it async to handle the SharedPreferences initialization.
+  setUp(() async {
+    // --- THIS IS THE PRIMARY FIX ---
+    // 1. Set mock values for SharedPreferences.
+    SharedPreferences.setMockInitialValues({});
+    // 2. Create the mock instance.
+    sharedPreferences = await SharedPreferences.getInstance();
+    // 3. Pass the mock instance to the service constructor.
+    localStorageService = LocalStorageService(sharedPreferences);
   });
 
   group('LocalStorageService', () {
-    // --- Test Group for saveData ---
     group('saveData', () {
-      test('should correctly encode and save all lists to SharedPreferences', () async {
-        // Arrange: Prepare mock data and a mock for SharedPreferences
-        final mockData = <String, Object>{};
-        SharedPreferences.setMockInitialValues(mockData);
-
-        final incomesToSave = [TransactionItem(name: 'Salary', amount: 5000, icon: Icons.work)];
-        final expensesToSave = [ExpenseItem(name: 'Rent', monthlyPayment: 1500, isPayoff: false, icon: Icons.house)];
-        final savingsToSave = [SavingItem(name: '401k', monthlyContribution: 500, type: SavingType.goalBased, icon: Icons.savings)];
-
+      test('should correctly encode and save all lists', () async {
+        // Arrange
+        final incomesToSave = [
+          TransactionItem(name: 'Salary', amount: 5000, icon: Icons.work)
+        ];
+        final expensesToSave = [
+          ExpenseItem(
+              name: 'Rent', monthlyPayment: 1500, icon: Icons.house)
+        ];
+        final savingsToSave = [
+          SavingItem(
+              name: '401k',
+              monthlyContribution: 500,
+              type: SavingType.general,
+              icon: Icons.savings)
+        ];
         final deletedToSave = [
-          // THIS IS THE FIX: Added the required 'createdAt' parameter
           DeletedItem(
-            item: TransactionItem(name: 'Old Job', amount: 2000, icon: Icons.work_off),
+            item: TransactionItem(
+                name: 'Old Job', amount: 2000, icon: Icons.work_off),
             category: Category.income,
-            createdAt: DateTime(2023, 5, 1), // Added dummy creation date
             deletedAt: DateTime(2023, 5, 10),
           ),
         ];
 
-        // Act: Call the method we are testing
+        // Act
         await localStorageService.saveData(
           incomes: incomesToSave,
           expenses: expensesToSave,
@@ -48,51 +60,40 @@ void main() {
           recentlyDeleted: deletedToSave,
         );
 
-        // Assert: Check if the mock SharedPreferences instance contains the correctly encoded JSON strings
-        final prefs = await SharedPreferences.getInstance();
-        expect(prefs.getString('incomes'), isNotNull);
-        expect(prefs.getString('incomes'), contains('"name":"Salary"'));
-
-        expect(prefs.getString('expenses'), isNotNull);
-        expect(prefs.getString('expenses'), contains('"name":"Rent"'));
-
-        expect(prefs.getString('savings'), isNotNull);
-        expect(prefs.getString('savings'), contains('"name":"401k"'));
-
-        expect(prefs.getString('recentlyDeleted'), isNotNull);
-        expect(prefs.getString('recentlyDeleted'), contains('"name":"Old Job"'));
+        // Assert: Use the instance we already have, no need to call getInstance() again.
+        expect(sharedPreferences.getString('incomes'), contains('"name":"Salary"'));
+        expect(sharedPreferences.getString('expenses'), contains('"name":"Rent"'));
+        expect(sharedPreferences.getString('savings'), contains('"name":"401k"'));
+        expect(sharedPreferences.getString('recentlyDeleted'), contains('"name":"Old Job"'));
       });
     });
 
-    // --- Test Group for loadData ---
     group('loadData', () {
       test('should return empty lists when no data is saved', () async {
-        // Arrange: Set up a completely empty mock for SharedPreferences
-        SharedPreferences.setMockInitialValues({});
+        // Arrange: setUp() already creates an empty mock.
 
-        // Act: Call the load method
+        // Act
         final loadedData = await localStorageService.loadData();
 
-        // Assert: Verify that all lists are empty and not null
+        // Assert
         expect(loadedData['incomes'], isEmpty);
         expect(loadedData['expenses'], isEmpty);
         expect(loadedData['savings'], isEmpty);
         expect(loadedData['recentlyDeleted'], isEmpty);
       });
 
-      test('should correctly decode and return populated lists when data is present', () async {
-        // Arrange: Pre-populate the mock SharedPreferences with valid JSON data
-        SharedPreferences.setMockInitialValues({
-          'incomes': '[{"name":"Salary","amount":5000.0,"createdAt":"2023-01-01T12:00:00.000","icon":${Icons.work.codePoint}}]',
-          'expenses': '[{"name":"Rent","totalAmount":0.0,"monthlyPayment":1500.0,"isPayoff":false,"createdAt":"2023-01-01T12:00:00.000","icon":${Icons.house.codePoint}}]',
-          'savings': '[{"name":"401k","monthlyContribution":500.0,"type":"fixed","createdAt":"2023-01-01T12:00:00.000","icon":${Icons.savings.codePoint}}]',
-          'recentlyDeleted': '[]', // An empty list is valid data
-        });
+      test('should correctly decode populated lists when data is present', () async {
+        // Arrange: Manually set values in our mock instance.
+        // Note: I've corrected the JSON to match your latest models.
+        await sharedPreferences.setString('incomes', '[{"id":"1","name":"Salary","amount":5000.0,"createdAt":"2023-01-01T12:00:00.000Z","icon":${Icons.work.codePoint}}]');
+        await sharedPreferences.setString('expenses', '[{"id":"2","name":"Rent","monthlyPayment":1500.0,"totalAmount":0.0,"isPayoff":false,"paymentFrequency":"monthly","createdAt":"2023-01-01T12:00:00.000Z","icon":${Icons.house.codePoint}}]');
+        await sharedPreferences.setString('savings', '[{"id":"3","name":"401k","monthlyContribution":500.0,"type":"general","totalAmount":0.0,"targetDate":null,"createdAt":"2023-01-01T12:00:00.000Z","icon":${Icons.savings.codePoint}}]');
+        await sharedPreferences.setString('recentlyDeleted', '[]');
 
-        // Act: Call the load method
+        // Act
         final loadedData = await localStorageService.loadData();
 
-        // Assert: Verify that the data was correctly deserialized into model objects
+        // Assert
         expect(loadedData['incomes'], isA<List<TransactionItem>>());
         expect(loadedData['incomes']!.length, 1);
         expect(loadedData['incomes']!.first.name, 'Salary');
@@ -108,20 +109,18 @@ void main() {
         expect(loadedData['recentlyDeleted'], isEmpty);
       });
 
-      test('should gracefully handle malformed or invalid JSON', () async {
-        // Arrange: Pre-populate with junk data that is not valid JSON
-        SharedPreferences.setMockInitialValues({
-          'incomes': 'this is not json',
-          'expenses': '[{invalid}]',
-        });
+      test('should gracefully handle malformed JSON', () async {
+        // Arrange
+        await sharedPreferences.setString('incomes', 'this is not json');
+        await sharedPreferences.setString('expenses', '[{invalid}]');
 
-        // Act: Call the load method
+        // Act
         final loadedData = await localStorageService.loadData();
 
-        // Assert: The service should catch the error and return empty lists instead of crashing
+        // Assert
         expect(loadedData['incomes'], isEmpty);
         expect(loadedData['expenses'], isEmpty);
-        expect(loadedData['savings'], isEmpty); // Should be empty as it wasn't in prefs
+        expect(loadedData['savings'], isEmpty);
         expect(loadedData['recentlyDeleted'], isEmpty);
       });
     });
