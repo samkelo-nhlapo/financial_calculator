@@ -1,39 +1,24 @@
-import 'package:financial_calculator/features/finance/models/deleted_item.dart';// This import is crucial for accessing the 'amount' property
+import 'package:financial_calculator/features/finance/models/deleted_item.dart';
 import 'package:financial_calculator/features/finance/models/financial_item.dart';
+// --- FIX 1: Import Provider and your FinanceModel ---
+import 'package:financial_calculator/features/finance/models/financial_model.dart';
+import 'package:provider/provider.dart';
+// ---
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 /// A screen that displays a list of recently deleted items and allows restoring them.
-class HistoryScreen extends StatefulWidget {
-  /// The list of items that have been deleted.
-  final List<DeletedItem> deletedItems;
-
-  /// A callback function to be executed when an item's restore button is pressed.
-  final Function(DeletedItem) onRestore;
-
-  const HistoryScreen({
-    super.key,
-    required this.deletedItems,
-    required this.onRestore,
-  });
-
-  @override
-  State<HistoryScreen> createState() => _HistoryScreenState();
-}
-
-class _HistoryScreenState extends State<HistoryScreen> {
-  // A local copy of the list to allow for instant UI updates on this screen.
-  late List<DeletedItem> _localDeletedItems;
-
-  @override
-  void initState() {
-    super.initState();
-    _localDeletedItems = widget.deletedItems;
-  }
+// --- FIX 2: Convert to a StatelessWidget ---
+// This screen no longer needs to manage its own state.
+class HistoryScreen extends StatelessWidget {
+  const HistoryScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // Formatter to display the currency correctly
+    // --- FIX 3: Get data directly from the FinanceModel ---
+    final financeModel = context.watch<FinanceModel>();
+    final deletedItems = financeModel.deletedItems; // This is the unmodifiable list from the model.
+
     final currencyFormat = NumberFormat.simpleCurrency(
       locale: Localizations.localeOf(context).toString(),
     );
@@ -42,7 +27,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
       appBar: AppBar(
         title: const Text('Deleted Items'),
       ),
-      body: _localDeletedItems.isEmpty
+      // --- FIX 4: Use the list from the model directly ---
+      body: deletedItems.isEmpty
           ? const Center(
         child: Text(
           'The recycle bin is empty.',
@@ -50,16 +36,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
         ),
       )
           : ListView.builder(
-        itemCount: _localDeletedItems.length,
+        itemCount: deletedItems.length,
         itemBuilder: (context, index) {
-          final deletedItem = _localDeletedItems[index];
-          // FIX: Cast the item to FinancialItem to access its properties safely.
+          final deletedItem = deletedItems[index];
           final FinancialItem item = deletedItem.item;
 
           return ListTile(
             leading: Icon(item.icon),
             title: Text(item.name),
-            // UPDATE: Display the category and the formatted amount in the subtitle.
             subtitle: Text(
               '${deletedItem.category.name.capitalize()} • ${currencyFormat.format(item.amount)}',
             ),
@@ -67,13 +51,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
               icon: const Icon(Icons.restore_from_trash),
               label: const Text('Restore'),
               onPressed: () {
-                // 1. Call the callback function passed from the ExpenseScreen.
-                widget.onRestore(deletedItem);
+                // --- FIX 5: Call the model's method directly ---
+                // Do not use setState or modify the list here.
+                // Let the model handle the logic.
+                financeModel.restoreItem(deletedItem);
 
-                // 2. Update the local UI by removing the item from this screen's list.
-                setState(() {
-                  _localDeletedItems.removeAt(index);
-                });
+                // Optionally, show a confirmation SnackBar.
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    SnackBar(
+                      content: Text('"${item.name}" restored.'),
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
               },
             ),
           );

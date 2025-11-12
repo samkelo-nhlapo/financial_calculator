@@ -1,4 +1,3 @@
-//import 'package:financial_calculator/features/finance/models/category.dart';
 import 'package:financial_calculator/features/finance/models/financial_item.dart';
 import 'package:financial_calculator/features/finance/services/pdf_service.dart';
 import 'package:financial_calculator/features/finance/models/financial_model.dart';
@@ -13,7 +12,6 @@ import '../../../l10n/app_localizations.dart';
 import '../models/expense_item.dart';
 import '../models/saving_item.dart';
 import '../models/transaction_item.dart';
-// Import the simple dialog
 import '../widgets/dialogs/add_item_dialog.dart';
 import '../widgets/dialogs/summary_dialog.dart';
 import '../widgets/panels/expense_panel.dart';
@@ -30,7 +28,6 @@ class ExpenseScreen extends StatefulWidget {
 }
 
 class _ExpenseScreenState extends State<ExpenseScreen> {
-  // (Methods like _calculateDisposableIncome, initState, etc., remain the same)
   double _calculateDisposableIncome(FinanceModel model) {
     final totalIncome = model.incomes.fold<double>(0, (sum, item) => sum + item.amount);
     final totalExpenses = model.expenses.fold<double>(0, (sum, item) => sum + item.amount);
@@ -41,14 +38,13 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      try{
+      try {
         await Provider.of<FinanceModel>(context, listen: false).loadAllData();
-      }catch (e){
-        if(mounted){
+      } catch (e) {
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error loading data: $e')));
         }
       }
-
     });
   }
 
@@ -87,15 +83,9 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   }
 
   void _openHistoryScreen() {
-    final model = Provider.of<FinanceModel>(context, listen: false);
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => HistoryScreen(
-          deletedItems: model.deletedItems,
-          onRestore: (item) {
-            model.restoreItem(item);
-          },
-        ),
+        builder: (_) => const HistoryScreen(),
       ),
     );
   }
@@ -114,7 +104,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     );
   }
 
-  // --- FIX: This is the simple _addItem helper that uses the simple dialog ---
   void _addItem<T extends FinancialItem>({
     required String title,
     required Function(T) onSave,
@@ -123,31 +112,77 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
       context: context,
       builder: (_) => AddItemDialog(
         title: title,
-        // The simple dialog returns a name and amount.
         onSave: (name, amount) {
           late T newItem;
-          // We create the correct item type and hardcode the icon here.
           if (T == ExpenseItem) {
             newItem = ExpenseItem(
               name: name,
-              icon: Icons.receipt_long, // Hardcoded icon
+              icon: Icons.receipt_long,
               monthlyPayment: amount,
             ) as T;
           } else if (T == SavingItem) {
             newItem = SavingItem(
               name: name,
-              icon: Icons.savings, // Hardcoded icon
+              icon: Icons.savings,
               monthlyContribution: amount,
             ) as T;
-          } else { // TransactionItem
+          } else {
             newItem = TransactionItem(
               name: name,
-              icon: Icons.attach_money, // Hardcoded icon
+              icon: Icons.attach_money,
               amount: amount,
             ) as T;
           }
-          // The onSave callback now passes the fully-formed item to the model.
           onSave(newItem);
+        },
+      ),
+    );
+  }
+
+  // --- STEP 3: ADD THE _editItem HELPER METHOD ---
+  /// Opens the AddItemDialog to edit an existing item.
+  void _editItem<T extends FinancialItem>({
+    required String title,
+    required T itemToEdit, // The item being edited
+    required Function(FinancialItem, FinancialItem) onSave,
+  }) {
+    showDialog(
+      context: context,
+      builder: (_) => AddItemDialog(
+        title: title,
+        // Pre-fill the dialog with the existing item's data
+        initialName: itemToEdit.name,
+        initialAmount: itemToEdit.amount,
+        onSave: (name, amount) {
+          late T newItem;
+          // Create the updated item, preserving the original icon and creation date
+          if (T == ExpenseItem) {
+            newItem = ExpenseItem(
+              id: itemToEdit.id,
+              name: name,
+              icon: itemToEdit.icon,
+              monthlyPayment: amount,
+              createdAt: itemToEdit.createdAt,
+            ) as T;
+          } else if (T == SavingItem) {
+            newItem = SavingItem(
+              id: itemToEdit.id,
+              name: name,
+              icon: itemToEdit.icon,
+              monthlyContribution: amount,
+              createdAt: itemToEdit.createdAt,
+            ) as T;
+          } else { // TransactionItem
+            newItem = TransactionItem(
+              id: itemToEdit.id,
+              name: name,
+              icon: itemToEdit.icon,
+              amount: amount,
+              createdAt: itemToEdit.createdAt,
+            ) as T;
+          }
+          // The onSave callback now passes BOTH the old and new item to the model
+          onSave(itemToEdit, newItem);
         },
       ),
     );
@@ -187,7 +222,12 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
                         onSave: (item) => model.addIncome(item),
                       ),
                       onDelete: (item) => model.deleteIncome(item),
-                      onEdit: (item) { /* TODO */ },
+                      // --- STEP 4: WIRE UP onEdit FOR IncomePanel ---
+                      onEdit: (item) => _editItem<TransactionItem>(
+                        title: 'Edit Income',
+                        itemToEdit: item,
+                        onSave: model.updateItem,
+                      ),
                       locale: locale,
                     ),
                     const SizedBox(height: 16),
@@ -198,7 +238,12 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
                         onSave: (item) => model.addExpense(item),
                       ),
                       onDelete: (item) => model.deleteExpense(item),
-                      onEdit: (item) { /* TODO */ },
+                      // --- STEP 4: WIRE UP onEdit FOR ExpensePanel ---
+                      onEdit: (item) => _editItem<ExpenseItem>(
+                        title: 'Edit Expense',
+                        itemToEdit: item,
+                        onSave: model.updateItem,
+                      ),
                       locale: locale,
                     ),
                     const SizedBox(height: 16),
@@ -209,7 +254,12 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
                         onSave: (item) => model.addSaving(item),
                       ),
                       onDelete: (item) => model.deleteSaving(item),
-                      onEdit: (item) { /* TODO */ },
+                      // --- STEP 4: WIRE UP onEdit FOR SavingPanel ---
+                      onEdit: (item) => _editItem<SavingItem>(
+                        title: 'Edit Saving',
+                        itemToEdit: item,
+                        onSave: model.updateItem,
+                      ),
                       locale: locale,
                     ),
                     const SizedBox(height: 80),

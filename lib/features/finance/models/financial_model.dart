@@ -6,13 +6,13 @@ import 'package:financial_calculator/core/services/local_storage_service.dart';
 import 'package:financial_calculator/features/finance/models/category.dart';
 import 'package:financial_calculator/features/finance/models/deleted_item.dart';
 import 'package:financial_calculator/features/finance/models/expense_item.dart';
+import 'package:financial_calculator/features/finance/models/financial_item.dart';
 import 'package:financial_calculator/features/finance/models/saving_item.dart';
 import 'package:financial_calculator/features/finance/models/transaction_item.dart';
 
 /// Manages the financial state of the application.
 class FinanceModel extends ChangeNotifier {
   final LocalStorageService storageService;
-  // --- FIX 1: Add a field for the review service ---
   final AppReviewService reviewService;
 
   bool _isLoading = true;
@@ -23,7 +23,6 @@ class FinanceModel extends ChangeNotifier {
   List<SavingItem> _savings = [];
   List<DeletedItem> _deletedItems = [];
 
-  // --- FIX 2: Update the constructor to require the new service ---
   FinanceModel({
     required this.storageService,
     required this.reviewService,
@@ -60,12 +59,10 @@ class FinanceModel extends ChangeNotifier {
         savings: _savings,
         recentlyDeleted: _deletedItems,
       );
-      // --- FIX 3: After a successful save, trigger the review check ---
       await reviewService.incrementAndRequestReview();
     } catch (e) {
       debugPrint('Error saving data: $e');
     } finally {
-      // --- FIX 4: Ensure notifyListeners is only called once ---
       notifyListeners();
     }
   }
@@ -105,6 +102,31 @@ class FinanceModel extends ChangeNotifier {
     await _saveAllData();
   }
 
+  // --- NEW METHOD TO UPDATE ITEMS ---
+  /// Updates an existing financial item with a new one.
+  Future<void> updateItem(FinancialItem oldItem, FinancialItem newItem) async {
+    // Find the item in the correct list by its ID and replace it.
+    if (newItem is TransactionItem) {
+      final index = _incomes.indexWhere((i) => i.id == oldItem.id);
+      if (index != -1) {
+        _incomes[index] = newItem;
+      }
+    } else if (newItem is ExpenseItem) {
+      final index = _expenses.indexWhere((e) => e.id == oldItem.id);
+      if (index != -1) {
+        _expenses[index] = newItem;
+      }
+    } else if (newItem is SavingItem) {
+      final index = _savings.indexWhere((s) => s.id == oldItem.id);
+      if (index != -1) {
+        _savings[index] = newItem;
+      }
+    }
+
+    await _saveAllData();
+  }
+  // --- END OF NEW METHOD ---
+
   /// Restores a deleted item back to its original list.
   Future<void> restoreItem(DeletedItem deletedItem) async {
     // Remove from the deleted list
@@ -131,4 +153,3 @@ class FinanceModel extends ChangeNotifier {
     await _saveAllData();
   }
 }
-

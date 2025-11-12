@@ -13,11 +13,21 @@ class AddItemDialog extends StatefulWidget {
   /// It returns the entered name and amount.
   final Function(String name, double amount) onSave;
 
+  // --- FIX: Add optional parameters to hold existing data for editing ---
+  /// The initial name to display in the name field, used for editing.
+  final String? initialName;
+
+  /// The initial amount to display in the amount field, used for editing.
+  final double? initialAmount;
+
   /// Creates an [AddItemDialog].
   const AddItemDialog({
     super.key,
     required this.title,
     required this.onSave,
+    // Add the new parameters to the constructor.
+    this.initialName,
+    this.initialAmount,
   });
 
   @override
@@ -26,8 +36,17 @@ class AddItemDialog extends StatefulWidget {
 
 class _AddItemDialogState extends State<AddItemDialog> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
-  final _amountController = TextEditingController();
+  // Controllers are now initialized in initState.
+  late final TextEditingController _nameController;
+  late final TextEditingController _amountController;
+
+  @override
+  void initState() {
+    super.initState();
+    // --- FIX: Pre-fill the controllers with initial data if it exists ---
+    _nameController = TextEditingController(text: widget.initialName);
+    _amountController = TextEditingController(text: widget.initialAmount?.toString());
+  }
 
   @override
   void dispose() {

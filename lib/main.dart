@@ -15,11 +15,13 @@ Future<void> main() async {
   await runZonedGuarded<Future<void>>(
         () async {
       // It's better to initialize WidgetsFlutterBinding before Sentry
-      WidgetsFlutterBinding.ensureInitialized();
+      //WidgetsFlutterBinding.ensureInitialized();
+          SentryWidgetsFlutterBinding.ensureInitialized();
+
 
       await SentryFlutter.init(
             (options) {
-          options.dsn = 'YOUR_SENTRY_DSN'; // Replace with your DSN
+          options.dsn = 'https://bd9c24c3b80d8883703173b6f8b47255@o4510302363910144.ingest.de.sentry.io/4510302366924880'; // Replace with your DSN
           options.tracesSampleRate = 1.0;
         },
       );
@@ -49,7 +51,7 @@ Future<void> main() async {
               update: (context, prefs, _) => AppReviewService(prefs),
             ),
 
-            // --- 3. UPDATE THE FINANCEMODEL PROVIDER ---
+            // --- 3. UPDATE THE FINANCE MODEL PROVIDER ---
             // It now depends on TWO services. We'll use ProxyProvider2.
             ChangeNotifierProxyProvider2<LocalStorageService, AppReviewService, FinanceModel>(
               // `create` is called to build the model, reading the two services from context.
