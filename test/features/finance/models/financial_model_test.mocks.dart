@@ -5,6 +5,8 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _i3;
 
+import 'package:financial_calculator/core/services/app_review_service.dart'
+    as _i8;
 import 'package:financial_calculator/core/services/local_storage_service.dart'
     as _i2;
 import 'package:financial_calculator/features/finance/models/deleted_item.dart'
@@ -72,4 +74,33 @@ class MockLocalStorageService extends _i1.Mock
         returnValue: _i3.Future<Map<String, List<dynamic>>>.value(
             <String, List<dynamic>>{}),
       ) as _i3.Future<Map<String, List<dynamic>>>);
+}
+
+/// A class which mocks [AppReviewService].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockAppReviewService extends _i1.Mock implements _i8.AppReviewService {
+  MockAppReviewService() {
+    _i1.throwOnMissingStub(this);
+  }
+
+  @override
+  _i3.Future<void> incrementAndRequestReview() => (super.noSuchMethod(
+        Invocation.method(
+          #incrementAndRequestReview,
+          [],
+        ),
+        returnValue: _i3.Future<void>.value(),
+        returnValueForMissingStub: _i3.Future<void>.value(),
+      ) as _i3.Future<void>);
+
+  @override
+  _i3.Future<void> openStoreListing() => (super.noSuchMethod(
+        Invocation.method(
+          #openStoreListing,
+          [],
+        ),
+        returnValue: _i3.Future<void>.value(),
+        returnValueForMissingStub: _i3.Future<void>.value(),
+      ) as _i3.Future<void>);
 }

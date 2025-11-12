@@ -1,3 +1,4 @@
+import 'package:financial_calculator/core/services/app_review_service.dart';
 import 'package:financial_calculator/core/services/local_storage_service.dart';
 import 'package:financial_calculator/core/services/theme_service.dart';
 import 'package:financial_calculator/features/finance/models/expense_item.dart';
@@ -23,6 +24,10 @@ class MockLocalStorageService extends Mock implements LocalStorageService {}
 /// A mock implementation of [ThemeService] for testing.
 /// Use this to control the theme state in widget tests.
 class MockThemeService extends Mock implements ThemeService {}
+
+// MOCK CLASS FOR THE REVIEW SERVICE
+class MockAppReviewService extends Mock implements AppReviewService {}
+
 
 // --- Helper Functions for Easy Mock Setup ---
 
@@ -60,15 +65,27 @@ MockLocalStorageService getMockLocalStorageService({
   ).thenAnswer((_) async {});
 
   return mockService;
+
 }
 
 /// A helper function to create a fully initialized [MockThemeService].
 MockThemeService getMockThemeService() {
   final mockService = MockThemeService();
 
+
   // Define default behavior for the theme service properties and methods.
   when(() => mockService.themeMode).thenReturn(ThemeMode.dark);
   when(() => mockService.setTheme(any())).thenAnswer((_) async {});
 
   return mockService;
+}
+
+MockAppReviewService getMockAppReviewService(){
+  final mockService = MockAppReviewService();
+
+  when(() => mockService.incrementAndRequestReview()).thenAnswer((_) async {});
+
+  return mockService;
+
+
 }

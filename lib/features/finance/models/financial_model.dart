@@ -1,5 +1,6 @@
 import 'dart:collection';
 
+import 'package:financial_calculator/core/services/app_review_service.dart';
 import 'package:flutter/material.dart';
 import 'package:financial_calculator/core/services/local_storage_service.dart';
 import 'package:financial_calculator/features/finance/models/category.dart';
@@ -11,6 +12,8 @@ import 'package:financial_calculator/features/finance/models/transaction_item.da
 /// Manages the financial state of the application.
 class FinanceModel extends ChangeNotifier {
   final LocalStorageService storageService;
+  // --- FIX 1: Add a field for the review service ---
+  final AppReviewService reviewService;
 
   bool _isLoading = true;
   bool get isLoading => _isLoading;
@@ -18,10 +21,13 @@ class FinanceModel extends ChangeNotifier {
   List<TransactionItem> _incomes = [];
   List<ExpenseItem> _expenses = [];
   List<SavingItem> _savings = [];
-  // --- FIX: Add the list to hold deleted items ---
   List<DeletedItem> _deletedItems = [];
 
-  FinanceModel({required this.storageService});
+  // --- FIX 2: Update the constructor to require the new service ---
+  FinanceModel({
+    required this.storageService,
+    required this.reviewService,
+  });
 
   // Public getters for UI to consume
   UnmodifiableListView<TransactionItem> get incomes => UnmodifiableListView(_incomes);
@@ -31,40 +37,37 @@ class FinanceModel extends ChangeNotifier {
 
   /// Loads all financial data from the local storage service.
   Future<void> loadAllData() async {
-
     _isLoading = true;
     notifyListeners();
-    try{
+    try {
       final allData = await storageService.loadData();
       _incomes = List<TransactionItem>.from(allData['incomes'] ?? []);
       _expenses = List<ExpenseItem>.from(allData['expenses'] ?? []);
       _savings = List<SavingItem>.from(allData['savings'] ?? []);
-      // --- FIX: Load the 'recentlyDeleted' data from storage into our new list ---
       _deletedItems = List<DeletedItem>.from(allData['recentlyDeleted'] ?? []);
-      //notifyListeners();
-    } finally{
+    } finally {
       _isLoading = false;
       notifyListeners();
     }
-
   }
 
   /// A private helper to save the entire state back to storage.
   Future<void> _saveAllData() async {
-    try{
+    try {
       await storageService.saveData(
-          incomes: _incomes,
-          expenses: _expenses,
-          savings: _savings,
-          // --- FIX: Pass the deleted items list to the save method ---
-          recentlyDeleted: _deletedItems,
+        incomes: _incomes,
+        expenses: _expenses,
+        savings: _savings,
+        recentlyDeleted: _deletedItems,
       );
-    } catch(e){
+      // --- FIX 3: After a successful save, trigger the review check ---
+      await reviewService.incrementAndRequestReview();
+    } catch (e) {
       debugPrint('Error saving data: $e');
-      } finally {
-        notifyListeners();
+    } finally {
+      // --- FIX 4: Ensure notifyListeners is only called once ---
+      notifyListeners();
     }
-    notifyListeners();
   }
 
   // --- Methods to add items ---
@@ -102,7 +105,6 @@ class FinanceModel extends ChangeNotifier {
     await _saveAllData();
   }
 
-  /// --- FIX: Add the restoreItem method that ExpenseScreen uses ---
   /// Restores a deleted item back to its original list.
   Future<void> restoreItem(DeletedItem deletedItem) async {
     // Remove from the deleted list
@@ -129,3 +131,4 @@ class FinanceModel extends ChangeNotifier {
     await _saveAllData();
   }
 }
+
