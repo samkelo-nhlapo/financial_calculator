@@ -85,6 +85,7 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
           key: _formKey,
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start, // Align children to the start
             children: [
               TextFormField(
                 controller: _nameController,
@@ -104,13 +105,13 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
                   return null;
                 },
               ),
-              const SizedBox(height: 10),
-              CheckboxListTile(
+              const SizedBox(height: 20),
+              SwitchListTile(
                 title: const Text('This is a debt payoff'),
                 value: _isPayoff,
-                onChanged: (value) => setState(() => _isPayoff = value ?? false),
-                controlAffinity: ListTileControlAffinity.leading,
+                onChanged: (value) => setState(() => _isPayoff = value),
                 contentPadding: EdgeInsets.zero,
+                dense: true,
               ),
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 300),
@@ -118,6 +119,7 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
                 child: _isPayoff
                     ? Column(
                   key: const ValueKey('payoff-fields'),
+                  crossAxisAlignment: CrossAxisAlignment.start, // Align children to the start
                   children: [
                     const SizedBox(height: 16),
                     TextFormField(
@@ -133,17 +135,45 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
                         return null;
                       },
                     ),
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<PaymentFrequency>(
-                      initialValue: _frequency,
-                      decoration: const InputDecoration(labelText: 'Payment Frequency'),
-                      items: PaymentFrequency.values
-                          .map((f) => DropdownMenuItem(
-                        value: f,
-                        child: Text(f.name[0].toUpperCase() + f.name.substring(1)),
-                      ))
-                          .toList(),
-                      onChanged: (value) => setState(() => _frequency = value ?? PaymentFrequency.monthly),
+                    const SizedBox(height: 24),
+
+                    Text(
+                      'Payment Frequency',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+
+                    SegmentedButton<PaymentFrequency>(
+                      // --- FINAL FIX: This line removes the checkmark icon ---
+                      showSelectedIcon: false,
+                      // --- END OF FIX ---
+                      segments: const <ButtonSegment<PaymentFrequency>>[
+                        ButtonSegment(
+                          value: PaymentFrequency.daily,
+                          label: Text('Daily'),
+                        ),
+                        ButtonSegment(
+                          value: PaymentFrequency.weekly,
+                          label: Text('Weekly'),
+                        ),
+                        ButtonSegment(
+                          value: PaymentFrequency.monthly,
+                          label: Text('Monthly'),
+                        ),
+                      ],
+                      selected: {_frequency},
+                      onSelectionChanged: (newSelection) {
+                        setState(() {
+                          _frequency = newSelection.first;
+                        });
+                      },
+                      style: const ButtonStyle(
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity(horizontal: -1, vertical: -1),
+                        alignment: Alignment.center,
+                      ),
                     ),
                   ],
                 )
