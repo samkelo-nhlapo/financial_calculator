@@ -1,4 +1,3 @@
-import 'package:financial_calculator/features/finance/models/deleted_item.dart';
 import 'package:financial_calculator/features/finance/models/financial_item.dart';
 // --- FIX 1: Import Provider and your FinanceModel ---
 import 'package:financial_calculator/features/finance/models/financial_model.dart';
