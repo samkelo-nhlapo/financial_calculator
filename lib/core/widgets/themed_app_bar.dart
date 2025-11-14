@@ -1,20 +1,15 @@
+// This is a custom AppBar widget that's styled to match our app's theme.
+// By using this widget, we can make sure all our app bars look the same
+// without having to style them individually every time.
 import 'package:flutter/material.dart';
 
-/// A custom, theme-aware AppBar for the application.
-///
-/// This widget provides a consistent look and feel for AppBars across the app.
-/// It automatically adapts its colors based on the current theme and provides
-/// a standard layout for a title and action buttons.
+// It implements `PreferredSizeWidget` because AppBar needs to know how tall it should be.
 class ThemedAppBar extends StatelessWidget implements PreferredSizeWidget {
-  /// The primary text to be displayed in the AppBar.
+  // The text to display in the app bar's title.
   final String title;
-
-  /// A list of widgets to be displayed after the title.
-  ///
-  /// Typically, these are [IconButton]s for actions like settings, search, etc.
+  // A list of widgets to display on the right side of the app bar (like buttons).
   final List<Widget>? actions;
 
-  /// Creates a [ThemedAppBar].
   const ThemedAppBar({
     super.key,
     required this.title,
@@ -23,17 +18,19 @@ class ThemedAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Builds a standard AppBar, automatically styled by the parent MaterialApp's theme.
     return AppBar(
+      // The main title text.
       title: Text(title),
-      // By default, the AppBar uses the colors defined in the ThemeData.
+      // We set the background color using the theme. This color will change
+      // depending on whether the app is in light or dark mode.
       backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+      // These are the action buttons on the right.
       actions: actions,
     );
   }
 
-  /// Defines the height of the AppBar.
-  /// This is required by the [PreferredSizeWidget] interface.
+  // This is required by `PreferredSizeWidget`. It tells the Scaffold how much
+  // space the app bar will take up. `kToolbarHeight` is the standard height for an app bar.
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 }

@@ -2,17 +2,11 @@ import 'package:financial_calculator/features/finance/models/financial_item.dart
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-/// Defines the type of saving plan.
 enum SavingType {
-  /// A saving plan with a specific goal amount and/or target date.
   goalBased,
-
-  /// A saving plan for general savings without a specific goal.
   general,
 }
 
-/// Represents a saving item, which can be for a specific goal or general savings.
-/// It extends [FinancialItem] to inherit common properties.
 class SavingItem extends FinancialItem {
   final double monthlyContribution;
   final SavingType type;
@@ -20,19 +14,16 @@ class SavingItem extends FinancialItem {
   final DateTime? targetDate;
 
   SavingItem({
-    super.id, // For reconstructing from JSON
+    super.id,
     required super.name,
     required super.icon,
     required this.monthlyContribution,
     this.type = SavingType.general,
     this.totalAmount = 0.0,
     this.targetDate,
-    super.createdAt, // For reconstructing from JSON
-    // The parent's 'amount' field is initialized by passing 'monthlyContribution'.
+    super.createdAt,
   }) : super(amount: monthlyContribution);
 
-  // --- ADD THIS METHOD ---
-  /// Creates a copy of this SavingItem but with the given fields replaced with new values.
   SavingItem copyWith({
     String? id,
     String? name,
@@ -50,14 +41,12 @@ class SavingItem extends FinancialItem {
       monthlyContribution: monthlyContribution ?? this.monthlyContribution,
       type: type ?? this.type,
       totalAmount: totalAmount ?? this.totalAmount,
-      // Special handling for nullable `targetDate`
       targetDate: targetDate,
       createdAt: createdAt ?? this.createdAt,
     );
   }
 
 
-  /// Calculates a human-readable string indicating the time required to reach the saving goal.
   String get timeToGoal {
     if (type != SavingType.goalBased || totalAmount <= 0 || monthlyContribution <= 0) {
       return '';
@@ -78,7 +67,6 @@ class SavingItem extends FinancialItem {
     }
   }
 
-  /// Formats the [targetDate] into a readable string like "Goal: January 2025".
   String get targetDateFormatted {
     if (type == SavingType.goalBased && targetDate != null) {
       return 'Goal: ${DateFormat.yMMMM().format(targetDate!)}';
@@ -86,7 +74,6 @@ class SavingItem extends FinancialItem {
     return '';
   }
 
-  /// Converts the [SavingItem] instance to a JSON map for persistent storage.
   @override
   Map<String, dynamic> toJson() {
     return {
@@ -101,7 +88,6 @@ class SavingItem extends FinancialItem {
     };
   }
 
-  /// Creates a [SavingItem] instance from a JSON map.
   @override
   factory SavingItem.fromJson(Map<String, dynamic> json) {
     return SavingItem(

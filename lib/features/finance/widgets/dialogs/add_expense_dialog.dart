@@ -1,18 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../models/expense_item.dart';
 
-// A specific callback that returns a fully-formed ExpenseItem.
 typedef OnSaveExpense = void Function(ExpenseItem item);
 
-/// A dialog specifically for adding or editing an [ExpenseItem].
-///
-/// It includes fields for debt payoff calculations, such as total amount owed
-/// and payment frequency.
 class AddExpenseDialog extends StatefulWidget {
   final String title;
   final OnSaveExpense onSave;
-
-  /// An optional existing [ExpenseItem] to pre-fill the fields for editing.
   final ExpenseItem? item;
 
   const AddExpenseDialog({
@@ -39,7 +32,6 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
   @override
   void initState() {
     super.initState();
-    // Pre-fill controllers and state from the existing item, if provided.
     _nameController = TextEditingController(text: widget.item?.name);
     _paymentAmountController = TextEditingController(text: widget.item?.monthlyPayment.toString());
     _totalAmountController = TextEditingController(text: widget.item?.totalAmount.toString());
@@ -62,7 +54,6 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
       final paymentAmount = double.tryParse(_paymentAmountController.text) ?? 0.0;
       final totalAmount = double.tryParse(_totalAmountController.text);
 
-      // Create a new ExpenseItem. If editing, use copyWith to preserve id and createdAt.
       final newItem = (widget.item ?? ExpenseItem(name: '', icon: Icons.receipt, monthlyPayment: 0.0)).copyWith(
         name: name,
         monthlyPayment: paymentAmount,
@@ -85,7 +76,7 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
           key: _formKey,
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start, // Align children to the start
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               TextFormField(
                 controller: _nameController,
@@ -119,7 +110,7 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
                 child: _isPayoff
                     ? Column(
                   key: const ValueKey('payoff-fields'),
-                  crossAxisAlignment: CrossAxisAlignment.start, // Align children to the start
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 16),
                     TextFormField(
@@ -146,9 +137,7 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
                     const SizedBox(height: 8),
 
                     SegmentedButton<PaymentFrequency>(
-                      // --- FINAL FIX: This line removes the checkmark icon ---
                       showSelectedIcon: false,
-                      // --- END OF FIX ---
                       segments: const <ButtonSegment<PaymentFrequency>>[
                         ButtonSegment(
                           value: PaymentFrequency.daily,

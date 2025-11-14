@@ -3,24 +3,11 @@ import 'package:intl/intl.dart';
 import '../../models/saving_item.dart';
 import '../../../../l10n/app_localizations.dart';
 
-/// A widget that displays a list of saving plans in an expandable panel.
-///
-/// This panel shows a summary of total monthly savings in its header and provides
-/// functionality to add, edit, and delete saving items.
 class SavingPanel extends StatelessWidget {
-  /// A list of [SavingItem]s to display.
   final List<SavingItem> savings;
-
-  /// A callback function triggered when a saving item is deleted.
   final ValueChanged<SavingItem> onDelete;
-
-  /// A callback function triggered when a saving item is edited.
   final ValueChanged<SavingItem> onEdit;
-
-  /// A callback function triggered when the add button is pressed.
   final VoidCallback onAdd;
-
-  /// The locale used for currency formatting.
   final String? locale;
 
   const SavingPanel({
@@ -38,7 +25,6 @@ class SavingPanel extends StatelessWidget {
     final theme = Theme.of(context);
     final currencyFormat = NumberFormat.simpleCurrency(locale: locale);
 
-    // Calculate the total monthly savings contribution.
     final double totalSavings =
     savings.fold(0.0, (sum, item) => sum + item.monthlyContribution);
 
@@ -53,7 +39,6 @@ class SavingPanel extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Display the total savings if greater than zero.
             if (totalSavings > 0)
               Padding(
                 padding: const EdgeInsets.only(right: 8.0),
@@ -65,7 +50,6 @@ class SavingPanel extends StatelessWidget {
                   ),
                 ),
               ),
-            // Add button to create a new saving plan.
             IconButton(
               icon: Icon(Icons.add_circle, color: theme.colorScheme.primary),
               onPressed: onAdd,
@@ -74,11 +58,9 @@ class SavingPanel extends StatelessWidget {
             const SizedBox(width: 0),
           ],
         ),
-        // Display a message if there are no savings, otherwise show the list.
         children: savings.isEmpty
             ? [const ListTile(title: Text('No saving plans added yet.'))]
             : savings.map((saving) {
-          // Determine the appropriate subtitle based on the saving type and its properties.
           String subtitleText = '';
           if (saving.type == SavingType.goalBased) {
             if (saving.targetDateFormatted.isNotEmpty) {
@@ -91,7 +73,6 @@ class SavingPanel extends StatelessWidget {
           return ListTile(
             leading: Icon(saving.icon),
             title: Text(saving.name),
-            // Display the determined subtitle if it's not empty.
             subtitle: subtitleText.isNotEmpty
                 ? Text(
               subtitleText,
@@ -109,7 +90,6 @@ class SavingPanel extends StatelessWidget {
                   currencyFormat.format(saving.monthlyContribution),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
-                // Edit and delete buttons for each saving item.
                 IconButton(
                   icon: Icon(Icons.edit,
                       color: theme.colorScheme.secondary),

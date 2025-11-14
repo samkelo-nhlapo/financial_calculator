@@ -1,15 +1,12 @@
 import 'package:financial_calculator/features/finance/models/financial_item.dart';
 import 'package:flutter/material.dart';
 
-/// Defines the possible payment frequencies for a payoff expense.
 enum PaymentFrequency {
   daily,
   weekly,
   monthly,
 }
 
-/// Represents an expense, which can be a recurring cost or a debt to be paid off.
-/// It extends [FinancialItem] to inherit common properties.
 class ExpenseItem extends FinancialItem {
   final double monthlyPayment;
   final double totalAmount;
@@ -27,10 +24,6 @@ class ExpenseItem extends FinancialItem {
     super.createdAt,
   }) : super(amount: monthlyPayment);
 
-  // --- THIS IS THE FIX ---
-  // Add the copyWith method to the class.
-
-  /// Creates a copy of this ExpenseItem but with the given fields replaced with new values.
   ExpenseItem copyWith({
     String? id,
     String? name,
@@ -42,7 +35,6 @@ class ExpenseItem extends FinancialItem {
     DateTime? createdAt,
   }) {
     return ExpenseItem(
-      // Use the new value if provided, otherwise fall back to the existing value.
       id: id ?? this.id,
       name: name ?? this.name,
       icon: icon ?? this.icon,
@@ -54,12 +46,10 @@ class ExpenseItem extends FinancialItem {
     );
   }
 
-  /// Calculates the payoff time and returns it as a formatted string.
   String get payoffTime {
     if (!isPayoff || totalAmount <= 0 || monthlyPayment <= 0) {
       return '';
     }
-    // ... (rest of the getter remains unchanged)
     final double periodsToPayoff = totalAmount / monthlyPayment;
 
     switch (paymentFrequency) {
@@ -85,7 +75,6 @@ class ExpenseItem extends FinancialItem {
     }
   }
 
-  /// Converts the [ExpenseItem] to a JSON map for storage.
   @override
   Map<String, dynamic> toJson() {
     return {
@@ -100,7 +89,6 @@ class ExpenseItem extends FinancialItem {
     };
   }
 
-  /// Creates an [ExpenseItem] from a JSON map.
   @override
   factory ExpenseItem.fromJson(Map<String, dynamic> json) {
     return ExpenseItem(

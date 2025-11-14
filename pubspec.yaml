@@ -1,10 +1,8 @@
 name: financial_calculator
-description: "A financial calculator application."
+description: "A new Flutter project."
 publish_to: 'none'
 version: 1.0.0+1
 
-# --- THIS IS THE FIX ---
-# The 'sdk' key must be on a new line and indented.
 environment:
   sdk: '>=3.2.0 <4.0.0'
 
@@ -14,55 +12,41 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
-  # --- Core State and Service Packages ---
-  provider: ^6.1.2
-  get_it: ^7.7.0
-  shared_preferences: ^2.2.3
-  logging: ^1.2.0
+  provider: ^6.1.2 # A simple way to manage the app's state.
+  get_it: ^7.7.0 # For accessing services and objects from anywhere in the app.
+  shared_preferences: ^2.2.3 # Saves simple data on the device (like settings).
+  logging: ^1.2.0 # For recording app events and errors.
 
-  # --- UI & Utility Packages ---
-  intl: ^0.20.2
-  cupertino_icons: ^1.0.8
-  flutter_slidable: ^3.1.0
-  uuid: ^4.4.0
+  intl: ^0.20.2 # Helps with making the app available in different languages.
+  cupertino_icons: ^1.0.8 # Provides iOS-style icons.
+  flutter_slidable: ^3.1.0 # Creates list items you can swipe for more options.
+  uuid: ^4.4.0 # Generates unique IDs for things like transactions.
 
-  # --- Platform Integration ---
-  path_provider: ^2.1.3
-  share_plus: ^9.0.0
+  path_provider: ^2.1.3 # Finds common locations on the device's storage.
+  share_plus: ^9.0.0 # Lets users share content from the app.
 
-  # --- PDF Generation ---
-  pdf: ^3.11.0
-  printing: ^5.12.0
+  pdf: ^3.11.0 # For creating PDF documents of financial summaries.
+  printing: ^5.12.0 # For printing documents from the app.
 
-  # --- Error Reporting ---
-  sentry_flutter: ^8.14.0
-  in_app_review: ^2.0.11
+  sentry_flutter: ^8.14.0 # Catches and reports crashes and errors.
+  in_app_review: ^2.0.11 # Asks users to rate the app in the app store.
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
 
-  flutter_lints: ^4.0.0
+  flutter_lints: ^4.0.0 # Checks the code for style and potential problems.
 
-  # --- Core Testing Packages ---
-  mockito: ^5.4.4
-  build_runner: ^2.4.9
-  mocktail: ^1.0.3
-  plugin_platform_interface: ^2.1.8
-  path_provider_platform_interface: ^2.1.2
-  # Required by flutter_test_config.dart for mocking network calls
-  http: ^1.2.1
+  mockito: ^5.4.4 # Helps create mock objects for testing.
+  build_runner: ^2.4.9 # A tool to generate necessary files for some packages.
+  mocktail: ^1.0.3 # Another helpful tool for creating mocks in tests.
+  plugin_platform_interface: ^2.1.8 # A base for building platform-specific plugin parts.
+  path_provider_platform_interface: ^2.1.2 # The platform interface for the path_provider plugin.
+  http: ^1.2.1 # For making requests to the internet.
 
 flutter:
   generate: true
   uses-material-design: true
 
-  # The 'assets:' key is correctly indented under 'flutter:'.
-  # The path uses lowercase 'ahem.ttf' to match your actual file.
   assets:
     - assets/fonts/ahem.ttf
-
-  # fonts:
-  #   - family: Schyler
-  #     fonts:
-  #       - asset: fonts/Schyler-Regular.ttf

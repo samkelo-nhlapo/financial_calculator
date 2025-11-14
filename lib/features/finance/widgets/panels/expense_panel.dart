@@ -3,24 +3,11 @@ import 'package:intl/intl.dart';
 import '../../models/expense_item.dart';
 import '../../../../l10n/app_localizations.dart';
 
-/// A widget that displays a list of expenses in an expandable panel.
-///
-/// This panel shows a summary of total expenses in its header and provides
-/// functionality to add, edit, and delete expense items.
 class ExpensePanel extends StatelessWidget {
-  /// A list of [ExpenseItem]s to display.
   final List<ExpenseItem> expenses;
-
-  /// A callback function triggered when an expense is deleted.
   final ValueChanged<ExpenseItem> onDelete;
-
-  /// A callback function triggered when an expense is edited.
   final ValueChanged<ExpenseItem> onEdit;
-
-  /// A callback function triggered when the add button is pressed.
   final VoidCallback onAdd;
-
-  /// The locale used for currency formatting.
   final String? locale;
 
   const ExpensePanel({
@@ -38,7 +25,6 @@ class ExpensePanel extends StatelessWidget {
     final theme = Theme.of(context);
     final currencyFormat = NumberFormat.simpleCurrency(locale: locale);
 
-    // Calculate the total monthly expenses.
     final double totalExpenses = expenses.fold(0.0, (sum, item) => sum + item.monthlyPayment);
 
     return Card(
@@ -51,7 +37,6 @@ class ExpensePanel extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Display the total expenses if greater than zero.
             if (totalExpenses > 0)
               Padding(
                 padding: const EdgeInsets.only(right: 8.0),
@@ -63,7 +48,6 @@ class ExpensePanel extends StatelessWidget {
                   ),
                 ),
               ),
-            // Add button to create a new expense.
             IconButton(
               icon: Icon(Icons.add_circle, color: theme.colorScheme.primary),
               onPressed: onAdd,
@@ -72,14 +56,12 @@ class ExpensePanel extends StatelessWidget {
             const SizedBox(width: 0),
           ],
         ),
-        // Display a message if there are no expenses, otherwise show the list.
         children: expenses.isEmpty
             ? [const ListTile(title: Text('No expenses added yet.'))]
             : expenses.map((expense) {
           return ListTile(
             leading: Icon(expense.icon),
             title: Text(expense.name),
-            // Show the payoff time for payoff-type expenses.
             subtitle: expense.isPayoff && expense.payoffTime.isNotEmpty
                 ? Text(
               expense.payoffTime,
@@ -97,7 +79,6 @@ class ExpensePanel extends StatelessWidget {
                   currencyFormat.format(expense.monthlyPayment),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
-                // Edit and delete buttons for each expense item.
                 IconButton(
                   icon: Icon(Icons.edit, color: theme.colorScheme.secondary),
                   onPressed: () => onEdit(expense),

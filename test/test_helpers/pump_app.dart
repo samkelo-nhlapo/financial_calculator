@@ -1,4 +1,3 @@
-// --- 1. IMPORT THE NEW SERVICE ---
 import 'package:financial_calculator/core/services/app_review_service.dart';
 import 'package:financial_calculator/core/services/local_storage_service.dart';
 import 'package:financial_calculator/core/services/theme_service.dart';
@@ -15,28 +14,23 @@ extension PumpApp on WidgetTester {
       Widget widget, {
         LocalStorageService? localStorageService,
         ThemeService? themeService,
-        // --- 2. ADD THE NEW PARAMETER ---
         AppReviewService? appReviewService,
       }) async {
-    // --- 3. GET THE MOCK SERVICES ---
     final mockStorage = localStorageService ?? getMockLocalStorageService();
     final mockTheme = themeService ?? getMockThemeService();
-    final mockReview = appReviewService ?? getMockAppReviewService(); // <-- Get the review mock
+    final mockReview = appReviewService ?? getMockAppReviewService();
 
     await pumpWidget(
       MultiProvider(
         providers: [
           ChangeNotifierProvider<ThemeService>(create: (_) => mockTheme),
           Provider<LocalStorageService>.value(value: mockStorage),
-          // Provide the review service so FinanceModel can access it.
           Provider<AppReviewService>.value(value: mockReview),
 
-          // --- 4. UPDATE THE FINANCEMODEL PROVIDER ---
-          // It now needs both services to be created.
           ChangeNotifierProvider<FinanceModel>(
             create: (_) => FinanceModel(
               storageService: mockStorage,
-              reviewService: mockReview, // <-- Pass it here
+              reviewService: mockReview,
             ),
           ),
         ],

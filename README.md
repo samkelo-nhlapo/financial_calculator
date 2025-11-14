@@ -1,25 +1,24 @@
-# Financial Calculator
+# Financial Calculator  финансовий калькулятор финансовый калькулятор
 
-A clean, modern, and production-ready financial summary application built with Flutter. This app helps users track their monthly income, expenses, and savings plans to calculate their disposable income.
+Ever wonder where your money goes each month? This Flutter app is a simple tool to help you get a clearer picture of your finances. Track your income, expenses, and savings to see exactly what you have left over to spend or save.
 
-It is designed with a scalable architecture, featuring essential production-ready components like theme management, localization, and robust data persistence.
+This isn't just a prototype! It's built with a solid foundation, so it's ready for prime time. We've included things like theme management, localization, and a way to save your data right on your device.
 
 ![Application Screenshot](https://i.imgur.com/uJ8L7rR.png)
-*(This is a placeholder image. You can replace this link with a real screenshot of your app.)*
+*(Just a heads up, this is a placeholder image. Feel free to swap it out with a real screenshot of the app!)*
 
-## ✨ Features
+## ✨ What it can do
 
-*   **Financial Overview**: Add, edit, and delete monthly incomes, expenses, and savings contributions.
-*   **Disposable Income Calculation**: See a real-time calculation of your remaining income after all deductions.
-*   **Dynamic UI**: A clear, card-based UI that expands and collapses for easy viewing of financial categories.
-*   **Data Persistence**: Your financial data is saved locally on your device, so your information is available every time you open the app.
-*   **Dark/Light Mode**: Toggle between a light and dark theme, with the preference saved across app sessions.
-*   **Share Summary**: Generate and share a text-based summary of your finances through other apps.
-*   **Deletion History**: Deleted items are moved to a history screen where they can be restored or permanently deleted.
-*   **Internationalization (I18n)**: All user-facing strings are managed in a central localization file, ready for translation.
-*   **Logging**: A structured logging system is in place to help with debugging and monitoring.
+*   **See the big picture**: Add, edit, and remove your monthly income, expenses, and savings.
+*   **Know your spending money**: Get a real-time calculation of your disposable income.
+*   **An interface that just works**: A clean, card-based design that's easy on the eyes.
+*   **Your data is yours**: Everything is saved locally on your device, so you don't have to worry about your data leaving your phone.
+*   **Light or Dark? You choose!**: Switch between light and dark modes, and the app will remember your choice.
+*   **Share your summary**: Easily share a text summary of your finances with other people.
+*   **Oops, I didn't mean to delete that!**: Deleted items go to a history screen, where you can bring them back or get rid of them for good.
+*   **Ready for the world**: All the text in the app is in one place, so it's easy to translate into other languages.
+*   **We've got your back**: A logging system is in place to help squash bugs and keep things running smoothly.
 
-## 🚀 Project Architecture
+## 🚀 How it's built
 
-This project was intentionally refactored from a single-file prototype into a clean, scalable, and maintainable architecture. The structure separates concerns into logical layers, making the codebase easy to navigate and extend.
-
+This project started as a single file and has grown up! It's now a well-structured app with a clean architecture. This makes it easy to understand, maintain, and add new features to.

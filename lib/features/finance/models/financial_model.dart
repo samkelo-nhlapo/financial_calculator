@@ -10,7 +10,6 @@ import 'package:financial_calculator/features/finance/models/financial_item.dart
 import 'package:financial_calculator/features/finance/models/saving_item.dart';
 import 'package:financial_calculator/features/finance/models/transaction_item.dart';
 
-/// Manages the financial state of the application.
 class FinanceModel extends ChangeNotifier {
   final LocalStorageService storageService;
   final AppReviewService reviewService;
@@ -28,13 +27,11 @@ class FinanceModel extends ChangeNotifier {
     required this.reviewService,
   });
 
-  // Public getters for UI to consume
   UnmodifiableListView<TransactionItem> get incomes => UnmodifiableListView(_incomes);
   UnmodifiableListView<ExpenseItem> get expenses => UnmodifiableListView(_expenses);
   UnmodifiableListView<SavingItem> get savings => UnmodifiableListView(_savings);
   UnmodifiableListView<DeletedItem> get deletedItems => UnmodifiableListView(_deletedItems);
 
-  /// Loads all financial data from the local storage service.
   Future<void> loadAllData() async {
     _isLoading = true;
     notifyListeners();
@@ -50,7 +47,6 @@ class FinanceModel extends ChangeNotifier {
     }
   }
 
-  /// A private helper to save the entire state back to storage.
   Future<void> _saveAllData() async {
     try {
       await storageService.saveData(
@@ -67,7 +63,6 @@ class FinanceModel extends ChangeNotifier {
     }
   }
 
-  // --- Methods to add items ---
   Future<void> addIncome(TransactionItem item) async {
     _incomes.add(item);
     await _saveAllData();
@@ -83,7 +78,6 @@ class FinanceModel extends ChangeNotifier {
     await _saveAllData();
   }
 
-  // --- Methods to delete items ---
   Future<void> deleteIncome(TransactionItem item) async {
     _incomes.removeWhere((i) => i.id == item.id);
     _deletedItems.add(DeletedItem(item: item, category: Category.income, deletedAt: DateTime.now()));
@@ -102,10 +96,7 @@ class FinanceModel extends ChangeNotifier {
     await _saveAllData();
   }
 
-  // --- NEW METHOD TO UPDATE ITEMS ---
-  /// Updates an existing financial item with a new one.
   Future<void> updateItem(FinancialItem oldItem, FinancialItem newItem) async {
-    // Find the item in the correct list by its ID and replace it.
     if (newItem is TransactionItem) {
       final index = _incomes.indexWhere((i) => i.id == oldItem.id);
       if (index != -1) {
@@ -125,14 +116,10 @@ class FinanceModel extends ChangeNotifier {
 
     await _saveAllData();
   }
-  // --- END OF NEW METHOD ---
 
-  /// Restores a deleted item back to its original list.
   Future<void> restoreItem(DeletedItem deletedItem) async {
-    // Remove from the deleted list
     _deletedItems.removeWhere((item) => item.item.id == deletedItem.item.id);
 
-    // Add back to the correct original list
     switch (deletedItem.category) {
       case Category.income:
         _incomes.add(deletedItem.item as TransactionItem);
@@ -145,7 +132,6 @@ class FinanceModel extends ChangeNotifier {
         break;
     }
 
-    // Sort lists to maintain order
     _incomes.sort((a, b) => a.createdAt.compareTo(b.createdAt));
     _expenses.sort((a, b) => a.createdAt.compareTo(b.createdAt));
     _savings.sort((a, b) => a.createdAt.compareTo(b.createdAt));

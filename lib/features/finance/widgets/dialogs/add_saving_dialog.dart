@@ -1,20 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/cupertino.dart'; // Add this import for Cupertino widgets
+import 'package:flutter/cupertino.dart';
 import 'package:intl/intl.dart';
 import '../../models/saving_item.dart';
 
-// A specific callback that returns a fully-formed SavingItem.
 typedef OnSaveSaving = void Function(SavingItem item);
 
-/// A dialog specifically for adding or editing a [SavingItem].
-///
-/// It includes fields for goal-based savings, such as a total goal amount
-/// and an optional target date.
 class AddSavingDialog extends StatefulWidget {
   final String title;
   final OnSaveSaving onSave;
-
-  /// An optional existing [SavingItem] to pre-fill the fields for editing.
   final SavingItem? item;
 
   const AddSavingDialog({
@@ -82,7 +75,6 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
     }
   }
 
-  // --- NEW: iOS-style Date Picker ---
   Future<void> _selectDate(BuildContext context) async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -90,19 +82,16 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
         ? _targetDate!
         : today;
 
-    // Show the iOS-style date picker
     showCupertinoModalPopup<void>(
       context: context,
       builder: (BuildContext context) => Container(
-        height: 216, // Standard height for iOS pickers
+        height: 216,
         padding: const EdgeInsets.only(top: 6.0),
-        // Use iOS system background color
         color: CupertinoColors.systemBackground.resolveFrom(context),
         child: SafeArea(
           top: false,
           child: Column(
             children: [
-              // Header with Done button
               Container(
                 height: 44,
                 decoration: BoxDecoration(
@@ -135,7 +124,6 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
                   ],
                 ),
               ),
-              // Date Picker
               Expanded(
                 child: CupertinoDatePicker(
                   mode: CupertinoDatePickerMode.date,
@@ -155,7 +143,6 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
       ),
     );
   }
-  // --- END OF iOS Date Picker ---
 
   @override
   Widget build(BuildContext context) {

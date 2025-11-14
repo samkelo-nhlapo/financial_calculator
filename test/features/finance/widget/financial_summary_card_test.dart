@@ -1,5 +1,3 @@
-// test/features/finance/widget/financial_summary_card_test.dart
-
 import 'package:financial_calculator/features/finance/widgets/result_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,21 +53,17 @@ void main() {
           final decoration = container.decoration as BoxDecoration;
           final gradient = decoration.gradient as LinearGradient;
 
-          // SOLUTION: Find the widget by its key to inspect its text content.
           final amountTextWidget = tester.widget<Text>(find.byKey(const Key('result_card_amount')));
 
-          // ASSERT
           expect(find.text(l10n.disposableIncome), findsOneWidget);
 
-          // Assert that the formatted string contains the number and a negative indicator.
           expect(amountTextWidget.data, contains('250.00'));
-          expect(amountTextWidget.data, contains(RegExp(r'[-()]'))); // Checks for either a minus or parenthesis.
+          expect(amountTextWidget.data, contains(RegExp(r'[-()]'))); 
 
-          // Verify the gradient colors match the negative case.
           expect(gradient.colors.first, Colors.red.shade400);
         });
 
-    testWidgets('should display zero amount and use green gradient',
+    testWidgets('should display zero amount, and use green gradient',
             (WidgetTester tester) async {
           await tester.pumpWidget(createTestableWidget(
             ResultCard(amount: 0.0, isPositive: true, onTap: () {}),

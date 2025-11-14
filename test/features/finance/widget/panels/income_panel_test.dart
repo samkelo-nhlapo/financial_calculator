@@ -1,18 +1,12 @@
-// test/features/finance/widget/panels/income_panel_test.dart
-
 import 'package:financial_calculator/features/finance/models/transaction_item.dart';
 import 'package:financial_calculator/features/finance/widgets/panels/income_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// Slidable is not used in the widget, so the import is not needed.
-// import 'package:flutter_slidable/flutter_slidable.dart';
-
 import 'package:financial_calculator/l10n/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 void main() {
-  // This helper correctly provides the necessary localization context.
   Widget createTestableWidget(Widget child) {
     return MaterialApp(
       localizationsDelegates: const [
@@ -47,14 +41,11 @@ void main() {
         IncomePanel(incomes: const [], onAdd: () {}, onDelete: (_) {}, onEdit: (_) {}),
       ));
 
-      // The ExpansionTile is collapsed by default, so we must expand it to see its children.
       await tester.tap(find.byType(ExpansionTile));
       await tester.pumpAndSettle();
 
-      // ASSERT: Find widgets based on the actual implementation.
       expect(find.text(l10n.income), findsOneWidget);
       expect(find.byIcon(Icons.add_circle), findsOneWidget);
-      // SOLUTION: Match the exact text from your widget's code.
       expect(find.text('No income items yet.'), findsOneWidget);
     });
 
@@ -63,11 +54,9 @@ void main() {
         IncomePanel(incomes: sampleIncomes, onAdd: () {}, onDelete: (_) {}, onEdit: (_) {}),
       ));
 
-      // Expand the tile to see the items.
       await tester.tap(find.byType(ExpansionTile));
       await tester.pumpAndSettle();
 
-      // ASSERT: Verify both income items are displayed.
       expect(find.text('Salary'), findsOneWidget);
       expect(find.text('Freelance'), findsOneWidget);
       expect(find.text('No income items yet.'), findsNothing);
@@ -84,7 +73,6 @@ void main() {
         ),
       ));
 
-      // The Add button is always visible in the header.
       await tester.tap(find.byIcon(Icons.add_circle));
       await tester.pump();
 
@@ -105,7 +93,6 @@ void main() {
       await tester.tap(find.byType(ExpansionTile));
       await tester.pumpAndSettle();
 
-      // SOLUTION: Find the specific edit IconButton within the 'Salary' item's row.
       final editIconFinder = find.descendant(
         of: find.ancestor(of: find.text('Salary'), matching: find.byType(ListTile)),
         matching: find.byIcon(Icons.edit),
@@ -133,7 +120,6 @@ void main() {
       await tester.tap(find.byType(ExpansionTile));
       await tester.pumpAndSettle();
 
-      // SOLUTION: Find the specific delete IconButton within the 'Freelance' item's row.
       final deleteIconFinder = find.descendant(
         of: find.ancestor(of: find.text('Freelance'), matching: find.byType(ListTile)),
         matching: find.byIcon(Icons.delete),

@@ -1,13 +1,11 @@
-// lib/features/finance/models/category.dart
-
-/// Represents the different categories of financial items.
+// This enum helps us categorize our financial items.
+// It's a simple way to keep track of whether something is
+// income, an expense, or a saving.
 enum Category {
-  /// The category for income items.
+  // Represents money coming in.
   income,
-
-  /// The category for expense items.
+  // Represents money going out.
   expense,
-
-  /// The category for saving items.
+  // Represents money being put aside.
   saving,
 }

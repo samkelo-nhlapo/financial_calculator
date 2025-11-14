@@ -1,46 +1,41 @@
-// lib/core/themes/app_themes.dart
+// This file is where we define all the colors and theme settings for our app.
+// Having this all in one place makes it super easy to keep our app's look and feel consistent.
 import 'package:flutter/material.dart';
 
-// Define reusable color palettes for better consistency and easier management.
+// This is a private class, which means it can only be used inside this file.
+// It's just a neat way to organize all of our app's colors.
 class _AppColors {
-  // Light Theme Palette
-  // FIX: Moved the variable definition to its own line, separate from the comment.
-  static const Color lightPrimary = Colors.deepPurple;
-  static const Color lightBackground = Color(0xFFF5F5F7); // Softer than grey[100]
-  static const Color lightSurface = Colors.white; // For Cards
-  static const Color lightOnSurface = Color(0xFF1C1C1E); // Dark grey, not pure black
-  static const Color lightOnSurfaceVariant = Colors.black54;
+  // --- Light Theme Colors ---
+  static const Color lightPrimary = Colors.deepPurple; // Our main brand color in light mode.
+  static const Color lightBackground = Color(0xFFF5F5F7); // The background for most screens.
+  static const Color lightSurface = Colors.white; // The color of cards and other surfaces.
+  static const Color lightOnSurface = Color(0xFF1C1C1E); // Text color on top of surfaces.
+  static const Color lightOnSurfaceVariant = Colors.black54; // A less prominent text color.
 
-  // Dark Theme Palette
-  static const Color darkPrimary = Colors.deepPurple;
-  static const Color darkBackground = Color(0xFF121212); // Standard dark background
-  static const Color darkSurface = Color(0xFF1E1E1E); // Cards slightly lighter
-  static const Color darkOnSurface = Colors.white;
-  static const Color darkOnSurfaceVariant = Colors.white70;
+  // --- Dark Theme Colors ---
+  static const Color darkPrimary = Colors.deepPurple; // Our main brand color in dark mode.
+  static const Color darkBackground = Color(0xFF121212); // The background for most screens in dark mode.
+  static const Color darkSurface = Color(0xFF1E1E1E); // The color of cards and other surfaces in dark mode.
+  static const Color darkOnSurface = Colors.white; // Text color on top of dark surfaces.
+  static const Color darkOnSurfaceVariant = Colors.white70; // A less prominent text color for dark mode.
 }
 
-
-/// A class that holds the theme data for the application.
-///
-/// It provides both a light and a dark theme.
+// This class holds our two main themes: one for light mode and one for dark mode.
 class AppThemes {
-  /// A sophisticated and easy-on-the-eyes light theme.
+  // --- Light Theme Definition ---
   static final ThemeData lightTheme = ThemeData(
-    fontFamily: 'Inter',
-    useMaterial3: true,
-    // Use the defined palette colors
-    scaffoldBackgroundColor: _AppColors.lightBackground,
+    fontFamily: 'Inter', // The default font for our app.
+    useMaterial3: true, // We're using the latest Material Design version.
+    scaffoldBackgroundColor: _AppColors.lightBackground, // Sets the background color for all screens.
     colorScheme: ColorScheme.fromSeed(
-      seedColor: _AppColors.lightPrimary,
-      brightness: Brightness.light,
-      // Override generated colors with our palette for full control
-      //background: _AppColors.lightBackground,
-      surface: _AppColors.lightSurface,
-      onSurface: _AppColors.lightOnSurface,
+      seedColor: _AppColors.lightPrimary, // The color that inspires the whole color scheme.
+      brightness: Brightness.light, // This tells Flutter that this is a light theme.
+      surface: _AppColors.lightSurface, // The color for widgets like Card and BottomSheet.
+      onSurface: _AppColors.lightOnSurface, // The color for text and icons on top of surface-colored widgets.
     ),
     appBarTheme: const AppBarTheme(
       backgroundColor: _AppColors.lightBackground,
-      elevation: 0,
+      elevation: 0, // No shadow under the app bar.
       iconTheme: IconThemeData(color: _AppColors.lightOnSurface),
       titleTextStyle: TextStyle(
         fontFamily: 'Inter',
@@ -49,14 +44,12 @@ class AppThemes {
         fontSize: 20,
       ),
     ),
-    // Add Card and ExpansionTile themes for a complete look
-    // FIX: Use the older 'CardThemeData' class to match your SDK's expectation.
     cardTheme: CardThemeData(
       color: _AppColors.lightSurface,
       elevation: 1,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey.shade300, width: 1),
+        side: BorderSide(color: Colors.grey.shade300, width: 1), // A subtle border for cards.
       ),
     ),
     expansionTileTheme: const ExpansionTileThemeData(
@@ -69,17 +62,14 @@ class AppThemes {
     ),
   );
 
-  /// A refined dark theme.
+  // --- Dark Theme Definition ---
   static final ThemeData darkTheme = ThemeData(
     fontFamily: 'Inter',
     useMaterial3: true,
-    // Use the defined palette colors
     scaffoldBackgroundColor: _AppColors.darkBackground,
     colorScheme: ColorScheme.fromSeed(
       seedColor: _AppColors.darkPrimary,
-      brightness: Brightness.dark,
-      // Override generated colors with our palette
-      //background: _AppColors.darkBackground,
+      brightness: Brightness.dark, // This tells Flutter that this is a dark theme.
       surface: _AppColors.darkSurface,
       onSurface: _AppColors.darkOnSurface,
     ),
@@ -87,10 +77,9 @@ class AppThemes {
       backgroundColor: _AppColors.darkBackground,
       elevation: 0,
     ),
-    // FIX: Use the older 'CardThemeData' class to match your SDK's expectation.
     cardTheme: CardThemeData(
       color: _AppColors.darkSurface,
-      elevation: 0,
+      elevation: 0, // No elevation for cards in dark mode.
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
     expansionTileTheme: const ExpansionTileThemeData(

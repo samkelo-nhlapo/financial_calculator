@@ -1,12 +1,11 @@
 import 'dart:io';
 import 'package:financial_calculator/features/finance/models/deleted_item.dart';
 import 'package:financial_calculator/features/finance/models/financial_item.dart';
-//import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart'; // ADD THIS IMPORT
+import 'package:printing/printing.dart';
 
 class PdfService {
   final List<FinancialItem> incomes;
@@ -33,9 +32,6 @@ class PdfService {
     final pdf = pw.Document();
     final currencyFormat = NumberFormat.simpleCurrency(locale: 'en_US');
     final dateFormat = DateFormat('yyyy-MM-dd HH:mm');
-
-    // Load a font that supports currency symbols like '$'
-    // This will now work correctly because of the new import.
     final font = await PdfGoogleFonts.openSansRegular();
     final boldFont = await PdfGoogleFonts.openSansBold();
 
@@ -47,11 +43,9 @@ class PdfService {
           pw.Divider(thickness: 2),
           pw.SizedBox(height: 20),
 
-          // --- Calculation Summary ---
           _buildSummarySection(context, currencyFormat, boldFont: boldFont, font: font),
           pw.SizedBox(height: 20),
 
-          // --- Item Details ---
           _buildCategorySection(context, 'Income Items', incomes, currencyFormat, font: font, boldFont: boldFont),
           _buildCategorySection(context, 'Expense Items', expenses, currencyFormat, font: font, boldFont: boldFont),
           _buildCategorySection(context, 'Saving Items', savings, currencyFormat, font: font, boldFont: boldFont),
@@ -59,7 +53,6 @@ class PdfService {
           pw.Divider(),
           pw.SizedBox(height: 10),
 
-          // --- Deletion History ---
           _buildHistorySection(context, deletedItems, currencyFormat, dateFormat, font: font, boldFont: boldFont),
         ],
       ),

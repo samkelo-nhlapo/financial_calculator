@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../l10n/app_localizations.dart';
 
-/// A card that displays a final calculated amount, such as disposable income.
-/// It is now tappable to show a summary.
 class ResultCard extends StatelessWidget {
   final double amount;
   final bool isPositive;
@@ -18,7 +16,6 @@ class ResultCard extends StatelessWidget {
     this.onTap,
   });
 
-  /// Formats the currency using a specific locale or a default.
   String _formatCurrency(double amount, String? locale) {
     final formatLocale = (locale != null && locale.isNotEmpty) ? locale : 'en_US';
     return NumberFormat.simpleCurrency(locale: formatLocale).format(amount);
@@ -35,7 +32,7 @@ class ResultCard extends StatelessWidget {
         elevation: 4,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         child: Container(
-          key: const Key('result_card_container'), // Add a key to the container for testing
+          key: const Key('result_card_container'),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: isPositive
@@ -58,7 +55,6 @@ class ResultCard extends StatelessWidget {
             ),
             subtitle: Text(
               _formatCurrency(amount, locale),
-              // SOLUTION: Add the key that the test is looking for.
               key: const Key('result_card_amount'),
               style: const TextStyle(
                 fontSize: 38,

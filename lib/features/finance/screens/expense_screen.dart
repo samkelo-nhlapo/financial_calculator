@@ -32,7 +32,6 @@ class ExpenseScreen extends StatefulWidget {
 }
 
 class _ExpenseScreenState extends State<ExpenseScreen> {
-  // Unchanged methods (_calculateDisposableIncome, initState, _sharePdfReport, etc.)
   double _calculateDisposableIncome(FinanceModel model) {
     final totalIncome = model.incomes.fold<double>(0, (sum, item) => sum + item.amount);
     final totalExpenses = model.expenses.fold<double>(0, (sum, item) => sum + item.amount);
@@ -98,7 +97,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
             locale: AppLocalizations.of(context)!.localeName));
   }
 
-  // --- REWRITTEN to use the correct dialog for each item type ---
   void _addItem<T extends FinancialItem>({
     required String title,
     required Function(T) onSave,
@@ -119,7 +117,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
           onSave: (item) => onSave(item as T),
         ),
       );
-    } else { // TransactionItem
+    } else {
       showDialog(
         context: context,
         builder: (_) => AddItemDialog(
@@ -133,7 +131,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     }
   }
 
-  // --- REWRITTEN to use the correct dialog for each item type ---
   void _editItem<T extends FinancialItem>({
     required String title,
     required T itemToEdit,
@@ -144,7 +141,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
         context: context,
         builder: (_) => AddExpenseDialog(
           title: title,
-          item: itemToEdit, // Pass existing item to pre-fill the dialog
+          item: itemToEdit,
           onSave: (newItem) => onSave(itemToEdit, newItem),
         ),
       );
@@ -153,7 +150,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
         context: context,
         builder: (_) => AddSavingDialog(
           title: title,
-          item: itemToEdit, // Pass existing item
+          item: itemToEdit,
           onSave: (newItem) => onSave(itemToEdit, newItem),
         ),
       );
@@ -206,7 +203,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
                 child: ListView(
                   padding: const EdgeInsets.all(16.0),
                   children: [
-                    // --- The UI Panels now call the new, smarter methods ---
                     IncomePanel(
                       incomes: model.incomes,
                       onAdd: () => _addItem<TransactionItem>(
