@@ -30,6 +30,9 @@ Future<void> pumpDialog(WidgetTester tester, {required Widget dialog}) async {
 }
 
 void main() {
+  // Define a constant locale for testing consistency.
+  const String testLocale = 'en_US';
+
   group('AddItemDialog', () {
     testWidgets('should display correct title and fields', (WidgetTester tester) async {
       await pumpDialog(
@@ -37,6 +40,7 @@ void main() {
         dialog: AddItemDialog(
           title: 'Add New Item',
           onSave: (name, amount) {},
+          locale: testLocale, // FIX: Added required locale
         ),
       );
 
@@ -51,6 +55,7 @@ void main() {
         dialog: AddItemDialog(
           title: 'Test Validation',
           onSave: (name, amount) {},
+          locale: testLocale, // FIX: Added required locale
         ),
       );
 
@@ -73,14 +78,17 @@ void main() {
             savedName = name;
             savedAmount = amount;
           },
+          locale: testLocale, // FIX: Added required locale
         ),
       );
 
       await tester.enterText(find.widgetWithText(TextFormField, 'Name'), 'Salary');
-      await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '5000');
+      // Note: Use a '.' for the decimal separator as we are using the 'en_US' locale
+      await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '5000.0');
       await tester.tap(find.widgetWithText(ElevatedButton, 'SAVE'));
       await tester.pumpAndSettle();
 
+      // Verify the dialog is closed and the callback was triggered with the correct data
       expect(find.byType(AddItemDialog), findsNothing);
       expect(savedName, 'Salary');
       expect(savedAmount, 5000.0);
@@ -95,12 +103,14 @@ void main() {
           onSave: (name, amount) {
             onSaveCalled = true;
           },
+          locale: testLocale, // FIX: Added required locale
         ),
       );
 
       await tester.tap(find.widgetWithText(TextButton, 'CANCEL'));
       await tester.pumpAndSettle();
 
+      // Verify the dialog is closed and the onSave callback was NOT triggered
       expect(find.byType(AddItemDialog), findsNothing);
       expect(onSaveCalled, isFalse, reason: 'onSave should not be called when cancelling');
     });

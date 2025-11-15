@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../models/expense_item.dart';
 import '../../../../l10n/app_localizations.dart';
+import 'package:financial_calculator/core/utils/currency_helper.dart';
 
 class ExpensePanel extends StatelessWidget {
   final List<ExpenseItem> expenses;
@@ -23,7 +24,8 @@ class ExpensePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final currencyFormat = NumberFormat.simpleCurrency(locale: locale);
+    final currencyLocale = locale ?? CurrencyHelper.deviceLocale;
+    final currencyFormat = NumberFormat.simpleCurrency(locale: currencyLocale);
 
     final double totalExpenses = expenses.fold(0.0, (sum, item) => sum + item.monthlyPayment);
 
@@ -56,43 +58,77 @@ class ExpensePanel extends StatelessWidget {
             const SizedBox(width: 0),
           ],
         ),
-        children: expenses.isEmpty
-            ? [const ListTile(title: Text('No expenses added yet.'))]
-            : expenses.map((expense) {
-          return ListTile(
-            leading: Icon(expense.icon),
-            title: Text(expense.name),
-            subtitle: expense.isPayoff && expense.payoffTime.isNotEmpty
-                ? Text(
-              expense.payoffTime,
-              style: TextStyle(
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.w500,
-                fontSize: 12,
+        // --- START OF CHANGES ---
+        children: <Widget>[
+          if (expenses.isEmpty)
+            ListTile(
+              title: Text(
+                'No expenses added yet.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontStyle: FontStyle.italic,
+                  color: theme.colorScheme.onSurface.withAlpha((255 * 0.6).round()),
+                ),
               ),
             )
-                : null,
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  currencyFormat.format(expense.monthlyPayment),
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                IconButton(
-                  icon: Icon(Icons.edit, color: theme.colorScheme.secondary),
-                  onPressed: () => onEdit(expense),
-                  tooltip: 'Edit Item',
-                ),
-                IconButton(
-                  icon: Icon(Icons.delete, color: theme.colorScheme.error),
-                  onPressed: () => onDelete(expense),
-                  tooltip: 'Delete Item',
-                ),
-              ],
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: expenses.length,
+              itemBuilder: (context, index) {
+                final expense = expenses[index];
+                return ListTile(
+                  leading: Icon(expense.icon),
+                  title: Text(expense.name),
+                  subtitle: expense.isPayoff && expense.payoffTime.isNotEmpty
+                      ? Text(
+                    expense.payoffTime,
+                    style: TextStyle(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 12,
+                    ),
+                  )
+                      : null,
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainer,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          currencyFormat.format(expense.monthlyPayment),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        icon: Icon(Icons.delete, color: theme.colorScheme.error),
+                        onPressed: () => onDelete(expense),
+                        tooltip: localizations?.itemDeleted ?? 'Delete Item',
+                      ),
+                    ],
+                  ),
+                  onTap: () => onEdit(expense),
+                );
+              },
+              separatorBuilder: (context, index) {
+                return const Divider(
+                  height: 1,
+                  thickness: 1,
+                  indent: 16,
+                  endIndent: 16,
+                );
+              },
             ),
-          );
-        }).toList(),
+        ],
+        // --- END OF CHANGES ---
       ),
     );
   }

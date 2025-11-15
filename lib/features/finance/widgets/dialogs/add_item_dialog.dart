@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart' as intl;
+import 'package:financial_calculator/core/utils/currency_helper.dart';
 
 class AddItemDialog extends StatefulWidget {
   final String title;
   final Function(String name, double amount) onSave;
   final String? initialName;
   final double? initialAmount;
+  final String locale;
 
   const AddItemDialog({
     super.key,
     required this.title,
     required this.onSave,
+    required this.locale,
     this.initialName,
     this.initialAmount,
   });
@@ -22,12 +27,20 @@ class _AddItemDialogState extends State<AddItemDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _amountController;
+  late final intl.NumberFormat _numberFormat;
+  late final String _currencySymbol;
+
 
   @override
   void initState() {
     super.initState();
+    _numberFormat = intl.NumberFormat.currency(locale: widget.locale);
+    _currencySymbol = CurrencyHelper.getCurrencySymbol(widget.locale);
     _nameController = TextEditingController(text: widget.initialName);
-    _amountController = TextEditingController(text: widget.initialAmount?.toString());
+    _amountController = TextEditingController(
+        text: widget.initialAmount != null
+            ? _numberFormat.format(widget.initialAmount)
+            : '',);
   }
 
   @override
@@ -70,8 +83,14 @@ class _AddItemDialogState extends State<AddItemDialog> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _amountController,
-              decoration: const InputDecoration(labelText: 'Amount'),
+              decoration: InputDecoration(
+                labelText: 'Amount',
+                prefixText: _currencySymbol,
+              ),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'^\d*[,.]?\d*'))
+              ],
               validator: (value) {
                 if (value == null || value.isEmpty) {
                   return 'Please enter an amount.';

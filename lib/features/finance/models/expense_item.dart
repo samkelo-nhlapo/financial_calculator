@@ -1,18 +1,29 @@
+// This file defines what an "Expense" is in our app. It's a more detailed kind of financial item.
 import 'package:financial_calculator/features/finance/models/financial_item.dart';
 import 'package:flutter/material.dart';
 
+// This enum helps us keep track of how often a recurring payment happens.
 enum PaymentFrequency {
   daily,
   weekly,
   monthly,
 }
 
+// This class represents a single expense. It has all the basic properties of a
+// FinancialItem (like name, icon, amount) but adds more specific details for expenses.
 class ExpenseItem extends FinancialItem {
+  // The regular payment amount. For a one-time expense, this is just the total amount.
   final double monthlyPayment;
+  // The total amount of a debt or large purchase that is being paid off over time.
   final double totalAmount;
+  // A simple flag to check if this expense is part of a payoff plan.
   final bool isPayoff;
+  // How often the payment occurs (daily, weekly, monthly).
   final PaymentFrequency paymentFrequency;
 
+  // This is the recipe for creating a new expense.
+  // It takes all the expense details and also passes the required fields up to the parent `FinancialItem` class.
+  // Notice how `amount` in the parent is set to `monthlyPayment` here.
   ExpenseItem({
     super.id,
     required super.name,
@@ -24,6 +35,8 @@ class ExpenseItem extends FinancialItem {
     super.createdAt,
   }) : super(amount: monthlyPayment);
 
+  // This handy method lets us create a copy of an expense, but with some of the properties changed.
+  // It's useful for updating items without modifying the original object directly.
   ExpenseItem copyWith({
     String? id,
     String? name,
@@ -46,6 +59,9 @@ class ExpenseItem extends FinancialItem {
     );
   }
 
+  // This is a "getter" that calculates and returns a human-readable string
+  // describing how long it will take to pay off a debt, based on the total amount
+  // and the recurring payment amount.
   String get payoffTime {
     if (!isPayoff || totalAmount <= 0 || monthlyPayment <= 0) {
       return '';
@@ -75,6 +91,8 @@ class ExpenseItem extends FinancialItem {
     }
   }
 
+  // This method converts the `ExpenseItem` object into a `Map` (a key-value structure).
+  // This is essential for saving the expense data to a file (as JSON).
   @override
   Map<String, dynamic> toJson() {
     return {
@@ -89,6 +107,9 @@ class ExpenseItem extends FinancialItem {
     };
   }
 
+  // This is the opposite of `toJson`. It takes a `Map` (usually decoded from JSON)
+  // and uses it to create a brand new `ExpenseItem` object.
+  // It includes fallback values just in case some data is missing from the saved file.
   @override
   factory ExpenseItem.fromJson(Map<String, dynamic> json) {
     return ExpenseItem(
@@ -102,7 +123,7 @@ class ExpenseItem extends FinancialItem {
       totalAmount: (json['totalAmount'] as num?)?.toDouble() ?? 0.0,
       isPayoff: json['isPayoff'] as bool? ?? false,
       paymentFrequency: PaymentFrequency.values.firstWhere(
-            (e) => e.name == (json['paymentFrequency'] as String?),
+        (e) => e.name == (json['paymentFrequency'] as String?),
         orElse: () => PaymentFrequency.monthly,
       ),
     );

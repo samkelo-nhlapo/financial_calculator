@@ -7,7 +7,7 @@ import 'package:logging/logging.dart';
 class LoggerService {
   // We create a special logger just for our app.
   // This helps us distinguish our app's messages from other logs.
-  static final AppLogger = Logger('FinancialCalculatorApp');
+  static final appLogger = Logger('FinancialCalculatorApp');
 
   // This `setup` method configures our logging system.
   // We should call this once when the app starts.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:intl/intl.dart';
 import '../../models/saving_item.dart';
+import 'package:financial_calculator/core/utils/currency_helper.dart';
 
 typedef OnSaveSaving = void Function(SavingItem item);
 
@@ -9,11 +10,13 @@ class AddSavingDialog extends StatefulWidget {
   final String title;
   final OnSaveSaving onSave;
   final SavingItem? item;
+  final String locale;
 
   const AddSavingDialog({
     super.key,
     required this.title,
     required this.onSave,
+    required this.locale,
     this.item,
   });
 
@@ -31,14 +34,28 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
   late SavingType _savingType;
   DateTime? _targetDate;
 
+  late final NumberFormat _numberFormat;
+  late final String _currencySymbol;
+
   @override
   void initState() {
     super.initState();
+    // Initialize number format and currency symbol
+    _numberFormat = NumberFormat.decimalPattern(widget.locale);
+    _currencySymbol = CurrencyHelper.getCurrencySymbol(widget.locale);
     _nameController = TextEditingController(text: widget.item?.name);
     _contributionController =
-        TextEditingController(text: widget.item?.monthlyContribution.toString());
+        TextEditingController(
+            text: widget.item?.monthlyContribution != null
+                ? _numberFormat.format(widget.item!.monthlyContribution)
+                : '',
+        );
     _totalAmountController =
-        TextEditingController(text: widget.item?.totalAmount.toString());
+        TextEditingController(
+            text: widget.item?.totalAmount != null
+                ? _numberFormat.format(widget.item!.totalAmount)
+                : '',
+        );
 
     _savingType = widget.item?.type ?? SavingType.general;
     _targetDate = widget.item?.targetDate;
@@ -167,7 +184,10 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
               TextFormField(
                 controller: _contributionController,
                 decoration:
-                const InputDecoration(labelText: 'Monthly Contribution'),
+                InputDecoration(
+                  labelText: 'Monthly Contribution',
+                  prefixText: _currencySymbol,
+                ),
                 keyboardType:
                 const TextInputType.numberWithOptions(decimal: true),
                 validator: (v) {
@@ -225,7 +245,10 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
                     TextFormField(
                       controller: _totalAmountController,
                       decoration:
-                      const InputDecoration(labelText: 'Goal Amount'),
+                      InputDecoration(
+                        labelText: 'Goal Amount',
+                        prefixText: _currencySymbol,
+                      ),
                       keyboardType: const TextInputType.numberWithOptions(
                           decimal: true),
                       validator: (v) {

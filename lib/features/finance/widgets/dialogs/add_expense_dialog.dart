@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart' as intl;
+import 'package:financial_calculator/l10n/app_localizations.dart';
 import '../../models/expense_item.dart';
+import 'package:financial_calculator/core/utils/currency_helper.dart';
+
 
 typedef OnSaveExpense = void Function(ExpenseItem item);
 
@@ -7,11 +12,13 @@ class AddExpenseDialog extends StatefulWidget {
   final String title;
   final OnSaveExpense onSave;
   final ExpenseItem? item;
+  final String locale;
 
   const AddExpenseDialog({
     super.key,
     required this.title,
     required this.onSave,
+    required this.locale,
     this.item,
   });
 
@@ -29,12 +36,23 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
   late bool _isPayoff;
   late PaymentFrequency _frequency;
 
+  // Use the locale from widget instead of defaultLocale
+  late final intl.NumberFormat _numberFormat;
+
+
   @override
   void initState() {
     super.initState();
+    // Initialize number format with the provided locale
+    _numberFormat = intl.NumberFormat.currency(locale: widget.locale);
+
     _nameController = TextEditingController(text: widget.item?.name);
-    _paymentAmountController = TextEditingController(text: widget.item?.monthlyPayment.toString());
-    _totalAmountController = TextEditingController(text: widget.item?.totalAmount.toString());
+
+    _paymentAmountController = TextEditingController(
+      text: widget.item?.monthlyPayment != null ? _numberFormat.format(widget.item!.monthlyPayment) : '',);
+
+    _totalAmountController = TextEditingController(
+        text: widget.item?.totalAmount != null ? _numberFormat.format(widget.item!.totalAmount) : '');
 
     _isPayoff = widget.item?.isPayoff ?? false;
     _frequency = widget.item?.paymentFrequency ?? PaymentFrequency.monthly;
@@ -51,7 +69,7 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
   void _submitForm() {
     if (_formKey.currentState!.validate()) {
       final name = _nameController.text;
-      final paymentAmount = double.tryParse(_paymentAmountController.text) ?? 0.0;
+      final paymentAmount = _numberFormat.parse(_paymentAmountController.text).toDouble();
       final totalAmount = double.tryParse(_totalAmountController.text);
 
       final newItem = (widget.item ?? ExpenseItem(name: '', icon: Icons.receipt, monthlyPayment: 0.0)).copyWith(
@@ -69,6 +87,8 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final currencySymbol = CurrencyHelper.getCurrencySymbol(widget.locale); // Get currency symbol
     return AlertDialog(
       title: Text(widget.title),
       content: SingleChildScrollView(
@@ -80,25 +100,29 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
             children: [
               TextFormField(
                 controller: _nameController,
-                decoration: const InputDecoration(labelText: 'Name'),
-                validator: (v) => (v == null || v.isEmpty) ? 'Please enter a name.' : null,
+                decoration: InputDecoration(labelText: l10n.name),
+                validator: (v) => (v == null || v.isEmpty) ? l10n.errorEnterName : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _paymentAmountController,
-                decoration: const InputDecoration(labelText: 'Payment Amount'),
+                decoration: InputDecoration(
+                    labelText: l10n.monthlyPayment,
+                    suffixText: currencySymbol, // Add currency symbol as prefix
+                ),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*[,.]?\d*'))],
                 validator: (v) {
-                  if (v == null || v.isEmpty) return 'Please enter an amount.';
+                  if (v == null || v.isEmpty) return l10n.errorEnterAmount;
                   final n = double.tryParse(v);
-                  if (n == null) return 'Please enter a valid number.';
-                  if (n <= 0) return 'Amount must be positive.';
+                  if (n == null) return l10n.errorAmountPositive;
+                  if (n <= 0) return l10n.errorInvalidNumber;
                   return null;
                 },
               ),
               const SizedBox(height: 20),
               SwitchListTile(
-                title: const Text('This is a debt payoff'),
+                title: Text(l10n.payoffExpense),
                 value: _isPayoff,
                 onChanged: (value) => setState(() => _isPayoff = value),
                 contentPadding: EdgeInsets.zero,
@@ -115,14 +139,18 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _totalAmountController,
-                      decoration: const InputDecoration(labelText: 'Total Amount Owed'),
+                      decoration: InputDecoration(
+                          labelText: l10n.totalAmount,
+                          prefixText: currencySymbol,
+                      ),
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*[,.]?\d*'))],
                       validator: (v) {
                         if (!_isPayoff) return null;
-                        if (v == null || v.isEmpty) return 'Please enter the total amount.';
+                        if (v == null || v.isEmpty) return l10n.errorEnterTotal;
                         final n = double.tryParse(v);
-                        if (n == null) return 'Please enter a valid number.';
-                        if (n <= 0) return 'Amount must be positive.';
+                        if (n == null) return l10n.errorInvalidNumber;
+                        if (n <= 0) return l10n.errorAmountPositive;
                         return null;
                       },
                     ),
@@ -173,8 +201,8 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('CANCEL')),
-        ElevatedButton(onPressed: _submitForm, child: const Text('SAVE')),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.cancel.toUpperCase())),
+        ElevatedButton(onPressed: _submitForm, child: Text(l10n.save.toUpperCase())),
       ],
     );
   }

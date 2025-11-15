@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../models/transaction_item.dart';
-import '../../../../l10n/app_localizations.dart';
+import 'package:financial_calculator/l10n/app_localizations.dart'; // Fixed import path
+import 'package:financial_calculator/core/utils/currency_helper.dart'; // Add this import
 
 class IncomePanel extends StatelessWidget {
   final List<TransactionItem> incomes;
@@ -23,7 +24,10 @@ class IncomePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final currencyFormat = NumberFormat.simpleCurrency(locale: locale);
+
+    // Use provided locale or fallback to device locale
+    final currentLocale = locale ?? CurrencyHelper.deviceLocale;
+    final currencyFormat = NumberFormat.simpleCurrency(locale: currentLocale);
 
     final double totalIncomes = incomes.fold(0.0, (sum, item) => sum + item.amount);
 
@@ -59,29 +63,74 @@ class IncomePanel extends StatelessWidget {
             const SizedBox(width: 0),
           ],
         ),
-        children: incomes.isEmpty
-            ? [const ListTile(title: Text('No income items yet.'))]
-            : incomes.map((income) {
-          return ListTile(
-            title: Text(income.name),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(currencyFormat.format(income.amount)),
-                IconButton(
-                  icon: Icon(Icons.edit, color: theme.colorScheme.secondary),
-                  onPressed: () => onEdit(income),
-                  tooltip: 'Edit Item',
+        // --- START OF CHANGES ---
+        // Use a Column to hold the list and handle the "empty" case.
+        children: <Widget>[
+          if (incomes.isEmpty)
+            ListTile(
+              title: Text(
+                'No income items yet.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontStyle: FontStyle.italic,
+                  color: theme.colorScheme.onSurface.withAlpha((255 * 0.6).round()),
                 ),
-                IconButton(
-                  icon: Icon(Icons.delete, color: theme.colorScheme.error),
-                  onPressed: () => onDelete(income),
-                  tooltip: 'Delete Item',
-                ),
-              ],
+              ),
+            )
+          else
+          // Use ListView.separated to automatically add dividers
+            ListView.separated(
+              shrinkWrap: true, // Important inside another scrollable
+              physics: const NeverScrollableScrollPhysics(), // Disables scrolling for the inner list
+              itemCount: incomes.length,
+              itemBuilder: (context, index) {
+                final income = incomes[index];
+                return ListTile(
+                  leading: Icon(income.icon, color: Colors.green[700]),
+                  title: Text(
+                    income.name,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.green[50],
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: Colors.green[100]!),
+                        ),
+                        child: Text(
+                          currencyFormat.format(income.amount),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.green[800],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        icon: Icon(Icons.delete, color: theme.colorScheme.error),
+                        onPressed: () => onDelete(income),
+                        tooltip: localizations?.itemDeleted ?? 'Delete Item',
+                      ),
+                    ],
+                  ),
+                  onTap: () => onEdit(income),
+                );
+              },
+              separatorBuilder: (context, index) {
+                // This builds the divider between each item
+                return const Divider(
+                  height: 1,
+                  thickness: 1,
+                  indent: 16, // Adds left padding to the divider
+                  endIndent: 16, // Adds right padding to the divider
+                );
+              },
             ),
-          );
-        }).toList(),
+        ],
+        // --- END OF CHANGES ---
       ),
     );
   }

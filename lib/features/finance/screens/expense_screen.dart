@@ -1,4 +1,5 @@
-import 'package:financial_calculator/features/finance/models/financial_item.dart';import 'package:financial_calculator/features/finance/services/pdf_service.dart';
+import 'package:financial_calculator/features/finance/models/financial_item.dart';
+import 'package:financial_calculator/features/finance/services/pdf_service.dart';
 import 'package:financial_calculator/features/finance/models/financial_model.dart';
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/material.dart';
@@ -6,8 +7,9 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/services/theme_service.dart';
+import '../../../core/utils/currency_helper.dart'; // Add this import
 import '../../../core/widgets/themed_app_bar.dart';
-import '../../../l10n/app_localizations.dart';
+//import 'package:financial_calculator/l10n/app_localizations.dart';
 import '../models/expense_item.dart';
 import '../models/saving_item.dart';
 import '../models/transaction_item.dart';
@@ -87,6 +89,8 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
 
   void _showSummaryDialog() {
     final model = Provider.of<FinanceModel>(context, listen: false);
+    final locale = CurrencyHelper.deviceLocale; // Use device locale directly
+
     showDialog(
         context: context,
         builder: (_) => SummaryDialog(
@@ -94,19 +98,22 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
             expenses: model.expenses,
             savings: model.savings,
             deletedItems: model.deletedItems,
-            locale: AppLocalizations.of(context)!.localeName));
+            locale: locale)); // Pass the locale
   }
 
   void _addItem<T extends FinancialItem>({
     required String title,
     required Function(T) onSave,
   }) {
+    final locale = CurrencyHelper.deviceLocale; // Get device locale
+
     if (T == ExpenseItem) {
       showDialog(
         context: context,
         builder: (_) => AddExpenseDialog(
           title: title,
           onSave: (item) => onSave(item as T),
+          locale: locale, // Pass locale to dialog
         ),
       );
     } else if (T == SavingItem) {
@@ -115,6 +122,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
         builder: (_) => AddSavingDialog(
           title: title,
           onSave: (item) => onSave(item as T),
+          locale: locale, // Pass locale to dialog
         ),
       );
     } else {
@@ -126,6 +134,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
             final item = TransactionItem(name: name, icon: Icons.attach_money, amount: amount) as T;
             onSave(item);
           },
+          locale: locale, // Pass locale to dialog
         ),
       );
     }
@@ -136,6 +145,8 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     required T itemToEdit,
     required Function(FinancialItem, FinancialItem) onSave,
   }) {
+    final locale = CurrencyHelper.deviceLocale; // Get device locale
+
     if (itemToEdit is ExpenseItem) {
       showDialog(
         context: context,
@@ -143,6 +154,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
           title: title,
           item: itemToEdit,
           onSave: (newItem) => onSave(itemToEdit, newItem),
+          locale: locale, // Pass locale to dialog
         ),
       );
     } else if (itemToEdit is SavingItem) {
@@ -152,6 +164,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
           title: title,
           item: itemToEdit,
           onSave: (newItem) => onSave(itemToEdit, newItem),
+          locale: locale, // Pass locale to dialog
         ),
       );
     } else { // TransactionItem
@@ -171,6 +184,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
             );
             onSave(itemToEdit, newItem);
           },
+          locale: locale, // Pass locale to dialog
         ),
       );
     }
@@ -179,7 +193,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   @override
   Widget build(BuildContext context) {
     final themeService = Provider.of<ThemeService>(context);
-    final locale = AppLocalizations.of(context)!.localeName;
+    final locale = CurrencyHelper.deviceLocale; // Use device locale directly
 
     return Scaffold(
       appBar: ThemedAppBar(
@@ -201,8 +215,10 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
             children: [
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.all(16.0),
+                  padding: EdgeInsets.zero,
                   children: [
+                    const SizedBox(height: 10,),
+                    // Income Panel
                     IncomePanel(
                       incomes: model.incomes,
                       onAdd: () => _addItem<TransactionItem>(
@@ -219,6 +235,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
                     ),
                     const SizedBox(height: 16),
                     ExpensePanel(
+                      // Expense Panel
                       expenses: model.expenses,
                       onAdd: () => _addItem<ExpenseItem>(
                         title: 'Add Expense',

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
+import 'package:financial_calculator/core/utils/currency_helper.dart';
 
 abstract class AppLocalizations {
   AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
@@ -28,6 +30,20 @@ abstract class AppLocalizations {
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en')
   ];
+
+  // Gets the currency symbol based in device local
+  String get currencySymbol {
+    return CurrencyHelper.getCurrencySymbol(localeName);
+  }
+
+  // Formats an amount with the appropriate currency symbol and formatting
+  String formatCurrency(double amount){
+    return CurrencyHelper.formatAmount(amount, localeName);
+  }
+
+  static String get deviceLocalString{
+    return ui.PlatformDispatcher.instance.locale.toString();
+  }
 
   String get financialSummary;
 
