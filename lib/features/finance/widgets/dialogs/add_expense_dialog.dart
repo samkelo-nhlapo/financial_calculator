@@ -172,8 +172,9 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
                       ],
                       validator: (v) {
                         if (!_isPayoff) return null;
-                        if (v == null || v.isEmpty)
+                        if (v == null || v.isEmpty) {
                           return l10n.errorEnterTotal;
+                        }
                         // **FIXED:** Use the robust parser and correct error messages.
                         final n = _parseAmount(v);
                         if (n == null) return l10n.errorInvalidNumber;

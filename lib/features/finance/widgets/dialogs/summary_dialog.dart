@@ -31,7 +31,6 @@ class SummaryDialog extends StatefulWidget {
 
 class _SummaryDialogState extends State<SummaryDialog> {
   late final NumberFormat _currencyFormat;
-  //late final String _currencySymbol;
 
   late final double totalIncome;
   late final double totalExpenses;
@@ -43,12 +42,13 @@ class _SummaryDialogState extends State<SummaryDialog> {
     super.initState();
     final locale = widget.locale ?? CurrencyHelper.deviceLocale;
     _currencyFormat = NumberFormat.simpleCurrency(locale: locale);
-    //_currencySymbol = CurrencyHelper.getCurrencySymbol(locale);
 
     totalIncome = widget.incomes.fold(0, (sum, item) => sum + item.amount);
     totalExpenses = widget.expenses.fold(0, (sum, item) => sum + item.amount);
     totalSavings = widget.savings.fold(0, (sum, item) => sum + item.amount);
-    disposableIncome = totalIncome - totalExpenses;
+
+    // --- **FIXED:** Savings are now correctly deducted from disposable income. ---
+    disposableIncome = totalIncome - totalExpenses - totalSavings;
   }
 
   @override
@@ -127,17 +127,21 @@ class _SummaryDialogState extends State<SummaryDialog> {
         ],
       ),
       children: items.isEmpty
-          ? [const ListTile(title: Text('No items in this category.'))]
+          ? [const ListTile(title: Text('No items in this category.'))] // TODO: Localize
           : items.map((item) => _buildItemTile(item)).toList(),
     );
   }
 
   Widget _buildItemTile(FinancialItem item) {
+    // In a real app, you might want to format the amount differently based on the item type.
+    // For now, we use a generic amount property, assuming it exists on FinancialItem.
+    final amount = (item is SavingItem) ? item.monthlyContribution : item.amount;
+
     return ListTile(
       leading: Icon(item.icon, size: 20),
       title: Text(item.name, style: Theme.of(context).textTheme.bodyMedium),
       trailing: Text(
-        _currencyFormat.format(item.amount),
+        _currencyFormat.format(amount),
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
       ),
       dense: true,
