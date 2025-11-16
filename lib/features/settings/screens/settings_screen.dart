@@ -1,10 +1,96 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/theme_service.dart';
 import '../../../core/widgets/themed_app_bar.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  // Key to store and retrieve the setting
+  static const String reminderDaysKey = 'recurring_income_reminder_days';
+
+  // Default value is set initially, but will be updated from saved preferences
+  int _selectedReminderDays = 3;
+
+  @override
+  void initState() {
+    super.initState();
+    // Load the saved setting when the screen is first created
+    _loadReminderSetting();
+  }
+
+  /// Loads the reminder day setting from SharedPreferences.
+  Future<void> _loadReminderSetting() async {
+    final prefs = await SharedPreferences.getInstance();
+    // Retrieve the saved value, using the default if it doesn't exist.
+    setState(() {
+      _selectedReminderDays = prefs.getInt(reminderDaysKey) ?? 3;
+    });
+  }
+
+  /// Saves the reminder day setting to SharedPreferences.
+  Future<void> _saveReminderSetting(int days) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(reminderDaysKey, days);
+  }
+
+  // Method to show the day selection dialog
+  void _showReminderDaySelectionDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Set Reminder'),
+          content: SizedBox(
+            width: double.minPositive,
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: 5, // Offering a choice of 1 to 5 days
+              itemBuilder: (BuildContext context, int index) {
+                final day = index + 1;
+                return ListTile(
+                  // Highlight the currently selected day
+                  selected: _selectedReminderDays == day,
+                  selectedTileColor: Theme.of(context).primaryColor.withAlpha((0.1).round()),
+                  title: Text('$day day${day > 1 ? 's' : ''} before'),
+                  onTap: () {
+                    // Update the state with the new selection
+                    setState(() {
+                      _selectedReminderDays = day;
+                    });
+
+                    // --- SAVE THE SETTING ---
+                    _saveReminderSetting(day);
+
+                    Navigator.of(context).pop(); // Close the dialog
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                          content: Text(
+                              'Reminder saved: $day day${day > 1 ? 's' : ''} before.')),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              child: const Text('Cancel'),
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +157,7 @@ class SettingsScreen extends StatelessWidget {
             onChanged: (bool value) {
               // TODO: Implement logic to save this setting
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Pop-up reminder setting saved (not really yet)!')),
+                const SnackBar(content: Text('Pop-up reminder setting changed (not saved yet)!')),
               );
             },
             secondary: const Icon(Icons.post_add_outlined),
@@ -85,11 +171,24 @@ class SettingsScreen extends StatelessWidget {
             onChanged: (bool value) {
               // TODO: Implement logic to save this setting
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Bill reminder setting saved (not really yet)!')),
+                const SnackBar(content: Text('Bill reminder setting changed (not saved yet)!')),
               );
             },
             secondary: const Icon(Icons.notifications_active_outlined),
           ),
+
+          // --- FUNCTIONAL INCOME REMINDER SETTING ---
+          ListTile(
+            leading: const Icon(Icons.calendar_today_outlined),
+            title: const Text('Recurring Income Reminder'),
+            subtitle: Text(
+                '$_selectedReminderDays day${_selectedReminderDays > 1 ? 's' : ''} before you get paid'), // Dynamic subtitle
+            onTap: () {
+              // Show the dialog to change the setting
+              _showReminderDaySelectionDialog(context);
+            },
+          ),
+          // --- END OF FUNCTIONAL INCOME REMINDER SETTING ---
 
           // --- NEW SETTING ADDED HERE ---
           SwitchListTile(
@@ -99,7 +198,7 @@ class SettingsScreen extends StatelessWidget {
             onChanged: (bool value) {
               // TODO: Implement logic to save this setting
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Recurring expense alert setting saved (not really yet)!')),
+                const SnackBar(content: Text('Recurring expense alert setting changed (not saved yet)!')),
               );
             },
             secondary: const Icon(Icons.event_repeat_outlined),

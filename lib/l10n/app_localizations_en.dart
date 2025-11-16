@@ -82,6 +82,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorContributionPositive => 'Contribution must be positive.';
 
   @override
+  String get errorSelectDate => 'Please select a date for the recurring item.';
+
+  @override
   String get expenses => 'Expenses';
 
   @override

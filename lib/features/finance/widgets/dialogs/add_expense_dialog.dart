@@ -5,7 +5,6 @@ import 'package:financial_calculator/l10n/app_localizations.dart';
 import '../../models/expense_item.dart';
 import 'package:financial_calculator/core/utils/currency_helper.dart';
 
-
 typedef OnSaveExpense = void Function(ExpenseItem item);
 
 class AddExpenseDialog extends StatefulWidget {
@@ -36,23 +35,25 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
   late bool _isPayoff;
   late PaymentFrequency _frequency;
 
-  // Use the locale from widget instead of defaultLocale
-  late final intl.NumberFormat _numberFormat;
-
-
   @override
   void initState() {
     super.initState();
-    // Initialize number format with the provided locale
-    _numberFormat = intl.NumberFormat.currency(locale: widget.locale);
-
     _nameController = TextEditingController(text: widget.item?.name);
 
+    // Use a locale-aware decimal format for editing, not currency format.
+    final numberFormat = intl.NumberFormat.decimalPattern(widget.locale);
+
     _paymentAmountController = TextEditingController(
-      text: widget.item?.monthlyPayment != null ? _numberFormat.format(widget.item!.monthlyPayment) : '',);
+      text: widget.item?.monthlyPayment != null
+          ? numberFormat.format(widget.item!.monthlyPayment)
+          : '',
+    );
 
     _totalAmountController = TextEditingController(
-        text: widget.item?.totalAmount != null ? _numberFormat.format(widget.item!.totalAmount) : '');
+      text: widget.item?.totalAmount != null
+          ? numberFormat.format(widget.item!.totalAmount)
+          : '',
+    );
 
     _isPayoff = widget.item?.isPayoff ?? false;
     _frequency = widget.item?.paymentFrequency ?? PaymentFrequency.monthly;
@@ -66,17 +67,31 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
     super.dispose();
   }
 
+  /// **FIXED:** Add this robust parsing function to handle both '.' and ',' as decimal separators.
+  double? _parseAmount(String? amount) {
+    if (amount == null || amount.isEmpty) return null;
+    // Standardize the number string by replacing locale-specific commas with periods.
+    final sanitized = amount.replaceAll(',', '.');
+    return double.tryParse(sanitized);
+  }
+
   void _submitForm() {
     if (_formKey.currentState!.validate()) {
       final name = _nameController.text;
-      final paymentAmount = _numberFormat.parse(_paymentAmountController.text).toDouble();
-      final totalAmount = double.tryParse(_totalAmountController.text);
 
-      final newItem = (widget.item ?? ExpenseItem(name: '', icon: Icons.receipt, monthlyPayment: 0.0)).copyWith(
+      // **FIXED:** Use the robust parser for both fields.
+      final paymentAmount = _parseAmount(_paymentAmountController.text) ?? 0.0;
+      final totalAmount = _parseAmount(_totalAmountController.text);
+
+      final newItem = (widget.item ??
+          ExpenseItem(
+              name: '', icon: Icons.receipt, monthlyPayment: 0.0))
+          .copyWith(
         name: name,
         monthlyPayment: paymentAmount,
         isPayoff: _isPayoff,
-        totalAmount: _isPayoff ? totalAmount : 0.0,
+        // Ensure totalAmount is only set for payoff expenses
+        totalAmount: _isPayoff ? totalAmount : null,
         paymentFrequency: _isPayoff ? _frequency : PaymentFrequency.monthly,
       );
 
@@ -88,7 +103,7 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final currencySymbol = CurrencyHelper.getCurrencySymbol(widget.locale); // Get currency symbol
+    final currencySymbol = CurrencyHelper.getCurrencySymbol(widget.locale);
     return AlertDialog(
       title: Text(widget.title),
       content: SingleChildScrollView(
@@ -101,22 +116,27 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
               TextFormField(
                 controller: _nameController,
                 decoration: InputDecoration(labelText: l10n.name),
-                validator: (v) => (v == null || v.isEmpty) ? l10n.errorEnterName : null,
+                validator: (v) =>
+                (v == null || v.isEmpty) ? l10n.errorEnterName : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _paymentAmountController,
                 decoration: InputDecoration(
-                    labelText: l10n.monthlyPayment,
-                    suffixText: currencySymbol, // Add currency symbol as prefix
+                  labelText: l10n.monthlyPayment,
+                  prefixText: '$currencySymbol ',
                 ),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*[,.]?\d*'))],
+                keyboardType:
+                const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'^\d*[,.]?\d*'))
+                ],
                 validator: (v) {
                   if (v == null || v.isEmpty) return l10n.errorEnterAmount;
-                  final n = double.tryParse(v);
-                  if (n == null) return l10n.errorAmountPositive;
-                  if (n <= 0) return l10n.errorInvalidNumber;
+                  // **FIXED:** Use the robust parser and correct error messages.
+                  final n = _parseAmount(v);
+                  if (n == null) return l10n.errorInvalidNumber;
+                  if (n <= 0) return l10n.errorAmountPositive;
                   return null;
                 },
               ),
@@ -130,7 +150,8 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
               ),
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 300),
-                transitionBuilder: (child, animation) => SizeTransition(sizeFactor: animation, child: child),
+                transitionBuilder: (child, animation) =>
+                    SizeTransition(sizeFactor: animation, child: child),
                 child: _isPayoff
                     ? Column(
                   key: const ValueKey('payoff-fields'),
@@ -140,44 +161,53 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
                     TextFormField(
                       controller: _totalAmountController,
                       decoration: InputDecoration(
-                          labelText: l10n.totalAmount,
-                          prefixText: currencySymbol,
+                        labelText: l10n.totalAmount,
+                        prefixText: currencySymbol,
                       ),
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*[,.]?\d*'))],
+                      keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(
+                            RegExp(r'^\d*[,.]?\d*'))
+                      ],
                       validator: (v) {
                         if (!_isPayoff) return null;
-                        if (v == null || v.isEmpty) return l10n.errorEnterTotal;
-                        final n = double.tryParse(v);
+                        if (v == null || v.isEmpty)
+                          return l10n.errorEnterTotal;
+                        // **FIXED:** Use the robust parser and correct error messages.
+                        final n = _parseAmount(v);
                         if (n == null) return l10n.errorInvalidNumber;
                         if (n <= 0) return l10n.errorAmountPositive;
                         return null;
                       },
                     ),
                     const SizedBox(height: 24),
-
                     Text(
-                      'Payment Frequency',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      l10n.frequency, // Use localization key
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodyMedium
+                          ?.copyWith(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 8),
-
                     SegmentedButton<PaymentFrequency>(
                       showSelectedIcon: false,
-                      segments: const <ButtonSegment<PaymentFrequency>>[
-                        ButtonSegment(
+                      segments: <ButtonSegment<PaymentFrequency>>[
+                        const ButtonSegment(
                           value: PaymentFrequency.daily,
-                          label: Text('Daily'),
+                          label: Text('Daily'), // Consider localizing
                         ),
                         ButtonSegment(
                           value: PaymentFrequency.weekly,
-                          label: Text('Weekly'),
+                          label: Text(l10n.weekly),
                         ),
                         ButtonSegment(
                           value: PaymentFrequency.monthly,
-                          label: Text('Monthly'),
+                          label: Text(l10n.monthly),
                         ),
                       ],
                       selected: {_frequency},
@@ -188,7 +218,8 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
                       },
                       style: const ButtonStyle(
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        visualDensity: VisualDensity(horizontal: -1, vertical: -1),
+                        visualDensity:
+                        VisualDensity(horizontal: -1, vertical: -1),
                         alignment: Alignment.center,
                       ),
                     ),
@@ -201,8 +232,11 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.cancel.toUpperCase())),
-        ElevatedButton(onPressed: _submitForm, child: Text(l10n.save.toUpperCase())),
+        TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.cancel.toUpperCase())),
+        ElevatedButton(
+            onPressed: _submitForm, child: Text(l10n.save.toUpperCase())),
       ],
     );
   }

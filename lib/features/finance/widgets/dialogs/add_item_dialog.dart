@@ -1,24 +1,30 @@
+import 'package:financial_calculator/core/services/notification_service.dart';
 import 'package:financial_calculator/core/utils/currency_helper.dart';
 import 'package:financial_calculator/features/finance/models/transaction_item.dart';
 import 'package:financial_calculator/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' as intl;
+import 'package:timezone/timezone.dart' as tz;
 
 class AddItemDialog extends StatefulWidget {
   final String title;
   final Function(String name, double amount, IncomeFrequency frequency, DateTime? date) onSave;
+  final String locale;
+
+  // --- MODIFIED: Added item ID for notifications ---
+  final String? itemId; // A unique ID for the income item (e.g., from a database)
   final String? initialName;
   final double? initialAmount;
   final IncomeFrequency? initialFrequency;
   final DateTime? initialDate;
-  final String locale;
 
   const AddItemDialog({
     super.key,
     required this.title,
     required this.onSave,
     required this.locale,
+    this.itemId,
     this.initialName,
     this.initialAmount,
     this.initialFrequency,
@@ -35,7 +41,9 @@ class _AddItemDialogState extends State<AddItemDialog> {
   late final TextEditingController _amountController;
   late final String _currencySymbol;
 
-  // --- State variables to manage UI logic ---
+  // --- ADDED: Instance of NotificationService ---
+  final NotificationService _notificationService = NotificationService();
+
   late bool _isRecurring;
   late IncomeFrequency _frequency;
   DateTime? _selectedDate;
@@ -45,15 +53,15 @@ class _AddItemDialogState extends State<AddItemDialog> {
     super.initState();
     _currencySymbol = CurrencyHelper.getCurrencySymbol(widget.locale);
     _nameController = TextEditingController(text: widget.initialName);
+
+    // Use a specific number format to avoid adding currency symbols to the text field
+    final numberFormat = intl.NumberFormat.decimalPattern(widget.locale);
     _amountController = TextEditingController(
-      text: widget.initialAmount != null
-          ? intl.NumberFormat.currency(locale: widget.locale, symbol: '').format(widget.initialAmount)
-          : '',
+      text: widget.initialAmount != null ? numberFormat.format(widget.initialAmount) : '',
     );
 
-    // Initialize state based on the provided item
     _isRecurring = widget.initialFrequency != null && widget.initialFrequency != IncomeFrequency.none;
-    _frequency = widget.initialFrequency ?? IncomeFrequency.monthly; // Default to monthly if recurring
+    _frequency = widget.initialFrequency ?? IncomeFrequency.monthly;
     _selectedDate = widget.initialDate;
   }
 
@@ -64,25 +72,61 @@ class _AddItemDialogState extends State<AddItemDialog> {
     super.dispose();
   }
 
+  /// **FIXED:** Robustly parses the amount string, handling both '.' and ',' as decimal separators.
+  double? _parseAmount(String amount) {
+    // Standardize the number string by replacing locale-specific commas with periods.
+    final sanitized = amount.replaceAll(',', '.');
+    return double.tryParse(sanitized);
+  }
+
+  /// **FIXED:** Integrated robust parsing and complete validation.
   void _submitForm() {
-    if (_formKey.currentState!.validate()) {
-      final name = _nameController.text;
-      final amount = double.tryParse(_amountController.text.replaceAll(RegExp(r'[^\d.]'), '')) ?? 0.0;
-
-      // Determine final frequency and date based on the switch
-      final finalFrequency = _isRecurring ? _frequency : IncomeFrequency.none;
-      final finalDate = _isRecurring ? _selectedDate : null;
-
-      widget.onSave(name, amount, finalFrequency, finalDate);
-      Navigator.of(context).pop();
+    // --- 1. VALIDATE THE FORM (Name & Amount) ---
+    if (!_formKey.currentState!.validate()) {
+      return;
     }
+
+    // --- 2. VALIDATE RECURRING DATE ---
+    if (_isRecurring && _selectedDate == null) {
+      // If recurring is on but no date is picked, show the error by rebuilding and stop.
+      setState(() {});
+      return;
+    }
+
+    // --- 3. PARSE AND SAVE DATA ---
+    final name = _nameController.text;
+    final amount = _parseAmount(_amountController.text) ?? 0.0;
+    final finalFrequency = _isRecurring ? _frequency : IncomeFrequency.none;
+    final finalDate = _isRecurring ? _selectedDate : null;
+
+    // --- 4. HANDLE NOTIFICATIONS ---
+    if (widget.itemId != null) {
+      // A unique integer is needed for the notification ID. We use the hashcode of the string ID.
+      final notificationId = widget.itemId.hashCode;
+
+      if (_isRecurring && finalDate != null) {
+        // If it's a recurring item, schedule or update the notification.
+        _notificationService.scheduleIncomeReminder(
+          notificationId,
+          name,
+          tz.TZDateTime.from(finalDate, tz.local),
+        );
+      } else {
+        // If it's no longer recurring, cancel any existing notification.
+        _notificationService.cancelNotification(notificationId);
+      }
+    }
+
+    // --- 5. EXECUTE CALLBACK AND CLOSE ---
+    widget.onSave(name, amount, finalFrequency, finalDate);
+    Navigator.of(context).pop();
   }
 
   Future<void> _pickDate() async {
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: _selectedDate ?? DateTime.now(),
-      firstDate: DateTime.now(), // Users shouldn't schedule reminders for the past
+      firstDate: DateTime.now(),
       lastDate: DateTime(2101),
     );
     if (picked != null && picked != _selectedDate) {
@@ -117,10 +161,12 @@ class _AddItemDialogState extends State<AddItemDialog> {
                   prefixText: '$_currencySymbol ',
                 ),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                // Allow both comma and period for user-friendly input
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*[,.]?\d*'))],
                 validator: (v) {
                   if (v == null || v.isEmpty) return l10n.errorEnterAmount;
-                  final n = double.tryParse(v.replaceAll(RegExp(r'[^\d.]'), ''));
+                  // Use the robust parser for validation
+                  final n = _parseAmount(v);
                   if (n == null) return l10n.errorInvalidNumber;
                   if (n <= 0) return l10n.errorAmountPositive;
                   return null;
@@ -143,7 +189,6 @@ class _AddItemDialogState extends State<AddItemDialog> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 24),
-                    // --- Frequency Selector ---
                     Text(
                       l10n.frequency,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -160,7 +205,6 @@ class _AddItemDialogState extends State<AddItemDialog> {
                       selected: {_frequency},
                       onSelectionChanged: (newSelection) {
                         setState(() {
-                          // Exclude 'none' and 'daily' which aren't options here
                           if (newSelection.first != IncomeFrequency.none && newSelection.first != IncomeFrequency.daily) {
                             _frequency = newSelection.first;
                           }
@@ -172,7 +216,6 @@ class _AddItemDialogState extends State<AddItemDialog> {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    // --- Date Picker ---
                     Text(
                       l10n.firstIncomeDate,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -191,15 +234,22 @@ class _AddItemDialogState extends State<AddItemDialog> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              _selectedDate == null
-                                  ? l10n.selectDate
-                                  : intl.DateFormat.yMMMd().format(_selectedDate!),
+                              _selectedDate == null ? l10n.selectDate : intl.DateFormat.yMMMd().format(_selectedDate!),
                             ),
                             const Icon(Icons.calendar_today, color: Colors.grey),
                           ],
                         ),
                       ),
                     ),
+                    // --- Validation message for the date ---
+                    if (_isRecurring && _selectedDate == null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8.0),
+                        child: Text(
+                          l10n.errorSelectDate,
+                          style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12),
+                        ),
+                      ),
                   ],
                 )
                     : const SizedBox.shrink(key: ValueKey('no-recurring')),

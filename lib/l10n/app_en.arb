@@ -24,6 +24,7 @@
   "errorInvalidNumber": "Please enter a valid number.",
   "errorPeriodPositive": "Period must be positive.",
   "errorContributionPositive": "Contribution must be positive.",
+  "errorSelectDate": "Please select a date for the recurring item.",
   "expenses": "Expenses",
   "failedToLoadData": "Failed to load data. Please check storage and try again.",
   "financialSummary": "Financial Summary",

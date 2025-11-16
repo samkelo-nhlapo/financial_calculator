@@ -238,6 +238,12 @@ abstract class AppLocalizations {
   /// **'Contribution must be positive.'**
   String get errorContributionPositive;
 
+  /// No description provided for @errorSelectDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select a date for the recurring item.'**
+  String get errorSelectDate;
+
   /// No description provided for @expenses.
   ///
   /// In en, this message translates to:
