@@ -1,7 +1,15 @@
 import 'package:financial_calculator/features/finance/models/financial_item.dart';
 import 'package:flutter/material.dart';
 
+enum IncomeFrequency {  none,
+  daily,
+  weekly,
+  monthly,
+}
+
 class TransactionItem extends FinancialItem {
+  final IncomeFrequency frequency;
+  final DateTime? incomeDate;
 
   TransactionItem({
     super.id,
@@ -9,6 +17,8 @@ class TransactionItem extends FinancialItem {
     required super.icon,
     required super.amount,
     super.createdAt,
+    this.frequency = IncomeFrequency.none,
+    this.incomeDate,
   });
 
   @override
@@ -21,6 +31,14 @@ class TransactionItem extends FinancialItem {
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'] as String)
           : DateTime.now(),
+      frequency: IncomeFrequency.values.firstWhere(
+            (e) => e.name == json['frequency'],
+        orElse: () => IncomeFrequency.none,
+      ),
+      // --- FIX 1: Deserialize the incomeDate ---
+      incomeDate: json['incomeDate'] != null
+          ? DateTime.parse(json['incomeDate'] as String)
+          : null,
     );
   }
 
@@ -32,6 +50,9 @@ class TransactionItem extends FinancialItem {
       'name': name,
       'amount': amount,
       'icon': icon.codePoint,
+      'frequency': frequency.name,
+      // --- FIX 2: Serialize the incomeDate ---
+      'incomeDate': incomeDate?.toIso8601String(),
     };
   }
 }

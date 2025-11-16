@@ -12,30 +12,33 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
+  flutter_local_notifications: ^19.5.0
+  timezone: ^0.10.1
+
   provider: ^6.1.2 # A simple way to manage the app's state.
-  get_it: ^7.7.0 # For accessing services and objects from anywhere in the app.
+  get_it: ^9.0.5 # For accessing services and objects from anywhere in the app.
   shared_preferences: ^2.2.3 # Saves simple data on the device (like settings).
   logging: ^1.2.0 # For recording app events and errors.
 
   intl: ^0.20.2 # Helps with making the app available in different languages.
   cupertino_icons: ^1.0.8 # Provides iOS-style icons.
-  flutter_slidable: ^3.1.0 # Creates list items you can swipe for more options.
+  flutter_slidable: ^4.0.3 # Creates list items you can swipe for more options.
   uuid: ^4.4.0 # Generates unique IDs for things like transactions.
 
   path_provider: ^2.1.3 # Finds common locations on the device's storage.
-  share_plus: ^9.0.0 # Lets users share content from the app.
+  share_plus: ^12.0.1 # Lets users share content from the app.
 
   pdf: ^3.11.0 # For creating PDF documents of financial summaries.
   printing: ^5.12.0 # For printing documents from the app.
 
-  sentry_flutter: ^8.14.0 # Catches and reports crashes and errors.
+  sentry_flutter: ^9.8.0 # Catches and reports crashes and errors.
   in_app_review: ^2.0.11 # Asks users to rate the app in the app store.
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
 
-  flutter_lints: ^4.0.0 # Checks the code for style and potential problems.
+  flutter_lints: ^6.0.0 # Checks the code for style and potential problems.
 
   mockito: ^5.4.4 # Helps create mock objects for testing.
   build_runner: ^2.4.9 # A tool to generate necessary files for some packages.

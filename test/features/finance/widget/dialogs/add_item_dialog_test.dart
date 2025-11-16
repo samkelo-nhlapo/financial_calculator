@@ -1,10 +1,24 @@
+import 'package:financial_calculator/features/finance/models/transaction_item.dart'; // Import the enum
 import 'package:financial_calculator/features/finance/widgets/dialogs/add_item_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:financial_calculator/l10n/app_localizations.dart'; // Import for l10n
+import 'package:flutter_localizations/flutter_localizations.dart'; // Import for delegates
 
+// Test pump helper that includes localizations
 Future<void> pumpDialog(WidgetTester tester, {required Widget dialog}) async {
   await tester.pumpWidget(
     MaterialApp(
+      // Add localizations delegates and support for them
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [
+        Locale('en', ''), // English, no country code
+      ],
       home: Scaffold(
         body: Builder(
           builder: (context) {
@@ -30,8 +44,7 @@ Future<void> pumpDialog(WidgetTester tester, {required Widget dialog}) async {
 }
 
 void main() {
-  // Define a constant locale for testing consistency.
-  const String testLocale = 'en_US';
+  const String testLocale = 'en';
 
   group('AddItemDialog', () {
     testWidgets('should display correct title and fields', (WidgetTester tester) async {
@@ -39,14 +52,16 @@ void main() {
         tester,
         dialog: AddItemDialog(
           title: 'Add New Item',
-          onSave: (name, amount) {},
-          locale: testLocale, // FIX: Added required locale
+          // FIX: Update onSave signature
+          onSave: (name, amount, frequency, date) {},
+          locale: testLocale,
         ),
       );
 
       expect(find.text('Add New Item'), findsOneWidget);
-      expect(find.widgetWithText(TextFormField, 'Name'), findsOneWidget);
-      expect(find.widgetWithText(TextFormField, 'Amount'), findsOneWidget);
+      // Use l10n keys for finding widgets to make tests more robust
+      expect(find.bySemanticsLabel('Name'), findsOneWidget);
+      expect(find.bySemanticsLabel('Amount'), findsOneWidget);
     });
 
     testWidgets('should show validation errors for empty fields', (WidgetTester tester) async {
@@ -54,12 +69,14 @@ void main() {
         tester,
         dialog: AddItemDialog(
           title: 'Test Validation',
-          onSave: (name, amount) {},
-          locale: testLocale, // FIX: Added required locale
+          // FIX: Update onSave signature
+          onSave: (name, amount, frequency, date) {},
+          locale: testLocale,
         ),
       );
 
-      await tester.tap(find.widgetWithText(ElevatedButton, 'SAVE'));
+      // Find the button by its text content, which is now uppercase
+      await tester.tap(find.text('SAVE'));
       await tester.pumpAndSettle();
 
       expect(find.text('Please enter a name.'), findsOneWidget);
@@ -69,29 +86,36 @@ void main() {
     testWidgets('should call onSave with correct data on valid submission', (WidgetTester tester) async {
       String? savedName;
       double? savedAmount;
+      IncomeFrequency? savedFrequency;
+      DateTime? savedDate;
 
       await pumpDialog(
         tester,
         dialog: AddItemDialog(
           title: 'Test Save',
-          onSave: (name, amount) {
+          // FIX: Update onSave signature to capture all values
+          onSave: (name, amount, frequency, date) {
             savedName = name;
             savedAmount = amount;
+            savedFrequency = frequency;
+            savedDate = date;
           },
-          locale: testLocale, // FIX: Added required locale
+          locale: testLocale,
         ),
       );
 
-      await tester.enterText(find.widgetWithText(TextFormField, 'Name'), 'Salary');
-      // Note: Use a '.' for the decimal separator as we are using the 'en_US' locale
-      await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '5000.0');
-      await tester.tap(find.widgetWithText(ElevatedButton, 'SAVE'));
+      await tester.enterText(find.bySemanticsLabel('Name'), 'Salary');
+      await tester.enterText(find.bySemanticsLabel('Amount'), '5000.0');
+      await tester.tap(find.text('SAVE'));
       await tester.pumpAndSettle();
 
       // Verify the dialog is closed and the callback was triggered with the correct data
       expect(find.byType(AddItemDialog), findsNothing);
       expect(savedName, 'Salary');
       expect(savedAmount, 5000.0);
+      // Verify default values for the new parameters
+      expect(savedFrequency, IncomeFrequency.none);
+      expect(savedDate, isNull);
     });
 
     testWidgets('should close when Cancel is tapped', (WidgetTester tester) async {
@@ -100,14 +124,15 @@ void main() {
         tester,
         dialog: AddItemDialog(
           title: 'Test Cancel',
-          onSave: (name, amount) {
+          // FIX: Update onSave signature
+          onSave: (name, amount, frequency, date) {
             onSaveCalled = true;
           },
-          locale: testLocale, // FIX: Added required locale
+          locale: testLocale,
         ),
       );
 
-      await tester.tap(find.widgetWithText(TextButton, 'CANCEL'));
+      await tester.tap(find.text('CANCEL'));
       await tester.pumpAndSettle();
 
       // Verify the dialog is closed and the onSave callback was NOT triggered
