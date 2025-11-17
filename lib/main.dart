@@ -4,7 +4,6 @@ import 'dart:io' show Platform;
 import 'package:financial_calculator/app.dart';
 import 'package:financial_calculator/core/services/app_review_service.dart';
 import 'package:financial_calculator/core/services/local_storage_service.dart';
-// --- 1. Import the Notification Service ---
 import 'package:financial_calculator/core/services/notification_service.dart';
 import 'package:financial_calculator/core/services/theme_service.dart';
 import 'package:financial_calculator/features/finance/models/financial_model.dart';
@@ -14,30 +13,30 @@ import 'package:provider/provider.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Future<void> main() async {
-  await runZonedGuarded<Future<void>>(
+// --- FIX 1: Define the future as a top-level final variable. ---
+// This ensures it is initialized only ONCE when the app starts.
+// It is now accessible globally within this file and to app.dart.
+final Future<SharedPreferences> servicesFuture = _initServices();
+
+Future<SharedPreferences> _initServices() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await NotificationService().init();
+  final prefs = await SharedPreferences.getInstance();
+  intl.Intl.defaultLocale = Platform.localeName;
+  return prefs;
+}
+
+void main() {
+  // The runZonedGuarded block is perfect for Sentry error handling.
+  runZonedGuarded<Future<void>>(
         () async {
-      // Use SentryWidgetsFlutterBinding which calls ensureInitialized() internally.
-      SentryWidgetsFlutterBinding.ensureInitialized();
-
-      // --- 2. Initialize the Notification Service ---
-      // This needs to be done early, before the app runs.
-      await NotificationService().init();
-
-      final prefs = await SharedPreferences.getInstance();
-
-      // Set the default locale for the intl package for formatting.
-      intl.Intl.defaultLocale = Platform.localeName;
-
       await SentryFlutter.init(
             (options) {
-          options.dsn =
-          'https://bd9c24c3b80d8883703173b6f8b47255@o4510302363910144.ingest.de.sentry.io/4510302366924880';
+          options.dsn = 'https://bd9c24c3b80d8883703173b6f8b47255@o4510302363910144.ingest.de.sentry.io/4510302366924880';
           options.tracesSampleRate = 1.0;
         },
-        appRunner: () => runApp(
-          _buildApp(prefs),
-        ),
+        // --- FIX 2: MyApp no longer needs the future passed to it. ---
+        appRunner: () => runApp(const MyApp()),
       );
     },
         (error, stack) {
@@ -46,8 +45,8 @@ Future<void> main() async {
   );
 }
 
-// The _buildApp method remains unchanged.
-Widget _buildApp(SharedPreferences prefs) {
+// This function remains the same and is used by app.dart.
+Widget buildProviders(SharedPreferences prefs, Widget child) {
   return MultiProvider(
     providers: [
       Provider<SharedPreferences>.value(value: prefs),
@@ -72,6 +71,6 @@ Widget _buildApp(SharedPreferences prefs) {
                 storageService: localStorage, reviewService: reviewService),
       ),
     ],
-    child: const MyApp(),
+    child: child,
   );
 }

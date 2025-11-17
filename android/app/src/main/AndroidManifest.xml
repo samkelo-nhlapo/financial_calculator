@@ -1,4 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- FIX: Corrected the permission from USE_BIOMETRIC to the required USE_FINGERPRINT -->
+    <uses-permission android:name="android.permission.USE_FINGERPRINT"/>
+
+    <!-- This permission is for internet access, which is standard. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application

@@ -33,10 +33,14 @@ dependencies:
 
   sentry_flutter: ^9.8.0 # Catches and reports crashes and errors.
   in_app_review: ^2.0.11 # Asks users to rate the app in the app store.
+  local_auth: ^3.0.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+
+  # --- FIX 1: Add the native splash screen package ---
+  flutter_native_splash: ^2.4.0
 
   flutter_lints: ^6.0.0 # Checks the code for style and potential problems.
 
@@ -53,3 +57,21 @@ flutter:
 
   assets:
     - assets/fonts/ahem.ttf
+
+# --- FIX 2: Add the configuration for the native splash screen ---
+flutter_native_splash:
+  # This color will be the background of your splash screen.
+  # Using a neutral color like white for light mode and black for dark mode
+  # is a safe and clean choice that matches your app's theme.
+  color: "#FFFFFF"
+  color_dark: "#121212" # A common "dark theme" black
+
+  # You can add a logo here later if you want. Just uncomment the line
+  # and make sure you have the image in an assets/ folder.
+  # image: assets/splash_logo.png
+
+  # Configuration for Android 12+ icon background.
+  android_12:
+    color: "#FFFFFF"
+    color_dark: "#121212"
+    # image: assets/splash_logo.png

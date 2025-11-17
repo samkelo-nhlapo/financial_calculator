@@ -3,6 +3,7 @@
 import 'dart:io';
 import 'package:financial_calculator/features/finance/models/deleted_item.dart';
 import 'package:financial_calculator/features/finance/models/expense_item.dart';
+import 'package:financial_calculator/features/finance/models/financial_item.dart';
 import 'package:financial_calculator/features/finance/models/saving_item.dart';
 import 'package:financial_calculator/features/finance/models/transaction_item.dart';
 import 'package:intl/intl.dart';
@@ -20,7 +21,7 @@ class PdfService {
   final double totalExpenses;
   final double totalSavings;
   final double disposableIncome;
-  final String locale; // Added locale property
+  final String locale;
 
   PdfService({
     required this.incomes,
@@ -31,13 +32,12 @@ class PdfService {
     required this.totalExpenses,
     required this.totalSavings,
     required this.disposableIncome,
-    required this.locale, // Added to constructor
+    required this.locale,
   });
 
   Future<String> generatePdf() async {
     final pdf = pw.Document();
 
-    // Use the passed locale for currency formatting
     final currencyFormat = NumberFormat.simpleCurrency(locale: locale);
     final dateFormat = DateFormat('yyyy-MM-dd HH:mm');
     final font = await PdfGoogleFonts.openSansRegular();
@@ -50,17 +50,14 @@ class PdfService {
           _buildHeader(context, boldFont: boldFont),
           pw.Divider(thickness: 2),
           pw.SizedBox(height: 20),
-
           _buildSummarySection(context, currencyFormat, boldFont: boldFont, font: font),
           pw.SizedBox(height: 20),
-
           _buildCategorySection(context, 'Income Items', incomes, currencyFormat, font: font, boldFont: boldFont),
           _buildCategorySection(context, 'Expense Items', expenses, currencyFormat, font: font, boldFont: boldFont),
           _buildCategorySection(context, 'Saving Items', savings, currencyFormat, font: font, boldFont: boldFont),
           pw.SizedBox(height: 10),
           pw.Divider(),
           pw.SizedBox(height: 10),
-
           _buildHistorySection(context, deletedItems, currencyFormat, dateFormat, font: font, boldFont: boldFont),
         ],
       ),
@@ -175,7 +172,7 @@ class PdfService {
   pw.Widget _buildCategorySection(
       pw.Context context,
       String title,
-      List<dynamic> items,
+      List<FinancialItem> items,
       NumberFormat currencyFormat, {
         required pw.Font font,
         required pw.Font boldFont,
@@ -205,7 +202,6 @@ class PdfService {
               1: const pw.FlexColumnWidth(2),
             },
             children: [
-              // Header row
               pw.TableRow(
                 decoration: const pw.BoxDecoration(color: PdfColors.grey200),
                 children: [
@@ -225,7 +221,6 @@ class PdfService {
                   ),
                 ],
               ),
-              // Data rows
               for (final item in items)
                 pw.TableRow(
                   children: [
@@ -252,7 +247,7 @@ class PdfService {
     );
   }
 
-  String _getItemName(dynamic item) {
+  String _getItemName(FinancialItem item) {
     if (item is TransactionItem) {
       return item.name;
     } else if (item is ExpenseItem) {
@@ -263,7 +258,7 @@ class PdfService {
     return item.name;
   }
 
-  String _getItemAmount(dynamic item, NumberFormat currencyFormat) {
+  String _getItemAmount(FinancialItem item, NumberFormat currencyFormat) {
     if (item is TransactionItem) {
       return currencyFormat.format(item.amount);
     } else if (item is ExpenseItem) {
@@ -303,50 +298,61 @@ class PdfService {
           pw.Table(
             border: pw.TableBorder.all(color: PdfColors.grey300),
             columnWidths: {
-              0: const pw.FlexColumnWidth(2),
-              1: const pw.FlexColumnWidth(2),
-              2: const pw.FlexColumnWidth(1),
-              3: const pw.FlexColumnWidth(2),
+              0: const pw.FlexColumnWidth(2), // Name
+              1: const pw.FlexColumnWidth(1), // Category
+              2: const pw.FlexColumnWidth(2), // Amount
+              3: const pw.FlexColumnWidth(2), // Date Deleted
             },
             children: [
-              // Header row (no changes needed here)
               pw.TableRow(
                 decoration: const pw.BoxDecoration(color: PdfColors.grey200),
                 children: [
-                  // ... header cells
+                  pw.Padding(
+                    padding: const pw.EdgeInsets.all(8),
+                    child: pw.Text('Name', style: pw.TextStyle(font: boldFont, fontWeight: pw.FontWeight.bold)),
+                  ),
+                  pw.Padding(
+                    padding: const pw.EdgeInsets.all(8),
+                    child: pw.Text('Category', style: pw.TextStyle(font: boldFont, fontWeight: pw.FontWeight.bold)),
+                  ),
+                  pw.Padding(
+                    padding: const pw.EdgeInsets.all(8),
+                    child: pw.Text('Amount', style: pw.TextStyle(font: boldFont, fontWeight: pw.FontWeight.bold)),
+                  ),
+                  pw.Padding(
+                    padding: const pw.EdgeInsets.all(8),
+                    child: pw.Text('Date Deleted', style: pw.TextStyle(font: boldFont, fontWeight: pw.FontWeight.bold)),
+                  ),
                 ],
               ),
-              // Data rows
-              for (final deletedItem in deletedItems.take(10)) // Using a more descriptive name
+              for (final deletedItem in deletedItems.take(10))
                 pw.TableRow(
                   children: [
-                    // --- FIX 1: Access name through 'item' property ---
                     pw.Padding(
                       padding: const pw.EdgeInsets.all(8),
                       child: pw.Text(
-                        deletedItem.item.name, // Changed from item.name
+                        deletedItem.item.name,
                         style: pw.TextStyle(font: font, fontSize: 10),
                       ),
                     ),
                     pw.Padding(
                       padding: const pw.EdgeInsets.all(8),
                       child: pw.Text(
-                        deletedItem.category.name, // Changed from item.type
-                        style: pw.TextStyle(font: font, fontSize: 10),
-                      ),
-                    ),
-                    // --- FIX 2: Access amount through 'item' property ---
-                    pw.Padding(
-                      padding: const pw.EdgeInsets.all(8),
-                      child: pw.Text(
-                        _getItemAmount(deletedItem.item, currencyFormat), // Changed from item.item
+                        deletedItem.category.name,
                         style: pw.TextStyle(font: font, fontSize: 10),
                       ),
                     ),
                     pw.Padding(
                       padding: const pw.EdgeInsets.all(8),
                       child: pw.Text(
-                        dateFormat.format(deletedItem.deletedAt), // Changed from item.deletedAt
+                        _getItemAmount(deletedItem.item, currencyFormat),
+                        style: pw.TextStyle(font: font, fontSize: 10),
+                      ),
+                    ),
+                    pw.Padding(
+                      padding: const pw.EdgeInsets.all(8),
+                      child: pw.Text(
+                        dateFormat.format(deletedItem.deletedAt),
                         style: pw.TextStyle(font: font, fontSize: 10),
                       ),
                     ),
