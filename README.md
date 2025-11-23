@@ -1,4 +1,4 @@
-# Financial Calculator  финансовий калькулятор финансовый калькулятор
+# Financial Calculator  
 
 Ever wonder where your money goes each month? This Flutter app is a simple tool to help you get a clearer picture of your finances. Track your income, expenses, and savings to see exactly what you have left over to spend or save.
 
