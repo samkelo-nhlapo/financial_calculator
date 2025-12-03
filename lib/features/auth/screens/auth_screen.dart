@@ -1,8 +1,8 @@
-// lib/features/auth/screens/auth_screen.dart
-import 'package:financial_calculator/features/finance/screens/expense_screen.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:local_auth/local_auth.dart';
+import 'package:provider/provider.dart';
+import 'package:financial_calculator/core/services/auth_service.dart';
+import 'package:financial_calculator/core/services/local_storage_service.dart';
+import 'package:financial_calculator/features/finance/screens/expense_screen.dart'; // Your main screen
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -12,58 +12,83 @@ class AuthScreen extends StatefulWidget {
 }
 
 class _AuthScreenState extends State<AuthScreen> {
-  final LocalAuthentication auth = LocalAuthentication();
-  // --- FIX 1: Start in an authenticating state ---
-  // The user should see a loading indicator immediately.
+  // This state controls the UI (showing loading spinner vs. retry button)
   bool _isAuthenticating = true;
 
   @override
   void initState() {
     super.initState();
-    // Automatically trigger authentication when the screen loads
-    _authenticate();
+    // Start the auth check right after the first frame is built
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _handleAuthCheck();
+    });
   }
 
-  Future<void> _authenticate() async {
-    // We are already in an authenticating state, but this prevents re-entry if the button is pressed.
+  /// This is the core logic that decides what to do on startup.
+  Future<void> _handleAuthCheck() async {
+    // Show loading spinner if user retries
     if (!_isAuthenticating) {
       setState(() {
         _isAuthenticating = true;
       });
     }
 
-    bool authenticated = false;
-    try {
-      authenticated = await auth.authenticate(
-        localizedReason: 'Scan your fingerprint or face to login',
-        biometricOnly: false,
-      );
-    } on PlatformException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Authentication error: ${e.message}')),
-        );
-      }
+    // Get the services we need from Provider
+    final localStorage = context.read<LocalStorageService>();
+    final authService = context.read<AuthService>();
+
+    // Check our conditions
+    final isFirstTime = await localStorage.isFirstLaunch();
+    final authIsEnabled = localStorage.isAuthEnabled();
+
+    // SCENARIO 1: First-time user. Let them in immediately.
+    if (isFirstTime) {
+      _navigateToHome();
+      return;
     }
 
-    // If the widget is no longer in the tree, we shouldn't attempt to update its state.
+    // SCENARIO 2: Returning user, but they have NOT enabled auth in settings. Let them in.
+    if (!authIsEnabled) {
+      _navigateToHome();
+      return;
+    }
+
+    // SCENARIO 3: Returning user AND auth IS enabled. Now, we authenticate.
+    final bool didAuthenticate = await authService.authenticate(
+      localizedReason: 'Please authenticate to access your finances',
+    );
+
+    // Don't update the state if the widget is gone.
     if (!mounted) return;
 
-    if (authenticated) {
-      // If successful, navigate to the main screen.
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => const ExpenseScreen()),
-      );
+    if (didAuthenticate) {
+      _navigateToHome();
     } else {
-      // If auth is cancelled or fails, stop the loading indicator to show the 'Unlock' button.
+      // If auth fails, show an error and stop the loading indicator
+      // to reveal the 'Retry' button.
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Authentication failed. Please try again.'),
+          backgroundColor: Colors.red,
+        ),
+      );
       setState(() {
         _isAuthenticating = false;
       });
     }
   }
 
+  /// Navigates to the main app screen and removes the AuthScreen from the stack.
+  void _navigateToHome() {
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (context) => const ExpenseScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    // This UI provides feedback to the user during the authentication process.
     return Scaffold(
       body: Center(
         child: Column(
@@ -76,26 +101,17 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
             const SizedBox(height: 24),
             Text(
-              'Authentication Required',
+              'Securing Session...',
               style: Theme.of(context).textTheme.headlineSmall,
             ),
-            const SizedBox(height: 16),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 40.0),
-              child: Text(
-                'Please unlock to continue to your financial calculator.',
-                textAlign: TextAlign.center,
-              ),
-            ),
             const SizedBox(height: 32),
-            // --- FIX 2: Show EITHER the button OR the spinner ---
-            // This provides immediate feedback to the user.
+            // Show a spinner while checking, or a button if it fails
             _isAuthenticating
                 ? const CircularProgressIndicator()
                 : ElevatedButton.icon(
               icon: const Icon(Icons.fingerprint),
-              label: const Text('Unlock Again'), // Wording is clearer for a retry
-              onPressed: _authenticate,
+              label: const Text('Retry Login'),
+              onPressed: _handleAuthCheck, // Pressing retries the whole check
             ),
           ],
         ),

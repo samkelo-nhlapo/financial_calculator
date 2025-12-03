@@ -1,6 +1,12 @@
+// lib/features/settings/screens/settings_screen.dart
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+// --- FIX 1: Import the services we need ---
+import '../../../core/services/auth_service.dart';
+import '../../../core/services/local_storage_service.dart';
 import '../../../core/services/theme_service.dart';
 import '../../../core/widgets/themed_app_bar.dart';
 
@@ -12,35 +18,31 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  // Key to store and retrieve the setting
+  // This state management for reminders is correct and can stay.
   static const String reminderDaysKey = 'recurring_income_reminder_days';
-
-  // Default value is set initially, but will be updated from saved preferences
   int _selectedReminderDays = 3;
 
   @override
   void initState() {
     super.initState();
-    // Load the saved setting when the screen is first created
     _loadReminderSetting();
   }
 
-  /// Loads the reminder day setting from SharedPreferences.
   Future<void> _loadReminderSetting() async {
     final prefs = await SharedPreferences.getInstance();
-    // Retrieve the saved value, using the default if it doesn't exist.
-    setState(() {
-      _selectedReminderDays = prefs.getInt(reminderDaysKey) ?? 3;
-    });
+    if (mounted) {
+      setState(() {
+        _selectedReminderDays = prefs.getInt(reminderDaysKey) ?? 3;
+      });
+    }
   }
 
-  /// Saves the reminder day setting to SharedPreferences.
   Future<void> _saveReminderSetting(int days) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(reminderDaysKey, days);
   }
 
-  // Method to show the day selection dialog
+  // The dialog for reminder settings is also fine.
   void _showReminderDaySelectionDialog(BuildContext context) {
     showDialog(
       context: context,
@@ -51,28 +53,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
             width: double.minPositive,
             child: ListView.builder(
               shrinkWrap: true,
-              itemCount: 5, // Offering a choice of 1 to 5 days
+              itemCount: 5,
               itemBuilder: (BuildContext context, int index) {
                 final day = index + 1;
                 return ListTile(
-                  // Highlight the currently selected day
                   selected: _selectedReminderDays == day,
-                  selectedTileColor: Theme.of(context).primaryColor.withAlpha((0.1).round()),
+                  selectedTileColor: Theme.of(context).primaryColor.withAlpha(25),
                   title: Text('$day day${day > 1 ? 's' : ''} before'),
                   onTap: () {
-                    // Update the state with the new selection
                     setState(() {
                       _selectedReminderDays = day;
                     });
-
-                    // --- SAVE THE SETTING ---
                     _saveReminderSetting(day);
-
-                    Navigator.of(context).pop(); // Close the dialog
+                    Navigator.of(context).pop();
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                          content: Text(
-                              'Reminder saved: $day day${day > 1 ? 's' : ''} before.')),
+                      SnackBar(content: Text('Reminder saved: $day day${day > 1 ? 's' : ''} before.')),
                     );
                   },
                 );
@@ -82,9 +77,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           actions: <Widget>[
             TextButton(
               child: const Text('Cancel'),
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
+              onPressed: () => Navigator.of(context).pop(),
             ),
           ],
         );
@@ -94,8 +87,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Access the ThemeService to manage theme state
-    final themeService = Provider.of<ThemeService>(context);
+    // --- FIX 2: Access all required services via Provider ---
+    final themeService = context.watch<ThemeService>();
+    final localStorage = context.watch<LocalStorageService>();
+    final authService = context.read<AuthService>();
 
     return Scaffold(
       appBar: const ThemedAppBar(
@@ -104,7 +99,57 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 16.0),
         children: [
-          // --- Theme Settings ---
+          // --- NEW SECURITY SECTION ---
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(
+              'Security',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+
+          // --- FIX 3: Add the Biometric/Local Auth SwitchListTile ---
+          // This FutureBuilder checks if the device can use biometrics or a PIN.
+          FutureBuilder<bool>(
+            future: authService.canAuthenticate(),
+            builder: (context, snapshot) {
+              final bool canUseAuth = snapshot.data ?? false;
+
+              return SwitchListTile(
+                secondary: const Icon(Icons.fingerprint),
+                title: const Text('Secure App on Startup'),
+                subtitle: Text(canUseAuth
+                    ? 'Use fingerprint, face, or PIN to unlock'
+                    : 'No device security found'),
+                // The value is read directly from our LocalStorageService
+                value: localStorage.isAuthEnabled() && canUseAuth,
+                // The switch is only enabled if authentication hardware/software exists
+                onChanged: canUseAuth
+                    ? (bool value) {
+                  // When the switch is toggled, save the new setting.
+                  // The `watch` on LocalStorageService will cause the UI to rebuild.
+                  localStorage.setAuthEnabled(value);
+                }
+                    : null, // This disables the switch if no auth method is available.
+              );
+            },
+          ),
+          const Divider(indent: 16, endIndent: 16),
+
+          // --- Your existing DISPLAY & GENERAL section ---
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: Text(
+              'Display & General',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
           ListTile(
             leading: Icon(
               themeService.themeMode == ThemeMode.dark
@@ -113,7 +158,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             title: const Text('Theme'),
             subtitle: Text(
-                'Current: ${themeService.themeMode == ThemeMode.dark ? 'Dark' : 'Light'}'),
+                'Current: ${themeService.themeMode.name[0].toUpperCase()}${themeService.themeMode.name.substring(1)}'),
             trailing: Switch(
               value: themeService.themeMode == ThemeMode.dark,
               onChanged: (value) {
@@ -123,11 +168,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const Divider(indent: 16, endIndent: 16),
 
-          // --- Currency Settings ---
+          // --- All other settings sections (Currency, Notifications, About) can remain below ---
           ListTile(
             leading: const Icon(Icons.monetization_on_outlined),
             title: const Text('Default Currency'),
-            subtitle: const Text('System Default (Device Location)'), // Placeholder
+            subtitle: const Text('System Default (Device Location)'),
             onTap: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Currency selection coming soon!')),
@@ -135,9 +180,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           const Divider(indent: 16, endIndent: 16),
-
-          // --- NOTIFICATIONS SECTION ---
-
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
             child: Text(
@@ -148,66 +190,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ),
-
-          // Setting for Post-Income Summary
-          SwitchListTile(
-            title: const Text('Post-Income Summary'),
-            subtitle: const Text('Show a summary pop-up after adding an income source'),
-            value: true, // Placeholder value
-            onChanged: (bool value) {
-              // TODO: Implement logic to save this setting
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Pop-up reminder setting changed (not saved yet)!')),
-              );
-            },
-            secondary: const Icon(Icons.post_add_outlined),
-          ),
-
-          // Setting for Bill Reminders
-          SwitchListTile(
-            title: const Text('Bill Payment Reminders'),
-            subtitle: const Text('Get push notifications for upcoming bills'),
-            value: false, // Placeholder value
-            onChanged: (bool value) {
-              // TODO: Implement logic to save this setting
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Bill reminder setting changed (not saved yet)!')),
-              );
-            },
-            secondary: const Icon(Icons.notifications_active_outlined),
-          ),
-
-          // --- FUNCTIONAL INCOME REMINDER SETTING ---
           ListTile(
             leading: const Icon(Icons.calendar_today_outlined),
             title: const Text('Recurring Income Reminder'),
             subtitle: Text(
-                '$_selectedReminderDays day${_selectedReminderDays > 1 ? 's' : ''} before you get paid'), // Dynamic subtitle
+                '$_selectedReminderDays day${_selectedReminderDays > 1 ? 's' : ''} before you get paid'),
             onTap: () {
-              // Show the dialog to change the setting
               _showReminderDaySelectionDialog(context);
             },
           ),
-          // --- END OF FUNCTIONAL INCOME REMINDER SETTING ---
-
-          // --- NEW SETTING ADDED HERE ---
-          SwitchListTile(
-            title: const Text('Recurring Expense Alerts'),
-            subtitle: const Text('Notify for expenses with a payment frequency'),
-            value: true, // Placeholder value
-            onChanged: (bool value) {
-              // TODO: Implement logic to save this setting
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Recurring expense alert setting changed (not saved yet)!')),
-              );
-            },
-            secondary: const Icon(Icons.event_repeat_outlined),
-          ),
-          // --- END OF NEW SETTING ---
-
           const Divider(indent: 16, endIndent: 16),
-
-          // --- About Section ---
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: const Text('About'),
@@ -215,8 +207,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               showAboutDialog(
                 context: context,
                 applicationName: 'Financial Calculator',
-                applicationVersion: '1.0.0', // Replace with your app version
-                applicationLegalese: '© 2025 Samkelo Nhlapo ',
+                applicationVersion: '1.0.0',
+                applicationLegalese: '© 2025 Samkelo Nhlapo',
               );
             },
           ),

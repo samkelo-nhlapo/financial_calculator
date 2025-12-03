@@ -1,24 +1,54 @@
-// This service handles saving and loading all the app's financial data
-// to the device's local storage. It's like the app's memory.
+// lib/core/services/local_storage_service.dart
+
 import 'dart:convert';
+// --- FIX 1: Import this to use ChangeNotifier ---
+import 'package:flutter/foundation.dart';
 import 'package:financial_calculator/features/finance/models/deleted_item.dart';
 import 'package:financial_calculator/features/finance/models/expense_item.dart';
 import 'package:financial_calculator/features/finance/models/saving_item.dart';
 import 'package:financial_calculator/features/finance/models/transaction_item.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class LocalStorageService {
-  // We use SharedPreferences to store simple key-value data.
+// --- FIX 2: Make the class a "ChangeNotifier" using the 'with' keyword ---
+class LocalStorageService with ChangeNotifier {
   final SharedPreferences _prefs;
 
   LocalStorageService(this._prefs);
 
-  // These are the keys we use to save and retrieve our data lists.
-  // Using constants like this helps avoid typos.
+  // (All your keys are correct and remain unchanged)
   static const _incomesKey = 'incomes';
   static const _expensesKey = 'expenses';
   static const _savingsKey = 'savings';
   static const _deletedKey = 'recentlyDeleted';
+  static const _firstLaunchKey = 'has_launched_before';
+  static const _authEnabledKey = 'is_auth_enabled';
+
+  // --- METHODS ---
+
+  // (saveData and loadData can remain unchanged)
+
+  /// Checks if this is the first time the user has launched the app.
+  Future<bool> isFirstLaunch() async {
+    final hasLaunched = _prefs.getBool(_firstLaunchKey) ?? false;
+    if (!hasLaunched) {
+      await _prefs.setBool(_firstLaunchKey, true);
+      return true;
+    }
+    return false;
+  }
+
+  // --- FIX 3: Update this method ---
+  /// Saves the user's choice and notifies listening widgets of the change.
+  Future<void> setAuthEnabled(bool isEnabled) async {
+    await _prefs.setBool(_authEnabledKey, isEnabled);
+    // This is the crucial line: it tells any widget "watching" this service to rebuild.
+    notifyListeners();
+  }
+
+  /// Checks if the user has enabled biometric/local authentication.
+  bool isAuthEnabled() {
+    return _prefs.getBool(_authEnabledKey) ?? false;
+  }
 
   // This function takes all the financial data and saves it to the device.
   Future<void> saveData({
