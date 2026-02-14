@@ -1,4 +1,5 @@
-import 'package:financial_calculator/features/finance/models/financial_item.dart';import 'package:financial_calculator/features/finance/models/financial_model.dart';
+import 'package:financial_calculator/features/finance/models/financial_item.dart';
+import 'package:financial_calculator/features/finance/models/financial_model.dart';
 import 'package:financial_calculator/features/finance/services/pdf_service.dart';
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/material.dart';
@@ -55,16 +56,12 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     });
   }
 
-  /// **FIXED:** Savings are now correctly deducted from disposable income.
   double _calculateDisposableIncome(FinanceModel model) {
     final totalIncome =
     model.incomes.fold<double>(0, (sum, item) => sum + item.amount);
     final totalExpenses =
-    model.expenses.fold<double>(0, (sum, item) => sum + item.monthlyPayment);
-    // Use monthlyContribution for savings as it's the recurring amount.
-    final totalSavings =
-    model.savings.fold<double>(0, (sum, item) => sum + item.monthlyContribution);
-    return totalIncome - totalExpenses - totalSavings;
+    model.expenses.fold<double>(0, (sum, item) => sum + item.amount);
+    return totalIncome - totalExpenses;
   }
 
   // --- Navigation & Action Methods (No changes needed here) ---
@@ -73,16 +70,13 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final model = Provider.of<FinanceModel>(context, listen: false);
     final currentLocale = Localizations.localeOf(context).toString();
-
-    // **FIXED:** Use the corrected calculation method.
     final disposableIncome = _calculateDisposableIncome(model);
-
     final totalIncome =
     model.incomes.fold<double>(0, (sum, item) => sum + item.amount);
     final totalExpenses =
-    model.expenses.fold<double>(0, (sum, item) => sum + item.monthlyPayment);
+    model.expenses.fold<double>(0, (sum, item) => sum + item.amount);
     final totalSavings =
-    model.savings.fold<double>(0, (sum, item) => sum + item.monthlyContribution);
+    model.savings.fold<double>(0, (sum, item) => sum + item.amount);
 
     messenger.showSnackBar(const SnackBar(content: Text('Generating PDF report...')));
 
@@ -162,6 +156,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
             title: title, onSave: (item) => onSave(item as T), locale: locale),
       );
     } else {
+      // --- FIX: Handle TransactionItem with new date logic ---
       showDialog(
         context: context,
         builder: (_) => AddItemDialog(
@@ -172,10 +167,11 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
               icon: Icons.attach_money,
               amount: amount,
               frequency: frequency,
-              incomeDate: date,
+              incomeDate: date, // Save the date
             );
             onSave(item as T);
 
+            // --- Notification Logic ---
             const bool postIncomeSummaryEnabled = true;
 
             if (postIncomeSummaryEnabled &&
@@ -217,15 +213,15 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
         ),
       );
     } else if (itemToEdit is TransactionItem) {
+      // --- FIX: Handle TransactionItem with new date logic ---
       showDialog(
         context: context,
         builder: (_) => AddItemDialog(
-          itemId: itemToEdit.id, // Pass ID for notifications
           title: title,
           initialName: itemToEdit.name,
           initialAmount: itemToEdit.amount,
-          initialFrequency: itemToEdit.frequency,
-          initialDate: itemToEdit.incomeDate,
+          initialFrequency: itemToEdit.frequency, // Pass frequency for state initialization
+          initialDate: itemToEdit.incomeDate,   // Pass date for state initialization
           onSave: (name, amount, frequency, date) {
             final newItem = TransactionItem(
               id: itemToEdit.id,
@@ -234,7 +230,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
               amount: amount,
               createdAt: itemToEdit.createdAt,
               frequency: frequency,
-              incomeDate: date,
+              incomeDate: date, // Save the updated date
             );
             onSave(itemToEdit, newItem);
           },
@@ -246,11 +242,39 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
 
   /// Schedules a notification for a recurring income item.
   Future<void> _scheduleNotificationForItem(TransactionItem item) async {
+    // --- FIX: Use the item's specific incomeDate for scheduling ---
     if (item.incomeDate == null) {
       return; // Can't schedule without a date
     }
 
-    final tz.TZDateTime scheduledDate = tz.TZDateTime.from(item.incomeDate!, tz.local);
+    // We schedule the notification based on the *first* income date.
+    final tz.TZDateTime firstIncomeDate = tz.TZDateTime.from(item.incomeDate!, tz.local);
+    tz.TZDateTime scheduledDate;
+
+    // Schedule for 1 day before the next event
+    switch (item.frequency) {
+      case IncomeFrequency.daily:
+      // For daily, schedule for the day before at a set time (e.g., 9 PM)
+        scheduledDate = tz.TZDateTime(tz.local, firstIncomeDate.year, firstIncomeDate.month, firstIncomeDate.day - 1, 21);
+        break;
+      case IncomeFrequency.weekly:
+      // Schedule 1 day before the first date
+        scheduledDate = firstIncomeDate.subtract(const Duration(days: 1));
+        break;
+      case IncomeFrequency.monthly:
+      // Schedule 1 day before the first date
+        scheduledDate = firstIncomeDate.subtract(const Duration(days: 1));
+        break;
+      case IncomeFrequency.none:
+        return; // Do nothing
+    }
+
+    // Ensure we don't schedule a notification in the past
+    if (scheduledDate.isBefore(DateTime.now())) {
+      // Optional: Add logic here to schedule for the *next* cycle if the first one has passed.
+      // For now, we'll just skip scheduling if the date is in the past.
+      return;
+    }
 
     try {
       final int notificationId = item.id.hashCode;

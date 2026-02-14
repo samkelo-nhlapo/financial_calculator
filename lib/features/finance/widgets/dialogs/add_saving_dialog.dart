@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:financial_calculator/l10n/app_localizations.dart';
@@ -128,7 +129,7 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
         if (monthsBetween >= 1) {
           final required = goalAmount / monthsBetween;
           newCalculatedContributionValue = required;
-          newRequiredContributionDisplay = '$_currencySymbol${required.toStringAsFixed(2)} / month required'; // TODO: Localize
+          newRequiredContributionDisplay = '${_currencySymbol}${required.toStringAsFixed(2)} / month required'; // TODO: Localize
         }
       }
     } else if (contribution != null && contribution > 0 && _targetDate != null) {
@@ -137,7 +138,7 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
       if (monthsBetween >= 1) {
         final calculatedGoal = contribution * monthsBetween;
         newCalculatedGoalValue = calculatedGoal;
-        newCalculatedGoalDisplay = 'Goal will be $_currencySymbol${calculatedGoal.toStringAsFixed(2)}'; // TODO: Localize
+        newCalculatedGoalDisplay = 'Goal will be ${_currencySymbol}${calculatedGoal.toStringAsFixed(2)}'; // TODO: Localize
       }
     }
 
