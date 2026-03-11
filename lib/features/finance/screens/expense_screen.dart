@@ -1,6 +1,7 @@
 import 'package:financial_calculator/features/finance/models/financial_item.dart';
 import 'package:financial_calculator/features/finance/models/financial_model.dart';
 import 'package:financial_calculator/features/finance/services/pdf_service.dart';
+import 'package:financial_calculator/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -10,6 +11,8 @@ import 'package:share_plus/share_plus.dart';
 import 'package:financial_calculator/core/services/notification_service.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../../core/config/app_metadata.dart';
+import '../../../core/services/local_storage_service.dart';
 import '../../../core/services/theme_service.dart';
 import '../../../core/utils/currency_helper.dart';
 import '../../../core/widgets/themed_app_bar.dart';
@@ -39,72 +42,86 @@ class ExpenseScreen extends StatefulWidget {
 }
 
 class _ExpenseScreenState extends State<ExpenseScreen> {
-  // --- Lifecycle & Business Logic ---
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      try {
-        await Provider.of<FinanceModel>(context, listen: false).loadAllData();
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text('Error loading data: $e')));
-        }
-      }
-    });
+  Future<void> _showMessageDialog({
+    required String title,
+    required String message,
+  }) async {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.closeAction),
+          ),
+        ],
+      ),
+    );
   }
-
-  double _calculateDisposableIncome(FinanceModel model) {
-    final totalIncome =
-    model.incomes.fold<double>(0, (sum, item) => sum + item.amount);
-    final totalExpenses =
-    model.expenses.fold<double>(0, (sum, item) => sum + item.amount);
-    return totalIncome - totalExpenses;
-  }
-
-  // --- Navigation & Action Methods (No changes needed here) ---
 
   Future<void> _sharePdfReport() async {
     final messenger = ScaffoldMessenger.of(context);
     final model = Provider.of<FinanceModel>(context, listen: false);
-    final currentLocale = Localizations.localeOf(context).toString();
-    final disposableIncome = _calculateDisposableIncome(model);
-    final totalIncome =
-    model.incomes.fold<double>(0, (sum, item) => sum + item.amount);
-    final totalExpenses =
-    model.expenses.fold<double>(0, (sum, item) => sum + item.amount);
-    final totalSavings =
-    model.savings.fold<double>(0, (sum, item) => sum + item.amount);
-
-    messenger.showSnackBar(const SnackBar(content: Text('Generating PDF report...')));
+    final l10n = AppLocalizations.of(context)!;
+    final currentLocale = CurrencyHelper.deviceLocale;
+    final currencyCode = context.read<LocalStorageService>().getCurrencyCode();
 
     if (kIsWeb || defaultTargetPlatform == TargetPlatform.linux) {
-      messenger.showSnackBar(const SnackBar(
-          content: Text('Sharing is not available on this platform.')));
+      await _showMessageDialog(
+        title: l10n.shareUnavailableTitle,
+        message: l10n.shareUnavailableOnPlatform,
+      );
       return;
     }
+
+    final hasReportData = model.incomes.isNotEmpty ||
+        model.expenses.isNotEmpty ||
+        model.savings.isNotEmpty ||
+        model.deletedItems.isNotEmpty;
+    if (!hasReportData) {
+      await _showMessageDialog(
+        title: l10n.reportEmptyTitle,
+        message: l10n.reportEmptyMessage,
+      );
+      return;
+    }
+
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.generatingPdfReport)),
+    );
 
     final pdfService = PdfService(
       incomes: model.incomes,
       expenses: model.expenses,
       savings: model.savings,
       deletedItems: model.deletedItems,
-      totalIncome: totalIncome,
-      totalExpenses: totalExpenses,
-      totalSavings: totalSavings,
-      disposableIncome: disposableIncome,
+      totalIncome: model.totalIncome,
+      totalExpenses: model.totalExpenses,
+      totalSavings: model.totalSavings,
+      disposableIncome: model.disposableIncome,
       locale: currentLocale,
+      currencyCode: currencyCode,
+      l10n: l10n,
     );
 
     try {
       final filePath = await pdfService.generatePdf();
-      await Share.shareXFiles([XFile(filePath)],
-          text: 'Here is my financial summary report.');
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(filePath)],
+          text: l10n.reportShareText,
+        ),
+      );
     } catch (e) {
-      messenger.showSnackBar(
-          SnackBar(content: Text('Error generating or sharing PDF: $e')));
+      messenger.hideCurrentSnackBar();
+      await _showMessageDialog(
+        title: l10n.reportExportFailedTitle,
+        message: l10n.errorGeneratingOrSharingPdf('$e'),
+      );
     }
   }
 
@@ -122,6 +139,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   void _showSummaryDialog() {
     final model = Provider.of<FinanceModel>(context, listen: false);
     final locale = CurrencyHelper.deviceLocale;
+    final currencyCode = context.read<LocalStorageService>().getCurrencyCode();
 
     showDialog(
       context: context,
@@ -131,6 +149,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
         savings: model.savings,
         deletedItems: model.deletedItems,
         locale: locale,
+        currencyCode: currencyCode,
       ),
     );
   }
@@ -142,18 +161,27 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     required Function(T) onSave,
   }) {
     final locale = CurrencyHelper.deviceLocale;
+    final currencyCode = context.read<LocalStorageService>().getCurrencyCode();
 
     if (T == ExpenseItem) {
       showDialog(
         context: context,
         builder: (_) => AddExpenseDialog(
-            title: title, onSave: (item) => onSave(item as T), locale: locale),
+          title: title,
+          onSave: (item) => onSave(item as T),
+          locale: locale,
+          currencyCode: currencyCode,
+        ),
       );
     } else if (T == SavingItem) {
       showDialog(
         context: context,
         builder: (_) => AddSavingDialog(
-            title: title, onSave: (item) => onSave(item as T), locale: locale),
+          title: title,
+          onSave: (item) => onSave(item as T),
+          locale: locale,
+          currencyCode: currencyCode,
+        ),
       );
     } else {
       // --- FIX: Handle TransactionItem with new date logic ---
@@ -161,6 +189,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
         context: context,
         builder: (_) => AddItemDialog(
           title: title,
+          currencyCode: currencyCode,
           onSave: (name, amount, frequency, date) async {
             final item = TransactionItem(
               name: name,
@@ -174,8 +203,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
             // --- Notification Logic ---
             const bool postIncomeSummaryEnabled = true;
 
-            if (postIncomeSummaryEnabled &&
-                frequency != IncomeFrequency.none) {
+            if (postIncomeSummaryEnabled && frequency != IncomeFrequency.none) {
               await _scheduleNotificationForItem(item);
             }
           },
@@ -191,6 +219,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     required Function(FinancialItem, FinancialItem) onSave,
   }) {
     final locale = CurrencyHelper.deviceLocale;
+    final currencyCode = context.read<LocalStorageService>().getCurrencyCode();
 
     if (itemToEdit is ExpenseItem) {
       showDialog(
@@ -200,6 +229,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
           item: itemToEdit,
           onSave: (newItem) => onSave(itemToEdit, newItem),
           locale: locale,
+          currencyCode: currencyCode,
         ),
       );
     } else if (itemToEdit is SavingItem) {
@@ -210,6 +240,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
           item: itemToEdit,
           onSave: (newItem) => onSave(itemToEdit, newItem),
           locale: locale,
+          currencyCode: currencyCode,
         ),
       );
     } else if (itemToEdit is TransactionItem) {
@@ -220,8 +251,10 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
           title: title,
           initialName: itemToEdit.name,
           initialAmount: itemToEdit.amount,
-          initialFrequency: itemToEdit.frequency, // Pass frequency for state initialization
-          initialDate: itemToEdit.incomeDate,   // Pass date for state initialization
+          itemId: itemToEdit.id,
+          initialFrequency: itemToEdit.frequency,
+          initialDate: itemToEdit.incomeDate,
+          currencyCode: currencyCode,
           onSave: (name, amount, frequency, date) {
             final newItem = TransactionItem(
               id: itemToEdit.id,
@@ -230,7 +263,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
               amount: amount,
               createdAt: itemToEdit.createdAt,
               frequency: frequency,
-              incomeDate: date, // Save the updated date
+              incomeDate: date,
             );
             onSave(itemToEdit, newItem);
           },
@@ -242,68 +275,61 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
 
   /// Schedules a notification for a recurring income item.
   Future<void> _scheduleNotificationForItem(TransactionItem item) async {
-    // --- FIX: Use the item's specific incomeDate for scheduling ---
-    if (item.incomeDate == null) {
-      return; // Can't schedule without a date
-    }
-
-    // We schedule the notification based on the *first* income date.
-    final tz.TZDateTime firstIncomeDate = tz.TZDateTime.from(item.incomeDate!, tz.local);
-    tz.TZDateTime scheduledDate;
-
-    // Schedule for 1 day before the next event
-    switch (item.frequency) {
-      case IncomeFrequency.daily:
-      // For daily, schedule for the day before at a set time (e.g., 9 PM)
-        scheduledDate = tz.TZDateTime(tz.local, firstIncomeDate.year, firstIncomeDate.month, firstIncomeDate.day - 1, 21);
-        break;
-      case IncomeFrequency.weekly:
-      // Schedule 1 day before the first date
-        scheduledDate = firstIncomeDate.subtract(const Duration(days: 1));
-        break;
-      case IncomeFrequency.monthly:
-      // Schedule 1 day before the first date
-        scheduledDate = firstIncomeDate.subtract(const Duration(days: 1));
-        break;
-      case IncomeFrequency.none:
-        return; // Do nothing
-    }
-
-    // Ensure we don't schedule a notification in the past
-    if (scheduledDate.isBefore(DateTime.now())) {
-      // Optional: Add logic here to schedule for the *next* cycle if the first one has passed.
-      // For now, we'll just skip scheduling if the date is in the past.
+    if (item.incomeDate == null || item.frequency == IncomeFrequency.none) {
       return;
     }
 
-    try {
-      final int notificationId = item.id.hashCode;
-      await NotificationService()
-          .scheduleIncomeReminder(notificationId, item.name, scheduledDate);
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context)!;
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Reminder set for '${item.name}'!")),
+    try {
+      final reminderDays =
+          context.read<LocalStorageService>().getRecurringIncomeReminderDays();
+      final notificationBody = reminderDays == 1
+          ? l10n.notificationIncomeDueTomorrow(item.name)
+          : l10n.notificationIncomeDueInDays(item.name, reminderDays);
+      final scheduled = await NotificationService().scheduleIncomeReminder(
+        item.id.hashCode,
+        tz.TZDateTime.from(item.incomeDate!, tz.local),
+        frequency: item.frequency,
+        reminderDays: reminderDays,
+        notificationTitle: l10n.notificationUpcomingIncomeTitle,
+        notificationBody: notificationBody,
+      );
+
+      if (!mounted) return;
+      if (scheduled) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(l10n.reminderSetForItem(item.name)),
+          ),
+        );
+      } else {
+        await _showMessageDialog(
+          title: l10n.reminderNotScheduledTitle,
+          message: l10n.reminderCouldNotScheduleForItem(item.name),
         );
       }
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Failed to set reminder: $e")),
-        );
-      }
+      if (!mounted) return;
+      await _showMessageDialog(
+        title: l10n.reminderFailedTitle,
+        message: l10n.reminderFailed('$e'),
+      );
     }
   }
 
   // --- Build Method (No changes needed here) ---
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final themeService = Provider.of<ThemeService>(context);
     final locale = CurrencyHelper.deviceLocale;
+    final currencyCode = context.watch<LocalStorageService>().getCurrencyCode();
 
     return Scaffold(
       appBar: ThemedAppBar(
-        title: 'Financial Calculator',
+        title: AppMetadata.appName,
         actions: [
           PopupMenuButton<String>(
             onSelected: (value) {
@@ -320,20 +346,26 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
               }
             },
             itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-              const PopupMenuItem<String>(
+              PopupMenuItem<String>(
                 value: 'share',
                 child: ListTile(
-                    leading: Icon(Icons.share), title: Text('Share Report')),
+                  leading: const Icon(Icons.share),
+                  title: Text(l10n.shareReport),
+                ),
               ),
-              const PopupMenuItem<String>(
+              PopupMenuItem<String>(
                 value: 'history',
                 child: ListTile(
-                    leading: Icon(Icons.history), title: Text('Deleted Items')),
+                  leading: const Icon(Icons.history),
+                  title: Text(l10n.deletedItems),
+                ),
               ),
-              const PopupMenuItem<String>(
+              PopupMenuItem<String>(
                 value: 'settings',
                 child: ListTile(
-                    leading: Icon(Icons.settings), title: Text('Settings')),
+                  leading: const Icon(Icons.settings),
+                  title: Text(l10n.settings),
+                ),
               ),
               const PopupMenuDivider(),
               PopupMenuItem<String>(
@@ -344,7 +376,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
                       leading: Icon(themeService.themeMode == ThemeMode.dark
                           ? Icons.dark_mode
                           : Icons.light_mode),
-                      title: const Text('Dark Mode'),
+                      title: Text(l10n.darkMode),
                       trailing: Switch(
                         value: themeService.themeMode == ThemeMode.dark,
                         onChanged: (bool value) {
@@ -364,7 +396,10 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
       ),
       body: Consumer<FinanceModel>(
         builder: (context, model, child) {
-          final disposableIncome = _calculateDisposableIncome(model);
+          if (model.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
           return Column(
             children: [
               Expanded(
@@ -375,46 +410,49 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
                     IncomePanel(
                       incomes: model.incomes,
                       onAdd: () => _addItem<TransactionItem>(
-                        title: 'Add Income',
+                        title: l10n.addIncome,
                         onSave: (item) => model.addIncome(item),
                       ),
                       onDelete: (item) => model.deleteIncome(item),
                       onEdit: (item) => _editItem<TransactionItem>(
-                        title: 'Edit Income',
+                        title: l10n.editIncome,
                         itemToEdit: item,
                         onSave: model.updateItem,
                       ),
                       locale: locale,
+                      currencyCode: currencyCode,
                     ),
                     const SizedBox(height: 16),
                     ExpensePanel(
                       expenses: model.expenses,
                       onAdd: () => _addItem<ExpenseItem>(
-                        title: 'Add Expense',
+                        title: l10n.addExpense,
                         onSave: (item) => model.addExpense(item),
                       ),
                       onDelete: (item) => model.deleteExpense(item),
                       onEdit: (item) => _editItem<ExpenseItem>(
-                        title: 'Edit Expense',
+                        title: l10n.editExpense,
                         itemToEdit: item,
                         onSave: model.updateItem,
                       ),
                       locale: locale,
+                      currencyCode: currencyCode,
                     ),
                     const SizedBox(height: 16),
                     SavingPanel(
                       savings: model.savings,
                       onAdd: () => _addItem<SavingItem>(
-                        title: 'Add Saving',
+                        title: l10n.addSaving,
                         onSave: (item) => model.addSaving(item),
                       ),
                       onDelete: (item) => model.deleteSaving(item),
                       onEdit: (item) => _editItem<SavingItem>(
-                        title: 'Edit Saving',
+                        title: l10n.editSaving,
                         itemToEdit: item,
                         onSave: model.updateItem,
                       ),
                       locale: locale,
+                      currencyCode: currencyCode,
                     ),
                     const SizedBox(height: 80), // Space at the bottom
                   ],
@@ -423,9 +461,10 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 16.0),
                 child: ResultCard(
-                  amount: disposableIncome,
-                  isPositive: disposableIncome >= 0,
+                  amount: model.disposableIncome,
+                  isPositive: model.disposableIncome >= 0,
                   locale: locale,
+                  currencyCode: currencyCode,
                   onTap: _showSummaryDialog,
                 ),
               ),

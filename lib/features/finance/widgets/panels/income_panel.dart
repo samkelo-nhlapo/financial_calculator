@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../../models/transaction_item.dart';
 import 'package:financial_calculator/l10n/app_localizations.dart'; // Fixed import path
 import 'package:financial_calculator/core/utils/currency_helper.dart'; // Add this import
@@ -10,6 +9,7 @@ class IncomePanel extends StatelessWidget {
   final Function(TransactionItem) onEdit;
   final VoidCallback onAdd;
   final String? locale;
+  final String? currencyCode;
 
   const IncomePanel({
     super.key,
@@ -18,6 +18,7 @@ class IncomePanel extends StatelessWidget {
     required this.onEdit,
     required this.onAdd,
     this.locale,
+    this.currencyCode,
   });
 
   @override
@@ -26,10 +27,13 @@ class IncomePanel extends StatelessWidget {
     final theme = Theme.of(context);
 
     final currentLocale = locale ?? CurrencyHelper.deviceLocale;
-    final currencyFormat = NumberFormat.simpleCurrency(locale: currentLocale);
+    final currencyFormat = CurrencyHelper.currencyFormat(
+      currentLocale,
+      currencyCode,
+    );
 
     final double totalIncomes =
-    incomes.fold(0.0, (sum, item) => sum + item.amount);
+        incomes.fold(0.0, (sum, item) => sum + item.amount);
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
@@ -70,8 +74,8 @@ class IncomePanel extends StatelessWidget {
                 'No income items yet.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   fontStyle: FontStyle.italic,
-                  color:
-                  theme.colorScheme.onSurface.withAlpha((255 * 0.6).round()),
+                  color: theme.colorScheme.onSurface
+                      .withAlpha((255 * 0.6).round()),
                 ),
               ),
             )
@@ -130,7 +134,7 @@ class IncomePanel extends StatelessWidget {
                       const SizedBox(width: 8),
                       IconButton(
                         icon:
-                        Icon(Icons.delete, color: theme.colorScheme.error),
+                            Icon(Icons.delete, color: theme.colorScheme.error),
                         onPressed: () => onDelete(income),
                         tooltip: localizations?.itemDeleted ?? 'Delete Item',
                       ),

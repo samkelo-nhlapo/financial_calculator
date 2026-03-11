@@ -36,9 +36,12 @@ void main() {
   ];
 
   group('IncomePanel Widget Tests', () {
-    testWidgets('should display title, button, and empty message when no incomes are present', (WidgetTester tester) async {
+    testWidgets(
+        'should display title, button, and empty message when no incomes are present',
+        (WidgetTester tester) async {
       await tester.pumpWidget(createTestableWidget(
-        IncomePanel(incomes: const [], onAdd: () {}, onDelete: (_) {}, onEdit: (_) {}),
+        IncomePanel(
+            incomes: const [], onAdd: () {}, onDelete: (_) {}, onEdit: (_) {}),
       ));
 
       await tester.tap(find.byType(ExpansionTile));
@@ -49,9 +52,14 @@ void main() {
       expect(find.text('No income items yet.'), findsOneWidget);
     });
 
-    testWidgets('should display a list of incomes when data is provided', (WidgetTester tester) async {
+    testWidgets('should display a list of incomes when data is provided',
+        (WidgetTester tester) async {
       await tester.pumpWidget(createTestableWidget(
-        IncomePanel(incomes: sampleIncomes, onAdd: () {}, onDelete: (_) {}, onEdit: (_) {}),
+        IncomePanel(
+            incomes: sampleIncomes,
+            onAdd: () {},
+            onDelete: (_) {},
+            onEdit: (_) {}),
       ));
 
       await tester.tap(find.byType(ExpansionTile));
@@ -62,7 +70,8 @@ void main() {
       expect(find.text('No income items yet.'), findsNothing);
     });
 
-    testWidgets('should call onAdd callback when the Add button is tapped', (WidgetTester tester) async {
+    testWidgets('should call onAdd callback when the Add button is tapped',
+        (WidgetTester tester) async {
       bool wasOnAddCalled = false;
       await tester.pumpWidget(createTestableWidget(
         IncomePanel(
@@ -79,7 +88,8 @@ void main() {
       expect(wasOnAddCalled, isTrue);
     });
 
-    testWidgets('should call onEdit callback when the edit icon is tapped', (WidgetTester tester) async {
+    testWidgets('should call onEdit callback when the income row is tapped',
+        (WidgetTester tester) async {
       TransactionItem? editedItem;
       await tester.pumpWidget(createTestableWidget(
         IncomePanel(
@@ -93,20 +103,15 @@ void main() {
       await tester.tap(find.byType(ExpansionTile));
       await tester.pumpAndSettle();
 
-      final editIconFinder = find.descendant(
-        of: find.ancestor(of: find.text('Salary'), matching: find.byType(ListTile)),
-        matching: find.byIcon(Icons.edit),
-      );
-
-      expect(editIconFinder, findsOneWidget);
-      await tester.tap(editIconFinder);
+      await tester.tap(find.text('Salary'));
       await tester.pump();
 
       expect(editedItem, isNotNull);
       expect(editedItem?.name, 'Salary');
     });
 
-    testWidgets('should call onDelete callback when the delete icon is tapped', (WidgetTester tester) async {
+    testWidgets('should call onDelete callback when the delete icon is tapped',
+        (WidgetTester tester) async {
       TransactionItem? deletedItem;
       await tester.pumpWidget(createTestableWidget(
         IncomePanel(
@@ -121,7 +126,8 @@ void main() {
       await tester.pumpAndSettle();
 
       final deleteIconFinder = find.descendant(
-        of: find.ancestor(of: find.text('Freelance'), matching: find.byType(ListTile)),
+        of: find.ancestor(
+            of: find.text('Freelance'), matching: find.byType(ListTile)),
         matching: find.byIcon(Icons.delete),
       );
 

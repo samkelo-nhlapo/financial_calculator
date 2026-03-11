@@ -7,6 +7,7 @@ import '../../models/financial_item.dart';
 import '../../models/transaction_item.dart';
 import '../../models/expense_item.dart';
 import '../../models/saving_item.dart';
+import '../../services/finance_service.dart';
 import 'package:financial_calculator/core/utils/currency_helper.dart';
 
 class SummaryDialog extends StatefulWidget {
@@ -15,6 +16,7 @@ class SummaryDialog extends StatefulWidget {
   final List<SavingItem> savings;
   final List<DeletedItem> deletedItems;
   final String? locale;
+  final String? currencyCode;
 
   const SummaryDialog({
     super.key,
@@ -23,6 +25,7 @@ class SummaryDialog extends StatefulWidget {
     required this.savings,
     required this.deletedItems,
     this.locale,
+    this.currencyCode,
   });
 
   @override
@@ -31,7 +34,7 @@ class SummaryDialog extends StatefulWidget {
 
 class _SummaryDialogState extends State<SummaryDialog> {
   late final NumberFormat _currencyFormat;
-  //late final String _currencySymbol;
+  final FinanceService _financeService = FinanceService();
 
   late final double totalIncome;
   late final double totalExpenses;
@@ -42,13 +45,18 @@ class _SummaryDialogState extends State<SummaryDialog> {
   void initState() {
     super.initState();
     final locale = widget.locale ?? CurrencyHelper.deviceLocale;
-    _currencyFormat = NumberFormat.simpleCurrency(locale: locale);
-    //_currencySymbol = CurrencyHelper.getCurrencySymbol(locale);
+    _currencyFormat =
+        CurrencyHelper.currencyFormat(locale, widget.currencyCode);
 
-    totalIncome = widget.incomes.fold(0, (sum, item) => sum + item.amount);
-    totalExpenses = widget.expenses.fold(0, (sum, item) => sum + item.amount);
-    totalSavings = widget.savings.fold(0, (sum, item) => sum + item.amount);
-    disposableIncome = totalIncome - totalExpenses;
+    totalIncome = _financeService.calculateTotal(widget.incomes);
+    totalExpenses =
+        _financeService.calculateTotalMonthlyExpenses(widget.expenses);
+    totalSavings = _financeService.calculateTotalMonthlySavings(widget.savings);
+    disposableIncome = _financeService.calculateDisposableIncome(
+      totalIncome: totalIncome,
+      totalMonthlyExpenses: totalExpenses,
+      totalMonthlySavings: totalSavings,
+    );
   }
 
   @override
@@ -115,19 +123,34 @@ class _SummaryDialogState extends State<SummaryDialog> {
       key: PageStorageKey(title),
       initiallyExpanded: false,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      collapsedShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      collapsedShape:
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(title, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+          Text(title,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleSmall
+                  ?.copyWith(fontWeight: FontWeight.bold)),
           Text(
             _currencyFormat.format(totalAmount),
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(color: color, fontWeight: FontWeight.bold),
+            style: Theme.of(context)
+                .textTheme
+                .titleSmall
+                ?.copyWith(color: color, fontWeight: FontWeight.bold),
           ),
         ],
       ),
       children: items.isEmpty
-          ? [const ListTile(title: Text('No items in this category.'))]
+          ? [
+              ListTile(
+                title: Text(
+                  AppLocalizations.of(context)?.noItemsInCategory ??
+                      'No items in this category.',
+                ),
+              ),
+            ]
           : items.map((item) => _buildItemTile(item)).toList(),
     );
   }
@@ -138,7 +161,10 @@ class _SummaryDialogState extends State<SummaryDialog> {
       title: Text(item.name, style: Theme.of(context).textTheme.bodyMedium),
       trailing: Text(
         _currencyFormat.format(item.amount),
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+        style: Theme.of(context)
+            .textTheme
+            .bodyMedium
+            ?.copyWith(fontWeight: FontWeight.w500),
       ),
       dense: true,
     );
@@ -149,7 +175,10 @@ class _SummaryDialogState extends State<SummaryDialog> {
     required double amount,
     required Color color,
   }) {
-    final textStyle = Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold);
+    final textStyle = Theme.of(context)
+        .textTheme
+        .titleMedium
+        ?.copyWith(fontWeight: FontWeight.bold);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
       child: Row(

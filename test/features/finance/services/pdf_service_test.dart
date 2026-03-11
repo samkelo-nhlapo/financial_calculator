@@ -7,6 +7,7 @@ import 'package:financial_calculator/features/finance/models/expense_item.dart';
 import 'package:financial_calculator/features/finance/models/saving_item.dart';
 import 'package:financial_calculator/features/finance/models/transaction_item.dart';
 import 'package:financial_calculator/features/finance/services/pdf_service.dart';
+import 'package:financial_calculator/l10n/app_localizations.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
@@ -52,6 +53,11 @@ void main() {
   PathProviderPlatform.instance = FakePathProviderPlatform();
 
   const testLocale = 'en_US'; // Define a default locale for all tests
+  late AppLocalizations l10n;
+
+  setUpAll(() async {
+    l10n = await AppLocalizations.delegate.load(const Locale('en'));
+  });
 
   group('PdfService Tests', () {
     test('generatePdf should run without errors with empty lists', () async {
@@ -75,6 +81,7 @@ void main() {
         totalSavings: totalSavings,
         disposableIncome: disposableIncome,
         locale: testLocale,
+        l10n: l10n,
       );
 
       // ACT & ASSERT
@@ -149,6 +156,7 @@ void main() {
         totalSavings: totalSavings,
         disposableIncome: disposableIncome,
         locale: testLocale,
+        l10n: l10n,
       );
 
       // ACT & ASSERT
@@ -171,6 +179,7 @@ void main() {
         totalSavings: 0,
         disposableIncome: 0,
         locale: testLocale,
+        l10n: l10n,
       );
 
       // ACT

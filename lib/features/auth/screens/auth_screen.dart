@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:financial_calculator/core/services/auth_service.dart';
 import 'package:financial_calculator/core/services/local_storage_service.dart';
 import 'package:financial_calculator/features/finance/screens/expense_screen.dart'; // Your main screen
+import 'package:financial_calculator/l10n/app_localizations.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -36,6 +37,7 @@ class _AuthScreenState extends State<AuthScreen> {
     // Get the services we need from Provider
     final localStorage = context.read<LocalStorageService>();
     final authService = context.read<AuthService>();
+    final l10n = AppLocalizations.of(context)!;
 
     // Check our conditions
     final isFirstTime = await localStorage.isFirstLaunch();
@@ -55,7 +57,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
     // SCENARIO 3: Returning user AND auth IS enabled. Now, we authenticate.
     final bool didAuthenticate = await authService.authenticate(
-      localizedReason: 'Please authenticate to access your finances',
+      localizedReason: l10n.authenticateFinanceReason,
     );
 
     // Don't update the state if the widget is gone.
@@ -67,8 +69,8 @@ class _AuthScreenState extends State<AuthScreen> {
       // If auth fails, show an error and stop the loading indicator
       // to reveal the 'Retry' button.
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Authentication failed. Please try again.'),
+        SnackBar(
+          content: Text(l10n.authenticationFailed),
           backgroundColor: Colors.red,
         ),
       );
@@ -88,6 +90,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     // This UI provides feedback to the user during the authentication process.
     return Scaffold(
       body: Center(
@@ -101,7 +104,7 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
             const SizedBox(height: 24),
             Text(
-              'Securing Session...',
+              l10n.securingSession,
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 32),
@@ -109,10 +112,11 @@ class _AuthScreenState extends State<AuthScreen> {
             _isAuthenticating
                 ? const CircularProgressIndicator()
                 : ElevatedButton.icon(
-              icon: const Icon(Icons.fingerprint),
-              label: const Text('Retry Login'),
-              onPressed: _handleAuthCheck, // Pressing retries the whole check
-            ),
+                    icon: const Icon(Icons.fingerprint),
+                    label: Text(l10n.retryLogin),
+                    onPressed:
+                        _handleAuthCheck, // Pressing retries the whole check
+                  ),
           ],
         ),
       ),

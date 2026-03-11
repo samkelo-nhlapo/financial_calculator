@@ -5,6 +5,7 @@
   "addSavingPlan": "Add Saving Plan",
   "amount": "Amount",
   "cancel": "Cancel",
+  "closeAction": "Close",
   "couldNotSaveData": "Could not save data.",
   "dataBackupWarning": "This app stores data locally. Remember to back up your data.",
   "deletedOn": "Deleted on",
@@ -50,10 +51,240 @@
   "savingGoalAmount": "Saving Goal Amount",
   "savingType": "Saving Type",
   "savings": "Savings",
+  "settings": "Settings",
+  "security": "Security",
+  "secureAppOnStartup": "Secure App on Startup",
+  "secureAppSubtitleAvailable": "Use fingerprint, face, or PIN to unlock",
+  "secureAppSubtitleUnavailable": "No device security found",
+  "displayAndGeneral": "Display & General",
+  "theme": "Theme",
+  "currentTheme": "Current: {themeMode}",
+  "@currentTheme": {
+    "placeholders": {
+      "themeMode": {}
+    }
+  },
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "themeSystem": "System",
+  "defaultCurrency": "Default Currency",
+  "systemDefaultCurrency": "System Default",
+  "systemDefaultCurrencyWithCode": "System Default ({currencyCode})",
+  "@systemDefaultCurrencyWithCode": {
+    "placeholders": {
+      "currencyCode": {}
+    }
+  },
+  "selectCurrency": "Select Currency",
+  "currencySaved": "Currency saved: {currencyLabel}.",
+  "@currencySaved": {
+    "placeholders": {
+      "currencyLabel": {}
+    }
+  },
+  "notificationsAndReminders": "Notifications & Reminders",
+  "recurringIncomeReminder": "Recurring Income Reminder",
+  "reminderDialogTitle": "Set Reminder",
+  "reminderDaysBefore": "{days, plural, =1{1 day before} other{{days} days before}}",
+  "@reminderDaysBefore": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderDaysBeforePayday": "{days, plural, =1{1 day before you get paid} other{{days} days before you get paid}}",
+  "@reminderDaysBeforePayday": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderSaved": "Reminder saved: {reminderText}.",
+  "@reminderSaved": {
+    "placeholders": {
+      "reminderText": {}
+    }
+  },
+  "dataManagement": "Data Management",
+  "exportBackup": "Export Backup",
+  "exportBackupSubtitle": "Create a JSON copy of your finance data and settings.",
+  "restoreBackup": "Restore Backup",
+  "restoreBackupSubtitle": "Replace current data and settings from a backup file.",
+  "backupExported": "Backup file created.",
+  "encryptedBackupExported": "Encrypted backup file created.",
+  "backupExportFailed": "Could not create backup file: {error}",
+  "@backupExportFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "backupRestored": "Backup restored successfully.",
+  "backupRestoredDetails": "Restored backup from {exportedAt} with {itemCount} active items.",
+  "@backupRestoredDetails": {
+    "placeholders": {
+      "exportedAt": {},
+      "itemCount": {
+        "type": "int"
+      }
+    }
+  },
+  "backupRestoreFailed": "Could not restore backup: {error}",
+  "@backupRestoreFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "backupDecryptionFailed": "Could not decrypt backup. Check the passphrase and try again.",
+  "backupPreviewTitle": "Preview Backup",
+  "backupPreviewMessage": "Review this backup before replacing your current data and settings.",
+  "backupPreviewFormat": "Format",
+  "backupPreviewEncrypted": "Encrypted",
+  "backupPreviewPlain": "Plain JSON",
+  "backupPreviewExportedAt": "Exported",
+  "backupPreviewAppVersion": "App Version",
+  "backupPreviewSchemaVersion": "Schema",
+  "backupPreviewRestoreAction": "Restore Now",
+  "restoreBackupTitle": "Restore Backup?",
+  "restoreBackupMessage": "This will replace your current data and saved settings. This action cannot be undone.",
+  "protectBackupTitle": "Protect Backup",
+  "protectBackupMessage": "Enter a passphrase to encrypt this backup, or leave it blank to export plain JSON.",
+  "enterBackupPassphraseTitle": "Encrypted Backup",
+  "enterBackupPassphraseMessage": "Enter the passphrase for this backup file.",
+  "backupPassphraseLabel": "Backup Passphrase",
+  "confirmBackupPassphraseLabel": "Confirm Passphrase",
+  "backupPassphraseRequired": "Enter a passphrase.",
+  "backupPassphraseTooShort": "Passphrase must be at least {minimumLength} characters.",
+  "@backupPassphraseTooShort": {
+    "placeholders": {
+      "minimumLength": {
+        "type": "int"
+      }
+    }
+  },
+  "backupPassphrasesDoNotMatch": "Passphrases do not match.",
+  "continueAction": "Continue",
+  "about": "About",
   "selectDate": "Select a date",
   "shareFailed": "Could not share summary.",
   "shareSummary": "Share Summary",
+  "shareReport": "Share Report",
+  "shareUnavailableTitle": "Sharing unavailable",
+  "reportShareText": "Here is my financial summary report.",
+  "generatingPdfReport": "Generating PDF report...",
+  "shareUnavailableOnPlatform": "Sharing is not available on this platform.",
+  "reportEmptyTitle": "Nothing to export",
+  "reportEmptyMessage": "Add income, expenses, or savings before exporting a report.",
+  "reportExportFailedTitle": "Report export failed",
+  "errorGeneratingOrSharingPdf": "Error generating or sharing PDF: {error}",
+  "@errorGeneratingOrSharingPdf": {
+    "placeholders": {
+      "error": {}
+    }
+  },
   "totalAmount": "Total Amount",
   "undo": "Undo",
-  "weekly": "Weekly"
+  "weekly": "Weekly",
+  "daily": "Daily",
+  "darkMode": "Dark Mode",
+  "reminderSetForItem": "Reminder set for '{itemName}'.",
+  "@reminderSetForItem": {
+    "placeholders": {
+      "itemName": {}
+    }
+  },
+  "reminderCouldNotScheduleForItem": "Could not schedule a reminder for '{itemName}'.",
+  "@reminderCouldNotScheduleForItem": {
+    "placeholders": {
+      "itemName": {}
+    }
+  },
+  "reminderFailed": "Failed to set reminder: {error}",
+  "@reminderFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "reminderNotScheduledTitle": "Reminder not scheduled",
+  "reminderFailedTitle": "Reminder failed",
+  "authenticationFailed": "Authentication failed. Please try again.",
+  "authenticateFinanceReason": "Please authenticate to access your finances",
+  "securingSession": "Securing Session...",
+  "retryLogin": "Retry Login",
+  "deletedItems": "Deleted Items",
+  "recycleBinEmpty": "The recycle bin is empty.",
+  "backToOverview": "Back to overview",
+  "restore": "Restore",
+  "itemRestored": "\"{itemName}\" restored.",
+  "@itemRestored": {
+    "placeholders": {
+      "itemName": {}
+    }
+  },
+  "noItemsInCategory": "No items in this category.",
+  "general": "General",
+  "goalBased": "Goal-Based",
+  "notSet": "Not set",
+  "monthsToGoal": "{months, plural, =1{1 month to reach goal} other{{months} months to reach goal}}",
+  "@monthsToGoal": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "requiredPerMonth": "{amount} / month required",
+  "@requiredPerMonth": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "goalWillBe": "Goal will be {amount}",
+  "@goalWillBe": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "addSaving": "Add Saving",
+  "editSaving": "Edit Saving",
+  "pdfReportTitle": "Financial Summary Report",
+  "pdfGeneratedOn": "Generated on {date}",
+  "@pdfGeneratedOn": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "pdfCurrencyLabel": "Currency: {currency}",
+  "@pdfCurrencyLabel": {
+    "placeholders": {
+      "currency": {}
+    }
+  },
+  "incomeItems": "Income Items",
+  "expenseItems": "Expense Items",
+  "savingItems": "Saving Items",
+  "totalIncome": "Total Income",
+  "totalExpenses": "Total Expenses",
+  "totalSavings": "Total Savings",
+  "noItems": "No items",
+  "recentlyDeletedItems": "Recently Deleted Items",
+  "categoryLabel": "Category",
+  "payoffLabel": "Payoff",
+  "notificationUpcomingIncomeTitle": "Upcoming Income",
+  "notificationIncomeDueTomorrow": "Your recurring income '{incomeName}' is due tomorrow.",
+  "@notificationIncomeDueTomorrow": {
+    "placeholders": {
+      "incomeName": {}
+    }
+  },
+  "notificationIncomeDueInDays": "Your recurring income '{incomeName}' is due in {days} days.",
+  "@notificationIncomeDueInDays": {
+    "placeholders": {
+      "incomeName": {},
+      "days": {
+        "type": "int"
+      }
+    }
+  }
 }

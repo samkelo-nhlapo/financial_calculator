@@ -12,12 +12,14 @@ class AddExpenseDialog extends StatefulWidget {
   final OnSaveExpense onSave;
   final ExpenseItem? item;
   final String locale;
+  final String? currencyCode;
 
   const AddExpenseDialog({
     super.key,
     required this.title,
     required this.onSave,
     required this.locale,
+    this.currencyCode,
     this.item,
   });
 
@@ -84,8 +86,7 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
       final totalAmount = _parseAmount(_totalAmountController.text);
 
       final newItem = (widget.item ??
-          ExpenseItem(
-              name: '', icon: Icons.receipt, monthlyPayment: 0.0))
+              ExpenseItem(name: '', icon: Icons.receipt, monthlyPayment: 0.0))
           .copyWith(
         name: name,
         monthlyPayment: paymentAmount,
@@ -103,7 +104,10 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final currencySymbol = CurrencyHelper.getCurrencySymbol(widget.locale);
+    final currencySymbol = CurrencyHelper.getCurrencySymbol(
+      widget.locale,
+      widget.currencyCode,
+    );
     return AlertDialog(
       title: Text(widget.title),
       content: SingleChildScrollView(
@@ -117,7 +121,7 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
                 controller: _nameController,
                 decoration: InputDecoration(labelText: l10n.name),
                 validator: (v) =>
-                (v == null || v.isEmpty) ? l10n.errorEnterName : null,
+                    (v == null || v.isEmpty) ? l10n.errorEnterName : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -127,7 +131,7 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
                   prefixText: '$currencySymbol ',
                 ),
                 keyboardType:
-                const TextInputType.numberWithOptions(decimal: true),
+                    const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(RegExp(r'^\d*[,.]?\d*'))
                 ],
@@ -154,77 +158,78 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
                     SizeTransition(sizeFactor: animation, child: child),
                 child: _isPayoff
                     ? Column(
-                  key: const ValueKey('payoff-fields'),
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _totalAmountController,
-                      decoration: InputDecoration(
-                        labelText: l10n.totalAmount,
-                        prefixText: currencySymbol,
-                      ),
-                      keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(
-                            RegExp(r'^\d*[,.]?\d*'))
-                      ],
-                      validator: (v) {
-                        if (!_isPayoff) return null;
-                        if (v == null || v.isEmpty)
-                          return l10n.errorEnterTotal;
-                        // **FIXED:** Use the robust parser and correct error messages.
-                        final n = _parseAmount(v);
-                        if (n == null) return l10n.errorInvalidNumber;
-                        if (n <= 0) return l10n.errorAmountPositive;
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 24),
-                    Text(
-                      l10n.frequency, // Use localization key
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium
-                          ?.copyWith(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    SegmentedButton<PaymentFrequency>(
-                      showSelectedIcon: false,
-                      segments: <ButtonSegment<PaymentFrequency>>[
-                        const ButtonSegment(
-                          value: PaymentFrequency.daily,
-                          label: Text('Daily'), // Consider localizing
-                        ),
-                        ButtonSegment(
-                          value: PaymentFrequency.weekly,
-                          label: Text(l10n.weekly),
-                        ),
-                        ButtonSegment(
-                          value: PaymentFrequency.monthly,
-                          label: Text(l10n.monthly),
-                        ),
-                      ],
-                      selected: {_frequency},
-                      onSelectionChanged: (newSelection) {
-                        setState(() {
-                          _frequency = newSelection.first;
-                        });
-                      },
-                      style: const ButtonStyle(
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        visualDensity:
-                        VisualDensity(horizontal: -1, vertical: -1),
-                        alignment: Alignment.center,
-                      ),
-                    ),
-                  ],
-                )
+                        key: const ValueKey('payoff-fields'),
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _totalAmountController,
+                            decoration: InputDecoration(
+                              labelText: l10n.totalAmount,
+                              prefixText: currencySymbol,
+                            ),
+                            keyboardType: const TextInputType.numberWithOptions(
+                                decimal: true),
+                            inputFormatters: [
+                              FilteringTextInputFormatter.allow(
+                                  RegExp(r'^\d*[,.]?\d*'))
+                            ],
+                            validator: (v) {
+                              if (!_isPayoff) return null;
+                              if (v == null || v.isEmpty) {
+                                return l10n.errorEnterTotal;
+                              }
+                              // **FIXED:** Use the robust parser and correct error messages.
+                              final n = _parseAmount(v);
+                              if (n == null) return l10n.errorInvalidNumber;
+                              if (n <= 0) return l10n.errorAmountPositive;
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 24),
+                          Text(
+                            l10n.frequency, // Use localization key
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          ),
+                          const SizedBox(height: 8),
+                          SegmentedButton<PaymentFrequency>(
+                            showSelectedIcon: false,
+                            segments: <ButtonSegment<PaymentFrequency>>[
+                              ButtonSegment(
+                                value: PaymentFrequency.daily,
+                                label: Text(l10n.daily),
+                              ),
+                              ButtonSegment(
+                                value: PaymentFrequency.weekly,
+                                label: Text(l10n.weekly),
+                              ),
+                              ButtonSegment(
+                                value: PaymentFrequency.monthly,
+                                label: Text(l10n.monthly),
+                              ),
+                            ],
+                            selected: {_frequency},
+                            onSelectionChanged: (newSelection) {
+                              setState(() {
+                                _frequency = newSelection.first;
+                              });
+                            },
+                            style: const ButtonStyle(
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              visualDensity:
+                                  VisualDensity(horizontal: -1, vertical: -1),
+                              alignment: Alignment.center,
+                            ),
+                          ),
+                        ],
+                      )
                     : const SizedBox.shrink(key: ValueKey('no-payoff')),
               ),
             ],

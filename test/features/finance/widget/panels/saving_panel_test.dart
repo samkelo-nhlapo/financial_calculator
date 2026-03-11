@@ -35,9 +35,15 @@ void main() {
   ];
 
   group('SavingPanel Widget Tests', () {
-    testWidgets('should display title and Add button, with items initially hidden', (WidgetTester tester) async {
+    testWidgets(
+        'should display title and Add button, with items initially hidden',
+        (WidgetTester tester) async {
       await tester.pumpWidget(createTestableWidget(
-        SavingPanel(savings: sampleSavings, onAdd: () {}, onDelete: (_) {}, onEdit: (_) {}),
+        SavingPanel(
+            savings: sampleSavings,
+            onAdd: () {},
+            onDelete: (_) {},
+            onEdit: (_) {}),
       ));
 
       expect(find.text('Savings'), findsOneWidget);
@@ -47,9 +53,14 @@ void main() {
       expect(find.text('New Car'), findsNothing);
     });
 
-    testWidgets('should display items after the ExpansionTile is tapped', (WidgetTester tester) async {
+    testWidgets('should display items after the ExpansionTile is tapped',
+        (WidgetTester tester) async {
       await tester.pumpWidget(createTestableWidget(
-        SavingPanel(savings: sampleSavings, onAdd: () {}, onDelete: (_) {}, onEdit: (_) {}),
+        SavingPanel(
+            savings: sampleSavings,
+            onAdd: () {},
+            onDelete: (_) {},
+            onEdit: (_) {}),
       ));
 
       await tester.tap(find.text('Savings'));
@@ -59,10 +70,15 @@ void main() {
       expect(find.text('New Car'), findsOneWidget);
     });
 
-    testWidgets('should call onAdd callback when the Add button is tapped', (WidgetTester tester) async {
+    testWidgets('should call onAdd callback when the Add button is tapped',
+        (WidgetTester tester) async {
       bool wasOnAddCalled = false;
       await tester.pumpWidget(createTestableWidget(
-        SavingPanel(savings: const [], onAdd: () => wasOnAddCalled = true, onDelete: (_) {}, onEdit: (_) {}),
+        SavingPanel(
+            savings: const [],
+            onAdd: () => wasOnAddCalled = true,
+            onDelete: (_) {},
+            onEdit: (_) {}),
       ));
 
       await tester.tap(find.byIcon(Icons.add_circle));
@@ -71,38 +87,44 @@ void main() {
       expect(wasOnAddCalled, isTrue);
     });
 
-    testWidgets('should call onEdit callback when the Edit icon is tapped', (WidgetTester tester) async {
+    testWidgets('should call onEdit callback when the saving row is tapped',
+        (WidgetTester tester) async {
       SavingItem? editedItem;
       await tester.pumpWidget(createTestableWidget(
-        SavingPanel(savings: sampleSavings, onAdd: () {}, onDelete: (_) {}, onEdit: (item) => editedItem = item),
+        SavingPanel(
+            savings: sampleSavings,
+            onAdd: () {},
+            onDelete: (_) {},
+            onEdit: (item) => editedItem = item),
       ));
 
       await tester.tap(find.text('Savings'));
       await tester.pumpAndSettle();
 
-      final editButton = find.descendant(
-        of: find.ancestor(of: find.text('Emergency Fund'), matching: find.byType(ListTile)),
-        matching: find.byIcon(Icons.edit),
-      );
-      expect(editButton, findsOneWidget);
-      await tester.tap(editButton);
+      await tester.tap(find.text('Emergency Fund'));
       await tester.pump();
 
       expect(editedItem, isNotNull);
       expect(editedItem?.name, 'Emergency Fund');
     });
 
-    testWidgets('should call onDelete callback when the Delete icon is tapped', (WidgetTester tester) async {
+    testWidgets('should call onDelete callback when the Delete icon is tapped',
+        (WidgetTester tester) async {
       SavingItem? deletedItem;
       await tester.pumpWidget(createTestableWidget(
-        SavingPanel(savings: sampleSavings, onAdd: () {}, onDelete: (item) => deletedItem = item, onEdit: (_) {}),
+        SavingPanel(
+            savings: sampleSavings,
+            onAdd: () {},
+            onDelete: (item) => deletedItem = item,
+            onEdit: (_) {}),
       ));
 
       await tester.tap(find.text('Savings'));
       await tester.pumpAndSettle();
 
       final deleteButton = find.descendant(
-        of: find.ancestor(of: find.text('New Car'), matching: find.byType(ListTile)),
+        of: find.ancestor(
+            of: find.text('New Car'), matching: find.byType(ListTile)),
         matching: find.byIcon(Icons.delete),
       );
       expect(deleteButton, findsOneWidget);

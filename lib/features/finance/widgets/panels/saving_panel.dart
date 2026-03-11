@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../../models/saving_item.dart';
 import 'package:financial_calculator/l10n/app_localizations.dart'; // Fixed import path
 import 'package:financial_calculator/core/utils/currency_helper.dart'; // Add this import
@@ -10,6 +9,7 @@ class SavingPanel extends StatelessWidget {
   final ValueChanged<SavingItem> onEdit;
   final VoidCallback onAdd;
   final String? locale;
+  final String? currencyCode;
 
   const SavingPanel({
     super.key,
@@ -18,6 +18,7 @@ class SavingPanel extends StatelessWidget {
     required this.onEdit,
     required this.onAdd,
     this.locale,
+    this.currencyCode,
   });
 
   @override
@@ -27,10 +28,13 @@ class SavingPanel extends StatelessWidget {
 
     // Use provided locale or fallback to device locale
     final currentLocale = locale ?? CurrencyHelper.deviceLocale;
-    final currencyFormat = NumberFormat.simpleCurrency(locale: currentLocale);
+    final currencyFormat = CurrencyHelper.currencyFormat(
+      currentLocale,
+      currencyCode,
+    );
 
     final double totalSavings =
-    savings.fold(0.0, (sum, item) => sum + item.monthlyContribution);
+        savings.fold(0.0, (sum, item) => sum + item.monthlyContribution);
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
@@ -72,7 +76,8 @@ class SavingPanel extends StatelessWidget {
                 'No saving plans added yet.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   fontStyle: FontStyle.italic,
-                  color: theme.colorScheme.onSurface.withAlpha((255 * 0.6).round()),
+                  color: theme.colorScheme.onSurface
+                      .withAlpha((255 * 0.6).round()),
                 ),
               ),
             )
@@ -100,13 +105,13 @@ class SavingPanel extends StatelessWidget {
                   ),
                   subtitle: subtitleText.isNotEmpty
                       ? Text(
-                    subtitleText,
-                    style: TextStyle(
-                      color: theme.colorScheme.primary,
-                      fontWeight: FontWeight.w500,
-                      fontSize: 12,
-                    ),
-                  )
+                          subtitleText,
+                          style: TextStyle(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 12,
+                          ),
+                        )
                       : null,
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -129,7 +134,8 @@ class SavingPanel extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       IconButton(
-                        icon: Icon(Icons.delete, color: theme.colorScheme.error),
+                        icon:
+                            Icon(Icons.delete, color: theme.colorScheme.error),
                         onPressed: () => onDelete(saving),
                         tooltip: localizations?.itemDeleted ?? 'Delete Item',
                       ),

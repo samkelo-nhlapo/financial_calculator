@@ -29,78 +29,107 @@ void main() {
 
   group('ResultCard (FinancialSummaryCard) Widget Tests', () {
     testWidgets('should display title, positive amount, and use green gradient',
-            (WidgetTester tester) async {
-          await tester.pumpWidget(createTestableWidget(
-            ResultCard(amount: 1550.75, isPositive: true, onTap: () {}),
-          ));
+        (WidgetTester tester) async {
+      await tester.pumpWidget(createTestableWidget(
+        ResultCard(amount: 1550.75, isPositive: true, onTap: () {}),
+      ));
 
-          final container = tester.widget<Container>(find.byKey(const Key('result_card_container')));
-          final decoration = container.decoration as BoxDecoration;
-          final gradient = decoration.gradient as LinearGradient;
+      final container = tester
+          .widget<Container>(find.byKey(const Key('result_card_container')));
+      final decoration = container.decoration as BoxDecoration;
+      final gradient = decoration.gradient as LinearGradient;
 
-          expect(find.text(l10n.disposableIncome), findsOneWidget);
-          expect(find.textContaining('1,550.75'), findsOneWidget);
-          expect(gradient.colors.first, Colors.green.shade400);
-        });
+      expect(find.text(l10n.disposableIncome), findsOneWidget);
+      expect(find.textContaining('1,550.75'), findsOneWidget);
+      expect(gradient.colors.first, Colors.green.shade400);
+    });
 
     testWidgets('should display title, negative amount, and use red gradient',
-            (WidgetTester tester) async {
-          await tester.pumpWidget(createTestableWidget(
-            ResultCard(amount: -250.00, isPositive: false, onTap: () {}),
-          ));
+        (WidgetTester tester) async {
+      await tester.pumpWidget(createTestableWidget(
+        ResultCard(amount: -250.00, isPositive: false, onTap: () {}),
+      ));
 
-          final container = tester.widget<Container>(find.byKey(const Key('result_card_container')));
-          final decoration = container.decoration as BoxDecoration;
-          final gradient = decoration.gradient as LinearGradient;
+      final container = tester
+          .widget<Container>(find.byKey(const Key('result_card_container')));
+      final decoration = container.decoration as BoxDecoration;
+      final gradient = decoration.gradient as LinearGradient;
 
-          final amountTextWidget = tester.widget<Text>(find.byKey(const Key('result_card_amount')));
+      final amountTextWidget =
+          tester.widget<Text>(find.byKey(const Key('result_card_amount')));
 
-          expect(find.text(l10n.disposableIncome), findsOneWidget);
+      expect(find.text(l10n.disposableIncome), findsOneWidget);
 
-          expect(amountTextWidget.data, contains('250.00'));
-          expect(amountTextWidget.data, contains(RegExp(r'[-()]'))); 
+      expect(amountTextWidget.data, contains('250.00'));
+      expect(amountTextWidget.data, contains(RegExp(r'[-()]')));
 
-          expect(gradient.colors.first, Colors.red.shade400);
-        });
+      expect(gradient.colors.first, Colors.red.shade400);
+    });
 
     testWidgets('should display zero amount, and use green gradient',
-            (WidgetTester tester) async {
-          await tester.pumpWidget(createTestableWidget(
-            ResultCard(amount: 0.0, isPositive: true, onTap: () {}),
-          ));
+        (WidgetTester tester) async {
+      await tester.pumpWidget(createTestableWidget(
+        ResultCard(amount: 0.0, isPositive: true, onTap: () {}),
+      ));
 
-          final container = tester.widget<Container>(find.byKey(const Key('result_card_container')));
-          final decoration = container.decoration as BoxDecoration;
-          final gradient = decoration.gradient as LinearGradient;
+      final container = tester
+          .widget<Container>(find.byKey(const Key('result_card_container')));
+      final decoration = container.decoration as BoxDecoration;
+      final gradient = decoration.gradient as LinearGradient;
 
-          expect(find.text(l10n.disposableIncome), findsOneWidget);
-          expect(find.textContaining('0.00'), findsOneWidget);
-          expect(gradient.colors.first, Colors.green.shade400);
-        });
+      expect(find.text(l10n.disposableIncome), findsOneWidget);
+      expect(find.textContaining('0.00'), findsOneWidget);
+      expect(gradient.colors.first, Colors.green.shade400);
+    });
 
     testWidgets('should call onTap callback when the card is tapped',
-            (WidgetTester tester) async {
-          bool wasTapped = false;
-          await tester.pumpWidget(createTestableWidget(
-            ResultCard(
-              amount: 100.0,
-              isPositive: true,
-              onTap: () => wasTapped = true,
-            ),
-          ));
-
-          await tester.tap(find.byType(ResultCard));
-          await tester.pump();
-
-          expect(wasTapped, isTrue, reason: 'onTap callback should be triggered when the card is tapped');
-        });
-
-    testWidgets('respects locale for currency formatting', (WidgetTester tester) async {
+        (WidgetTester tester) async {
+      bool wasTapped = false;
       await tester.pumpWidget(createTestableWidget(
-        ResultCard(amount: 1234.56, isPositive: true, onTap: () {}, locale: 'de_DE'),
+        ResultCard(
+          amount: 100.0,
+          isPositive: true,
+          onTap: () => wasTapped = true,
+        ),
+      ));
+
+      await tester.tap(find.byType(ResultCard));
+      await tester.pump();
+
+      expect(wasTapped, isTrue,
+          reason: 'onTap callback should be triggered when the card is tapped');
+    });
+
+    testWidgets('respects locale for currency formatting',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(createTestableWidget(
+        ResultCard(
+            amount: 1234.56, isPositive: true, onTap: () {}, locale: 'de_DE'),
       ));
 
       expect(find.textContaining('1.234,56'), findsOneWidget);
+    });
+
+    testWidgets('respects an explicit currency code override',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(createTestableWidget(
+        ResultCard(
+          amount: 1234.56,
+          isPositive: true,
+          onTap: () {},
+          locale: 'en_US',
+          currencyCode: 'EUR',
+        ),
+      ));
+
+      final amountTextWidget = tester.widget<Text>(
+        find.byKey(const Key('result_card_amount')),
+      );
+
+      expect(
+        amountTextWidget.data,
+        anyOf(contains('EUR'), contains('€')),
+      );
     });
   });
 }

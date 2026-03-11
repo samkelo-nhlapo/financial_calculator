@@ -1,6 +1,7 @@
 // This service is all about asking the user to review the app.
 // It waits until the user has opened the app a few times before asking,
 // so we're not annoying them.
+import 'package:financial_calculator/core/config/app_metadata.dart';
 import 'package:in_app_review/in_app_review.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -42,7 +43,10 @@ class AppReviewService {
   // This method opens the app's page on the App Store or Google Play Store.
   Future<void> openStoreListing() async {
     if (await _inAppReview.isAvailable()) {
-      _inAppReview.openStoreListing(appStoreId: 'YOUR_APP_STORE_ID');
+      await _inAppReview.openStoreListing(
+        appStoreId:
+            AppMetadata.appStoreId.isEmpty ? null : AppMetadata.appStoreId,
+      );
     }
   }
 }

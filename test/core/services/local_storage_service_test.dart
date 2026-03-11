@@ -25,8 +25,7 @@ void main() {
           TransactionItem(name: 'Salary', amount: 5000, icon: Icons.work)
         ];
         final expensesToSave = [
-          ExpenseItem(
-              name: 'Rent', monthlyPayment: 1500, icon: Icons.house)
+          ExpenseItem(name: 'Rent', monthlyPayment: 1500, icon: Icons.house)
         ];
         final savingsToSave = [
           SavingItem(
@@ -51,10 +50,14 @@ void main() {
           recentlyDeleted: deletedToSave,
         );
 
-        expect(sharedPreferences.getString('incomes'), contains('"name":"Salary"'));
-        expect(sharedPreferences.getString('expenses'), contains('"name":"Rent"'));
-        expect(sharedPreferences.getString('savings'), contains('"name":"401k"'));
-        expect(sharedPreferences.getString('recentlyDeleted'), contains('"name":"Old Job"'));
+        expect(sharedPreferences.getString('incomes'),
+            contains('"name":"Salary"'));
+        expect(
+            sharedPreferences.getString('expenses'), contains('"name":"Rent"'));
+        expect(
+            sharedPreferences.getString('savings'), contains('"name":"401k"'));
+        expect(sharedPreferences.getString('recentlyDeleted'),
+            contains('"name":"Old Job"'));
       });
     });
 
@@ -68,10 +71,14 @@ void main() {
         expect(loadedData['recentlyDeleted'], isEmpty);
       });
 
-      test('should correctly decode populated lists when data is present', () async {
-        await sharedPreferences.setString('incomes', '[{"id":"1","name":"Salary","amount":5000.0,"createdAt":"2023-01-01T12:00:00.000Z","icon":${Icons.work.codePoint}}]');
-        await sharedPreferences.setString('expenses', '[{"id":"2","name":"Rent","monthlyPayment":1500.0,"totalAmount":0.0,"isPayoff":false,"paymentFrequency":"monthly","createdAt":"2023-01-01T12:00:00.000Z","icon":${Icons.house.codePoint}}]');
-        await sharedPreferences.setString('savings', '[{"id":"3","name":"401k","monthlyContribution":500.0,"type":"general","totalAmount":0.0,"targetDate":null,"createdAt":"2023-01-01T12:00:00.000Z","icon":${Icons.savings.codePoint}}]');
+      test('should correctly decode populated lists when data is present',
+          () async {
+        await sharedPreferences.setString('incomes',
+            '[{"id":"1","name":"Salary","amount":5000.0,"createdAt":"2023-01-01T12:00:00.000Z","icon":${Icons.work.codePoint}}]');
+        await sharedPreferences.setString('expenses',
+            '[{"id":"2","name":"Rent","monthlyPayment":1500.0,"totalAmount":0.0,"isPayoff":false,"paymentFrequency":"monthly","createdAt":"2023-01-01T12:00:00.000Z","icon":${Icons.house.codePoint}}]');
+        await sharedPreferences.setString('savings',
+            '[{"id":"3","name":"401k","monthlyContribution":500.0,"type":"general","totalAmount":0.0,"targetDate":null,"createdAt":"2023-01-01T12:00:00.000Z","icon":${Icons.savings.codePoint}}]');
         await sharedPreferences.setString('recentlyDeleted', '[]');
 
         final loadedData = await localStorageService.loadData();
@@ -101,6 +108,43 @@ void main() {
         expect(loadedData['expenses'], isEmpty);
         expect(loadedData['savings'], isEmpty);
         expect(loadedData['recentlyDeleted'], isEmpty);
+      });
+    });
+
+    group('recurring reminder settings', () {
+      test('should return the default reminder lead time when unset', () {
+        expect(
+          localStorageService.getRecurringIncomeReminderDays(),
+          LocalStorageService.defaultRecurringIncomeReminderDays,
+        );
+      });
+
+      test('should persist recurring reminder lead time updates', () async {
+        await localStorageService.setRecurringIncomeReminderDays(5);
+
+        expect(localStorageService.getRecurringIncomeReminderDays(), 5);
+        expect(sharedPreferences.getInt('recurring_income_reminder_days'), 5);
+      });
+    });
+
+    group('currency settings', () {
+      test('should return null when no preferred currency is stored', () {
+        expect(localStorageService.getCurrencyCode(), isNull);
+      });
+
+      test('should persist the preferred currency code in uppercase', () async {
+        await localStorageService.setCurrencyCode('eur');
+
+        expect(localStorageService.getCurrencyCode(), 'EUR');
+        expect(sharedPreferences.getString('preferred_currency_code'), 'EUR');
+      });
+
+      test('should clear the preferred currency code when reset', () async {
+        await localStorageService.setCurrencyCode('USD');
+        await localStorageService.setCurrencyCode(null);
+
+        expect(localStorageService.getCurrencyCode(), isNull);
+        expect(sharedPreferences.getString('preferred_currency_code'), isNull);
       });
     });
   });

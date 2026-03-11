@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:financial_calculator/core/utils/currency_helper.dart';
 import '../../../l10n/app_localizations.dart';
 
 class ResultCard extends StatelessWidget {
   final double amount;
   final bool isPositive;
   final String? locale;
+  final String? currencyCode;
   final VoidCallback? onTap;
 
   const ResultCard({
@@ -13,12 +14,12 @@ class ResultCard extends StatelessWidget {
     required this.amount,
     required this.isPositive,
     this.locale,
+    this.currencyCode,
     this.onTap,
   });
 
   String _formatCurrency(double amount, String? locale) {
-    final formatLocale = (locale != null && locale.isNotEmpty) ? locale : 'en_US';
-    return NumberFormat.simpleCurrency(locale: formatLocale).format(amount);
+    return CurrencyHelper.formatAmount(amount, locale, currencyCode);
   }
 
   @override
@@ -43,7 +44,8 @@ class ResultCard extends StatelessWidget {
             ),
           ),
           child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
             title: Text(
               l10n.disposableIncome,
               style: const TextStyle(

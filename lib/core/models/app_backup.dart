@@ -1,0 +1,248 @@
+import 'package:financial_calculator/core/config/app_metadata.dart';
+import 'package:financial_calculator/core/services/local_storage_service.dart';
+import 'package:financial_calculator/features/finance/models/deleted_item.dart';
+import 'package:financial_calculator/features/finance/models/expense_item.dart';
+import 'package:financial_calculator/features/finance/models/saving_item.dart';
+import 'package:financial_calculator/features/finance/models/transaction_item.dart';
+import 'package:flutter/material.dart';
+
+class AppBackupMetadata {
+  const AppBackupMetadata({
+    required this.appName,
+    required this.appVersion,
+    required this.exportedAt,
+  });
+
+  final String appName;
+  final String appVersion;
+  final DateTime exportedAt;
+
+  Map<String, dynamic> toJson() {
+    return {
+      'appName': appName,
+      'appVersion': appVersion,
+      'exportedAt': exportedAt.toIso8601String(),
+    };
+  }
+
+  factory AppBackupMetadata.fromJson(Map<String, dynamic> json) {
+    return AppBackupMetadata(
+      appName: json['appName'] as String? ?? AppMetadata.appName,
+      appVersion: json['appVersion'] as String? ?? '',
+      exportedAt: json['exportedAt'] != null
+          ? DateTime.parse(json['exportedAt'] as String)
+          : DateTime.now(),
+    );
+  }
+}
+
+class AppBackupSettings {
+  const AppBackupSettings({
+    required this.authEnabled,
+    required this.recurringIncomeReminderDays,
+    required this.currencyCode,
+    required this.themeMode,
+  });
+
+  static const int minReminderLeadDays = 1;
+  static const int maxReminderLeadDays = 5;
+
+  final bool authEnabled;
+  final int recurringIncomeReminderDays;
+  final String? currencyCode;
+  final ThemeMode themeMode;
+
+  Map<String, dynamic> toJson() {
+    return {
+      'authEnabled': authEnabled,
+      'recurringIncomeReminderDays': recurringIncomeReminderDays,
+      'currencyCode': currencyCode,
+      'themeMode': themeMode.name,
+    };
+  }
+
+  factory AppBackupSettings.fromJson(Map<String, dynamic> json) {
+    final rawReminderDays =
+        (json['recurringIncomeReminderDays'] as num?)?.toInt() ??
+            LocalStorageService.defaultRecurringIncomeReminderDays;
+    final normalizedCurrencyCode =
+        (json['currencyCode'] as String?)?.trim().toUpperCase();
+    final themeModeName = json['themeMode'] as String?;
+
+    return AppBackupSettings(
+      authEnabled: json['authEnabled'] as bool? ?? false,
+      recurringIncomeReminderDays:
+          rawReminderDays.clamp(minReminderLeadDays, maxReminderLeadDays),
+      currencyCode:
+          normalizedCurrencyCode == null || normalizedCurrencyCode.isEmpty
+              ? null
+              : normalizedCurrencyCode,
+      themeMode: ThemeMode.values.firstWhere(
+        (mode) => mode.name == themeModeName,
+        orElse: () => ThemeMode.system,
+      ),
+    );
+  }
+}
+
+class AppBackup {
+  const AppBackup({
+    required this.schemaVersion,
+    required this.metadata,
+    required this.settings,
+    required this.incomes,
+    required this.expenses,
+    required this.savings,
+    required this.deletedItems,
+  });
+
+  static const int currentSchemaVersion = 2;
+  static const int oldestSupportedSchemaVersion = 1;
+
+  final int schemaVersion;
+  final AppBackupMetadata metadata;
+  final AppBackupSettings settings;
+  final List<TransactionItem> incomes;
+  final List<ExpenseItem> expenses;
+  final List<SavingItem> savings;
+  final List<DeletedItem> deletedItems;
+
+  DateTime get exportedAt => metadata.exportedAt;
+  String get appVersion => metadata.appVersion;
+
+  Map<String, dynamic> toJson() {
+    return {
+      'schemaVersion': schemaVersion,
+      'metadata': metadata.toJson(),
+      'settings': settings.toJson(),
+      'data': {
+        'incomes': incomes.map((item) => item.toJson()).toList(),
+        'expenses': expenses.map((item) => item.toJson()).toList(),
+        'savings': savings.map((item) => item.toJson()).toList(),
+        'deletedItems': deletedItems.map((item) => item.toJson()).toList(),
+      },
+    };
+  }
+
+  factory AppBackup.fromJson(Map<String, dynamic> json) {
+    final migratedJson = _migrateToCurrent(json);
+    final schemaVersion = (migratedJson['schemaVersion'] as num?)?.toInt() ??
+        currentSchemaVersion;
+
+    final rawMetadata = migratedJson['metadata'];
+    final rawSettings = migratedJson['settings'];
+    final rawData = migratedJson['data'];
+    if (rawMetadata is! Map || rawSettings is! Map || rawData is! Map) {
+      throw const FormatException('Backup file is missing required sections.');
+    }
+
+    return AppBackup(
+      schemaVersion: schemaVersion,
+      metadata: AppBackupMetadata.fromJson(
+        Map<String, dynamic>.from(rawMetadata),
+      ),
+      settings: AppBackupSettings.fromJson(
+        Map<String, dynamic>.from(rawSettings),
+      ),
+      incomes: _deserializeList(
+        rawData['incomes'],
+        TransactionItem.fromJson,
+      ),
+      expenses: _deserializeList(
+        rawData['expenses'],
+        ExpenseItem.fromJson,
+      ),
+      savings: _deserializeList(
+        rawData['savings'],
+        SavingItem.fromJson,
+      ),
+      deletedItems: _deserializeList(
+        rawData['deletedItems'],
+        DeletedItem.fromJson,
+      ),
+    );
+  }
+
+  static Map<String, dynamic> _migrateToCurrent(Map<String, dynamic> json) {
+    final schemaVersion = (json['schemaVersion'] as num?)?.toInt() ??
+        oldestSupportedSchemaVersion;
+    if (schemaVersion < oldestSupportedSchemaVersion) {
+      throw FormatException(
+        'Unsupported backup schema version: $schemaVersion',
+      );
+    }
+    if (schemaVersion > currentSchemaVersion) {
+      throw FormatException(
+        'Unsupported backup schema version: $schemaVersion',
+      );
+    }
+
+    var migrated = Map<String, dynamic>.from(json);
+    var currentVersion = schemaVersion;
+    while (currentVersion < currentSchemaVersion) {
+      switch (currentVersion) {
+        case 1:
+          migrated = _migrateV1ToV2(migrated);
+          currentVersion = 2;
+          break;
+        default:
+          throw FormatException(
+            'No migration path for backup schema version: $currentVersion',
+          );
+      }
+    }
+
+    return migrated;
+  }
+
+  static Map<String, dynamic> _migrateV1ToV2(Map<String, dynamic> json) {
+    final rawData = json['data'] is Map
+        ? Map<String, dynamic>.from(json['data'] as Map)
+        : {};
+    final rawSettings = json['settings'] is Map
+        ? Map<String, dynamic>.from(json['settings'] as Map)
+        : <String, dynamic>{};
+
+    return {
+      'schemaVersion': 2,
+      'metadata': {
+        'appName': AppMetadata.appName,
+        'appVersion': json['appVersion'] as String? ?? '',
+        'exportedAt':
+            json['exportedAt'] as String? ?? DateTime.now().toIso8601String(),
+      },
+      'settings': rawSettings,
+      'data': {
+        'incomes': _copyList(rawData['incomes']),
+        'expenses': _copyList(rawData['expenses']),
+        'savings': _copyList(rawData['savings']),
+        'deletedItems': _copyList(
+          rawData['deletedItems'] ?? rawData['recentlyDeleted'],
+        ),
+      },
+    };
+  }
+
+  static List<dynamic> _copyList(dynamic value) {
+    if (value is Iterable) {
+      return value.toList(growable: false);
+    }
+    return <dynamic>[];
+  }
+
+  static List<T> _deserializeList<T>(
+    dynamic rawItems,
+    T Function(Map<String, dynamic>) fromJson,
+  ) {
+    if (rawItems is! Iterable) {
+      return <T>[];
+    }
+
+    return rawItems.map<T>((rawItem) {
+      if (rawItem is! Map) {
+        throw const FormatException('Backup contains an invalid list entry.');
+      }
+      return fromJson(Map<String, dynamic>.from(rawItem));
+    }).toList();
+  }
+}

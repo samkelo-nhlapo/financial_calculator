@@ -1,16 +1,19 @@
 // lib/features/finance/services/pdf_service.dart
 
 import 'dart:io';
+import 'package:financial_calculator/core/utils/currency_helper.dart';
+import 'package:financial_calculator/features/finance/models/category.dart';
 import 'package:financial_calculator/features/finance/models/deleted_item.dart';
 import 'package:financial_calculator/features/finance/models/expense_item.dart';
 import 'package:financial_calculator/features/finance/models/financial_item.dart';
 import 'package:financial_calculator/features/finance/models/saving_item.dart';
 import 'package:financial_calculator/features/finance/models/transaction_item.dart';
+import 'package:financial_calculator/l10n/app_localizations.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 
 class PdfService {
   final List<TransactionItem> incomes;
@@ -22,6 +25,8 @@ class PdfService {
   final double totalSavings;
   final double disposableIncome;
   final String locale;
+  final String? currencyCode;
+  final AppLocalizations l10n;
 
   PdfService({
     required this.incomes,
@@ -33,32 +38,72 @@ class PdfService {
     required this.totalSavings,
     required this.disposableIncome,
     required this.locale,
+    this.currencyCode,
+    required this.l10n,
   });
+
+  static Future<_PdfFonts>? _cachedFonts;
 
   Future<String> generatePdf() async {
     final pdf = pw.Document();
 
-    final currencyFormat = NumberFormat.simpleCurrency(locale: locale);
+    final currencyFormat = CurrencyHelper.currencyFormat(locale, currencyCode);
     final dateFormat = DateFormat('yyyy-MM-dd HH:mm');
-    final font = await PdfGoogleFonts.openSansRegular();
-    final boldFont = await PdfGoogleFonts.openSansBold();
+    final fonts = await (_cachedFonts ??= _loadFonts());
 
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
+        theme: pw.ThemeData.withFont(
+          base: fonts.regular,
+          bold: fonts.bold,
+        ),
         build: (context) => [
-          _buildHeader(context, boldFont: boldFont),
+          _buildHeader(context, boldFont: fonts.bold),
           pw.Divider(thickness: 2),
           pw.SizedBox(height: 20),
-          _buildSummarySection(context, currencyFormat, boldFont: boldFont, font: font),
+          _buildSummarySection(
+            context,
+            currencyFormat,
+            boldFont: fonts.bold,
+            font: fonts.regular,
+          ),
           pw.SizedBox(height: 20),
-          _buildCategorySection(context, 'Income Items', incomes, currencyFormat, font: font, boldFont: boldFont),
-          _buildCategorySection(context, 'Expense Items', expenses, currencyFormat, font: font, boldFont: boldFont),
-          _buildCategorySection(context, 'Saving Items', savings, currencyFormat, font: font, boldFont: boldFont),
+          _buildCategorySection(
+            context,
+            l10n.incomeItems,
+            incomes,
+            currencyFormat,
+            font: fonts.regular,
+            boldFont: fonts.bold,
+          ),
+          _buildCategorySection(
+            context,
+            l10n.expenseItems,
+            expenses,
+            currencyFormat,
+            font: fonts.regular,
+            boldFont: fonts.bold,
+          ),
+          _buildCategorySection(
+            context,
+            l10n.savingItems,
+            savings,
+            currencyFormat,
+            font: fonts.regular,
+            boldFont: fonts.bold,
+          ),
           pw.SizedBox(height: 10),
           pw.Divider(),
           pw.SizedBox(height: 10),
-          _buildHistorySection(context, deletedItems, currencyFormat, dateFormat, font: font, boldFont: boldFont),
+          _buildHistorySection(
+            context,
+            deletedItems,
+            currencyFormat,
+            dateFormat,
+            font: fonts.regular,
+            boldFont: fonts.bold,
+          ),
         ],
       ),
     );
@@ -69,12 +114,21 @@ class PdfService {
     return file.path;
   }
 
+  Future<_PdfFonts> _loadFonts() async {
+    final regular = await rootBundle.load('assets/fonts/NotoSans-Regular.ttf');
+    final bold = await rootBundle.load('assets/fonts/NotoSans-Bold.ttf');
+    return _PdfFonts(
+      regular: pw.Font.ttf(regular),
+      bold: pw.Font.ttf(bold),
+    );
+  }
+
   pw.Widget _buildHeader(pw.Context context, {required pw.Font boldFont}) {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
         pw.Text(
-          'Financial Summary Report',
+          l10n.pdfReportTitle,
           style: pw.TextStyle(
             font: boldFont,
             fontSize: 24,
@@ -83,12 +137,16 @@ class PdfService {
         ),
         pw.SizedBox(height: 8),
         pw.Text(
-          'Generated on ${DateFormat('yyyy-MM-dd').format(DateTime.now())}',
+          l10n.pdfGeneratedOn(
+            DateFormat('yyyy-MM-dd').format(DateTime.now()),
+          ),
           style: const pw.TextStyle(fontSize: 12),
         ),
         pw.SizedBox(height: 4),
         pw.Text(
-          'Currency: ${NumberFormat.simpleCurrency(locale: locale).currencySymbol}',
+          l10n.pdfCurrencyLabel(
+            CurrencyHelper.getCurrencySymbol(locale, currencyCode),
+          ),
           style: const pw.TextStyle(fontSize: 12),
         ),
       ],
@@ -96,11 +154,11 @@ class PdfService {
   }
 
   pw.Widget _buildSummarySection(
-      pw.Context context,
-      NumberFormat currencyFormat, {
-        required pw.Font boldFont,
-        required pw.Font font,
-      }) {
+    pw.Context context,
+    NumberFormat currencyFormat, {
+    required pw.Font boldFont,
+    required pw.Font font,
+  }) {
     return pw.Container(
       padding: const pw.EdgeInsets.all(16),
       decoration: pw.BoxDecoration(
@@ -111,7 +169,7 @@ class PdfService {
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
           pw.Text(
-            'Financial Summary',
+            l10n.financialSummary,
             style: pw.TextStyle(
               font: boldFont,
               fontSize: 18,
@@ -119,12 +177,15 @@ class PdfService {
             ),
           ),
           pw.SizedBox(height: 12),
-          _buildSummaryRow('Total Income', totalIncome, currencyFormat, isPositive: true),
-          _buildSummaryRow('Total Expenses', totalExpenses, currencyFormat, isPositive: false),
-          _buildSummaryRow('Total Savings', totalSavings, currencyFormat, isPositive: false),
+          _buildSummaryRow(l10n.totalIncome, totalIncome, currencyFormat,
+              isPositive: true),
+          _buildSummaryRow(l10n.totalExpenses, totalExpenses, currencyFormat,
+              isPositive: false),
+          _buildSummaryRow(l10n.totalSavings, totalSavings, currencyFormat,
+              isPositive: false),
           pw.Divider(),
           _buildSummaryRow(
-            'Disposable Income',
+            l10n.disposableIncome,
             disposableIncome,
             currencyFormat,
             isPositive: disposableIncome >= 0,
@@ -136,12 +197,12 @@ class PdfService {
   }
 
   pw.Widget _buildSummaryRow(
-      String label,
-      double amount,
-      NumberFormat currencyFormat, {
-        required bool isPositive,
-        bool isTotal = false,
-      }) {
+    String label,
+    double amount,
+    NumberFormat currencyFormat, {
+    required bool isPositive,
+    bool isTotal = false,
+  }) {
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(vertical: 4),
       child: pw.Row(
@@ -170,13 +231,13 @@ class PdfService {
   }
 
   pw.Widget _buildCategorySection(
-      pw.Context context,
-      String title,
-      List<FinancialItem> items,
-      NumberFormat currencyFormat, {
-        required pw.Font font,
-        required pw.Font boldFont,
-      }) {
+    pw.Context context,
+    String title,
+    List<FinancialItem> items,
+    NumberFormat currencyFormat, {
+    required pw.Font font,
+    required pw.Font boldFont,
+  }) {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
@@ -191,8 +252,9 @@ class PdfService {
         pw.SizedBox(height: 8),
         if (items.isEmpty)
           pw.Text(
-            'No items',
-            style: pw.TextStyle(font: font, fontSize: 12, fontStyle: pw.FontStyle.italic),
+            l10n.noItems,
+            style: pw.TextStyle(
+                font: font, fontSize: 12, fontStyle: pw.FontStyle.italic),
           )
         else
           pw.Table(
@@ -208,15 +270,17 @@ class PdfService {
                   pw.Padding(
                     padding: const pw.EdgeInsets.all(8),
                     child: pw.Text(
-                      'Name',
-                      style: pw.TextStyle(font: boldFont, fontWeight: pw.FontWeight.bold),
+                      l10n.name,
+                      style: pw.TextStyle(
+                          font: boldFont, fontWeight: pw.FontWeight.bold),
                     ),
                   ),
                   pw.Padding(
                     padding: const pw.EdgeInsets.all(8),
                     child: pw.Text(
-                      'Amount',
-                      style: pw.TextStyle(font: boldFont, fontWeight: pw.FontWeight.bold),
+                      l10n.amount,
+                      style: pw.TextStyle(
+                          font: boldFont, fontWeight: pw.FontWeight.bold),
                     ),
                   ),
                 ],
@@ -251,11 +315,27 @@ class PdfService {
     if (item is TransactionItem) {
       return item.name;
     } else if (item is ExpenseItem) {
-      return '${item.name}${item.isPayoff ? ' (Payoff)' : ''}';
+      return item.isPayoff
+          ? '${item.name} (${l10n.payoffLabel})'
+          : item.name;
     } else if (item is SavingItem) {
-      return '${item.name} (${item.type == SavingType.goalBased ? 'Goal-Based' : 'General'})';
+      final typeLabel = item.type == SavingType.goalBased
+          ? l10n.goalBased
+          : l10n.general;
+      return '${item.name} ($typeLabel)';
     }
     return item.name;
+  }
+
+  String _categoryLabel(Category category) {
+    switch (category) {
+      case Category.income:
+        return l10n.income;
+      case Category.expense:
+        return l10n.expenses;
+      case Category.saving:
+        return l10n.savings;
+    }
   }
 
   String _getItemAmount(FinancialItem item, NumberFormat currencyFormat) {
@@ -270,18 +350,18 @@ class PdfService {
   }
 
   pw.Widget _buildHistorySection(
-      pw.Context context,
-      List<DeletedItem> deletedItems,
-      NumberFormat currencyFormat,
-      DateFormat dateFormat, {
-        required pw.Font font,
-        required pw.Font boldFont,
-      }) {
+    pw.Context context,
+    List<DeletedItem> deletedItems,
+    NumberFormat currencyFormat,
+    DateFormat dateFormat, {
+    required pw.Font font,
+    required pw.Font boldFont,
+  }) {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
         pw.Text(
-          'Recently Deleted Items',
+          l10n.recentlyDeletedItems,
           style: pw.TextStyle(
             font: boldFont,
             fontSize: 16,
@@ -291,8 +371,9 @@ class PdfService {
         pw.SizedBox(height: 8),
         if (deletedItems.isEmpty)
           pw.Text(
-            'No deleted items',
-            style: pw.TextStyle(font: font, fontSize: 12, fontStyle: pw.FontStyle.italic),
+            l10n.noDeletedItems,
+            style: pw.TextStyle(
+                font: font, fontSize: 12, fontStyle: pw.FontStyle.italic),
           )
         else
           pw.Table(
@@ -309,19 +390,27 @@ class PdfService {
                 children: [
                   pw.Padding(
                     padding: const pw.EdgeInsets.all(8),
-                    child: pw.Text('Name', style: pw.TextStyle(font: boldFont, fontWeight: pw.FontWeight.bold)),
+                    child: pw.Text(l10n.name,
+                        style: pw.TextStyle(
+                            font: boldFont, fontWeight: pw.FontWeight.bold)),
                   ),
                   pw.Padding(
                     padding: const pw.EdgeInsets.all(8),
-                    child: pw.Text('Category', style: pw.TextStyle(font: boldFont, fontWeight: pw.FontWeight.bold)),
+                    child: pw.Text(l10n.categoryLabel,
+                        style: pw.TextStyle(
+                            font: boldFont, fontWeight: pw.FontWeight.bold)),
                   ),
                   pw.Padding(
                     padding: const pw.EdgeInsets.all(8),
-                    child: pw.Text('Amount', style: pw.TextStyle(font: boldFont, fontWeight: pw.FontWeight.bold)),
+                    child: pw.Text(l10n.amount,
+                        style: pw.TextStyle(
+                            font: boldFont, fontWeight: pw.FontWeight.bold)),
                   ),
                   pw.Padding(
                     padding: const pw.EdgeInsets.all(8),
-                    child: pw.Text('Date Deleted', style: pw.TextStyle(font: boldFont, fontWeight: pw.FontWeight.bold)),
+                    child: pw.Text(l10n.deletedOn,
+                        style: pw.TextStyle(
+                            font: boldFont, fontWeight: pw.FontWeight.bold)),
                   ),
                 ],
               ),
@@ -338,7 +427,7 @@ class PdfService {
                     pw.Padding(
                       padding: const pw.EdgeInsets.all(8),
                       child: pw.Text(
-                        deletedItem.category.name,
+                        _categoryLabel(deletedItem.category),
                         style: pw.TextStyle(font: font, fontSize: 10),
                       ),
                     ),
@@ -363,4 +452,14 @@ class PdfService {
       ],
     );
   }
+}
+
+class _PdfFonts {
+  final pw.Font regular;
+  final pw.Font bold;
+
+  const _PdfFonts({
+    required this.regular,
+    required this.bold,
+  });
 }

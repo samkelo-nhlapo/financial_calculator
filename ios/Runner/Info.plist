@@ -4,7 +4,6 @@
 	<dict>
 		<key>NSFaceIDUsageDescription</key>
 		<string>Please authenticate to access your financial data securely.</string>
-		<key>CADisableMinimumFrameDurationOnPhone</key>
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
 		<key>CFBundleDisplayName</key>

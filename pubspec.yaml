@@ -13,12 +13,10 @@ dependencies:
     sdk: flutter
 
   flutter_local_notifications: ^19.5.0
-  timezone: ^0.10.1
+  timezone: ^0.10.0
 
   provider: ^6.1.2 # A simple way to manage the app's state.
-  get_it: ^9.0.5 # For accessing services and objects from anywhere in the app.
   shared_preferences: ^2.2.3 # Saves simple data on the device (like settings).
-  logging: ^1.2.0 # For recording app events and errors.
 
   intl: ^0.20.2 # Helps with making the app available in different languages.
   cupertino_icons: ^1.0.8 # Provides iOS-style icons.
@@ -29,14 +27,17 @@ dependencies:
   share_plus: ^12.0.1 # Lets users share content from the app.
 
   pdf: ^3.11.0 # For creating PDF documents of financial summaries.
-  printing: ^5.12.0 # For printing documents from the app.
 
   sentry_flutter: ^9.8.0 # Catches and reports crashes and errors.
   in_app_review: ^2.0.11 # Asks users to rate the app in the app store.
   local_auth: ^3.0.0
+  file_selector: ^1.1.0
+  cryptography: ^2.9.0
 
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+  integration_test:
     sdk: flutter
 
   # --- FIX 1: Add the native splash screen package ---
@@ -49,7 +50,6 @@ dev_dependencies:
   mocktail: ^1.0.3 # Another helpful tool for creating mocks in tests.
   plugin_platform_interface: ^2.1.8 # A base for building platform-specific plugin parts.
   path_provider_platform_interface: ^2.1.2 # The platform interface for the path_provider plugin.
-  http: ^1.2.1 # For making requests to the internet.
 
 flutter:
   generate: true
@@ -57,6 +57,9 @@ flutter:
 
   assets:
     - assets/fonts/ahem.ttf
+    - assets/fonts/NotoSans-Regular.ttf
+    - assets/fonts/NotoSans-Bold.ttf
+    - assets/fonts/NOTO_LICENSE.txt
 
 # --- FIX 2: Add the configuration for the native splash screen ---
 flutter_native_splash:

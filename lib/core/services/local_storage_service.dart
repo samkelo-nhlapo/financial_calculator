@@ -15,13 +15,17 @@ class LocalStorageService with ChangeNotifier {
 
   LocalStorageService(this._prefs);
 
-  // (All your keys are correct and remain unchanged)
+  static const int defaultRecurringIncomeReminderDays = 3;
+
   static const _incomesKey = 'incomes';
   static const _expensesKey = 'expenses';
   static const _savingsKey = 'savings';
   static const _deletedKey = 'recentlyDeleted';
   static const _firstLaunchKey = 'has_launched_before';
   static const _authEnabledKey = 'is_auth_enabled';
+  static const _recurringIncomeReminderDaysKey =
+      'recurring_income_reminder_days';
+  static const _currencyCodeKey = 'preferred_currency_code';
 
   // --- METHODS ---
 
@@ -50,6 +54,34 @@ class LocalStorageService with ChangeNotifier {
     return _prefs.getBool(_authEnabledKey) ?? false;
   }
 
+  int getRecurringIncomeReminderDays() {
+    return _prefs.getInt(_recurringIncomeReminderDaysKey) ??
+        defaultRecurringIncomeReminderDays;
+  }
+
+  Future<void> setRecurringIncomeReminderDays(int days) async {
+    await _prefs.setInt(_recurringIncomeReminderDaysKey, days);
+    notifyListeners();
+  }
+
+  String? getCurrencyCode() {
+    final currencyCode = _prefs.getString(_currencyCodeKey);
+    if (currencyCode == null || currencyCode.trim().isEmpty) {
+      return null;
+    }
+    return currencyCode.toUpperCase();
+  }
+
+  Future<void> setCurrencyCode(String? currencyCode) async {
+    final normalizedCode = currencyCode?.trim().toUpperCase();
+    if (normalizedCode == null || normalizedCode.isEmpty) {
+      await _prefs.remove(_currencyCodeKey);
+    } else {
+      await _prefs.setString(_currencyCodeKey, normalizedCode);
+    }
+    notifyListeners();
+  }
+
   // This function takes all the financial data and saves it to the device.
   Future<void> saveData({
     required List<TransactionItem> incomes,
@@ -72,7 +104,8 @@ class LocalStorageService with ChangeNotifier {
   // This function loads all the data from the device's storage.
   Future<Map<String, List<dynamic>>> loadData() async {
     // A helper function to read a JSON string from storage and turn it back into a list of items.
-    List<T> decodeList<T>(String key, T Function(Map<String, dynamic>) fromJson) {
+    List<T> decodeList<T>(
+        String key, T Function(Map<String, dynamic>) fromJson) {
       try {
         // Get the saved string for the given key.
         final jsonString = _prefs.getString(key);

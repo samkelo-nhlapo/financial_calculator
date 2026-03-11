@@ -17,8 +17,44 @@ This isn't just a prototype! It's built with a solid foundation, so it's ready f
 *   **Share your summary**: Easily share a text summary of your finances with other people.
 *   **Oops, I didn't mean to delete that!**: Deleted items go to a history screen, where you can bring them back or get rid of them for good.
 *   **Ready for the world**: All the text in the app is in one place, so it's easy to translate into other languages.
-*   **We've got your back**: A logging system is in place to help squash bugs and keep things running smoothly.
+*   **Built for maintenance**: The project includes tests, CI, and Sentry support for safer changes over time.
 
 ## 🚀 How it's built
 
 This project started as a single file and has grown up! It's now a well-structured app with a clean architecture. This makes it easy to understand, maintain, and add new features to.
+
+## 🧰 Development
+
+### Run locally
+
+```bash
+flutter pub get
+flutter run
+```
+
+### Quality checks
+
+```bash
+flutter analyze
+flutter test
+```
+
+### Error reporting
+
+Sentry is configured through `--dart-define` so credentials do not need to live in source:
+
+```bash
+flutter run --dart-define=SENTRY_DSN=your_dsn_here
+```
+
+Optional tracing sample rate:
+
+```bash
+flutter run \
+  --dart-define=SENTRY_DSN=your_dsn_here \
+  --dart-define=SENTRY_TRACES_SAMPLE_RATE=0.2
+```
+
+## 📝 Project Tracking
+
+Ongoing technical changes are tracked in [PROJECT_CHANGES.md](PROJECT_CHANGES.md).

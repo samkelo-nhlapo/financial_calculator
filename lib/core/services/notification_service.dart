@@ -1,12 +1,13 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:financial_calculator/features/finance/models/transaction_item.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:flutter/foundation.dart';
 
 class NotificationService {
   // Singleton pattern
-  static final NotificationService _notificationService = NotificationService._internal();
+  static final NotificationService _notificationService =
+      NotificationService._internal();
 
   factory NotificationService() {
     return _notificationService;
@@ -15,18 +16,19 @@ class NotificationService {
   NotificationService._internal();
 
   final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
-  FlutterLocalNotificationsPlugin();
+      FlutterLocalNotificationsPlugin();
 
   Future<void> init() async {
     tz.initializeTimeZones();
 
     const AndroidInitializationSettings initializationSettingsAndroid =
-    AndroidInitializationSettings('@mipmap/ic_launcher');
+        AndroidInitializationSettings('@mipmap/ic_launcher');
 
     const DarwinInitializationSettings initializationSettingsDarwin =
-    DarwinInitializationSettings();
+        DarwinInitializationSettings();
 
-    const InitializationSettings initializationSettings = InitializationSettings(
+    const InitializationSettings initializationSettings =
+        InitializationSettings(
       android: initializationSettingsAndroid,
       iOS: initializationSettingsDarwin,
       macOS: initializationSettingsDarwin,
@@ -41,57 +43,86 @@ class NotificationService {
   Future<void> requestPermissions() async {
     if (defaultTargetPlatform == TargetPlatform.android) {
       final AndroidFlutterLocalNotificationsPlugin? androidImplementation =
-      flutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
+          flutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
 
       await androidImplementation?.requestNotificationsPermission();
     } else if (defaultTargetPlatform == TargetPlatform.iOS ||
         defaultTargetPlatform == TargetPlatform.macOS) {
       await flutterLocalNotificationsPlugin
           .resolvePlatformSpecificImplementation<
-          IOSFlutterLocalNotificationsPlugin>()
+              IOSFlutterLocalNotificationsPlugin>()
           ?.requestPermissions(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
+            alert: true,
+            badge: true,
+            sound: true,
+          );
     }
   }
 
   /// Schedules a reminder for a recurring income based on the user's saved settings.
   ///
   /// [id] A unique integer for the notification.
-  /// [incomeName] The name of the income source.
   /// [incomeDueDate] The upcoming date the income is expected.
-  Future<void> scheduleIncomeReminder(
-      int id, String incomeName, tz.TZDateTime incomeDueDate) async {
-    // --- 1. Read the saved setting from SharedPreferences ---
-    final prefs = await SharedPreferences.getInstance();
-    // Default to 1 day if no setting is saved yet.
-    final reminderDays = prefs.getInt('recurring_income_reminder_days') ?? 1;
+  Future<bool> scheduleIncomeReminder(
+    int id,
+    tz.TZDateTime incomeDueDate, {
+    required IncomeFrequency frequency,
+    required int reminderDays,
+    required String notificationTitle,
+    required String notificationBody,
+  }) async {
+    final normalizedDueDate = _normalizeDueDate(incomeDueDate);
+    final now = tz.TZDateTime.now(normalizedDueDate.location);
 
-    // --- 2. Calculate the actual notification date ---
-    final scheduledDate = incomeDueDate.subtract(Duration(days: reminderDays));
-
-    // Ensure we don't schedule a notification for a past date
-    if (scheduledDate.isBefore(tz.TZDateTime.now(scheduledDate.location))) {
-      return; // Exit if the scheduled time is in the past
+    if (frequency == IncomeFrequency.none) {
+      final scheduledDate =
+          normalizedDueDate.subtract(Duration(days: reminderDays));
+      if (!scheduledDate.isAfter(now)) {
+        return false;
+      }
+      return _schedule(
+        id: id,
+        scheduledDate: scheduledDate,
+        frequency: frequency,
+        notificationTitle: notificationTitle,
+        notificationBody: notificationBody,
+      );
     }
 
-    // --- 3. Create a dynamic message ---
-    String dueMessage;
-    if (reminderDays == 1) {
-      dueMessage = 'is due tomorrow.';
-    } else {
-      dueMessage = 'is due in $reminderDays days.';
+    var nextDueDate = normalizedDueDate;
+    while (!nextDueDate.isAfter(now)) {
+      nextDueDate = _advanceDueDate(nextDueDate, frequency);
     }
 
+    var scheduledDate = nextDueDate.subtract(Duration(days: reminderDays));
+    while (!scheduledDate.isAfter(now)) {
+      nextDueDate = _advanceDueDate(nextDueDate, frequency);
+      scheduledDate = nextDueDate.subtract(Duration(days: reminderDays));
+    }
+
+    return _schedule(
+      id: id,
+      scheduledDate: scheduledDate,
+      frequency: frequency,
+      notificationTitle: notificationTitle,
+      notificationBody: notificationBody,
+    );
+  }
+
+  Future<bool> _schedule({
+    required int id,
+    required tz.TZDateTime scheduledDate,
+    required IncomeFrequency frequency,
+    required String notificationTitle,
+    required String notificationBody,
+  }) async {
     await requestPermissions();
 
     await flutterLocalNotificationsPlugin.zonedSchedule(
       id,
-      'Upcoming Income',
-      "Your recurring income '$incomeName' $dueMessage", // Dynamic message
+      notificationTitle,
+      notificationBody,
       scheduledDate, // Calculated schedule date
       const NotificationDetails(
         android: AndroidNotificationDetails(
@@ -109,8 +140,9 @@ class NotificationService {
         ),
       ),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.dateAndTime,
+      matchDateTimeComponents: _matchDateTimeComponents(frequency),
     );
+    return true;
   }
 
   Future<void> cancelNotification(int id) async {
@@ -119,6 +151,59 @@ class NotificationService {
 
   Future<void> cancelAllNotifications() async {
     await flutterLocalNotificationsPlugin.cancelAll();
+  }
+
+  tz.TZDateTime _normalizeDueDate(tz.TZDateTime dueDate) {
+    if (dueDate.hour == 0 &&
+        dueDate.minute == 0 &&
+        dueDate.second == 0 &&
+        dueDate.millisecond == 0 &&
+        dueDate.microsecond == 0) {
+      return tz.TZDateTime(
+        dueDate.location,
+        dueDate.year,
+        dueDate.month,
+        dueDate.day,
+        9,
+      );
+    }
+    return dueDate;
+  }
+
+  tz.TZDateTime _advanceDueDate(
+    tz.TZDateTime dueDate,
+    IncomeFrequency frequency,
+  ) {
+    switch (frequency) {
+      case IncomeFrequency.daily:
+        return dueDate.add(const Duration(days: 1));
+      case IncomeFrequency.weekly:
+        return dueDate.add(const Duration(days: 7));
+      case IncomeFrequency.monthly:
+        return tz.TZDateTime(
+          dueDate.location,
+          dueDate.year,
+          dueDate.month + 1,
+          dueDate.day,
+          dueDate.hour,
+          dueDate.minute,
+        );
+      case IncomeFrequency.none:
+        return dueDate;
+    }
+  }
+
+  DateTimeComponents _matchDateTimeComponents(IncomeFrequency frequency) {
+    switch (frequency) {
+      case IncomeFrequency.daily:
+        return DateTimeComponents.time;
+      case IncomeFrequency.weekly:
+        return DateTimeComponents.dayOfWeekAndTime;
+      case IncomeFrequency.monthly:
+        return DateTimeComponents.dayOfMonthAndTime;
+      case IncomeFrequency.none:
+        return DateTimeComponents.dateAndTime;
+    }
   }
 }
 

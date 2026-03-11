@@ -124,6 +124,12 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get cancel;
 
+  /// No description provided for @closeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get closeAction;
+
   /// No description provided for @couldNotSaveData.
   ///
   /// In en, this message translates to:
@@ -394,6 +400,342 @@ abstract class AppLocalizations {
   /// **'Savings'**
   String get savings;
 
+  /// No description provided for @settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settings;
+
+  /// No description provided for @security.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get security;
+
+  /// No description provided for @secureAppOnStartup.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure App on Startup'**
+  String get secureAppOnStartup;
+
+  /// No description provided for @secureAppSubtitleAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Use fingerprint, face, or PIN to unlock'**
+  String get secureAppSubtitleAvailable;
+
+  /// No description provided for @secureAppSubtitleUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No device security found'**
+  String get secureAppSubtitleUnavailable;
+
+  /// No description provided for @displayAndGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'Display & General'**
+  String get displayAndGeneral;
+
+  /// No description provided for @theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get theme;
+
+  /// No description provided for @currentTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Current: {themeMode}'**
+  String currentTheme(Object themeMode);
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get themeSystem;
+
+  /// No description provided for @defaultCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Default Currency'**
+  String get defaultCurrency;
+
+  /// No description provided for @systemDefaultCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'System Default'**
+  String get systemDefaultCurrency;
+
+  /// No description provided for @systemDefaultCurrencyWithCode.
+  ///
+  /// In en, this message translates to:
+  /// **'System Default ({currencyCode})'**
+  String systemDefaultCurrencyWithCode(Object currencyCode);
+
+  /// No description provided for @selectCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Currency'**
+  String get selectCurrency;
+
+  /// No description provided for @currencySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency saved: {currencyLabel}.'**
+  String currencySaved(Object currencyLabel);
+
+  /// No description provided for @notificationsAndReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications & Reminders'**
+  String get notificationsAndReminders;
+
+  /// No description provided for @recurringIncomeReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring Income Reminder'**
+  String get recurringIncomeReminder;
+
+  /// No description provided for @reminderDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Reminder'**
+  String get reminderDialogTitle;
+
+  /// No description provided for @reminderDaysBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day before} other{{days} days before}}'**
+  String reminderDaysBefore(int days);
+
+  /// No description provided for @reminderDaysBeforePayday.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day before you get paid} other{{days} days before you get paid}}'**
+  String reminderDaysBeforePayday(int days);
+
+  /// No description provided for @reminderSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder saved: {reminderText}.'**
+  String reminderSaved(Object reminderText);
+
+  /// No description provided for @dataManagement.
+  ///
+  /// In en, this message translates to:
+  /// **'Data Management'**
+  String get dataManagement;
+
+  /// No description provided for @exportBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Backup'**
+  String get exportBackup;
+
+  /// No description provided for @exportBackupSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a JSON copy of your finance data and settings.'**
+  String get exportBackupSubtitle;
+
+  /// No description provided for @restoreBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore Backup'**
+  String get restoreBackup;
+
+  /// No description provided for @restoreBackupSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace current data and settings from a backup file.'**
+  String get restoreBackupSubtitle;
+
+  /// No description provided for @backupExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup file created.'**
+  String get backupExported;
+
+  /// No description provided for @encryptedBackupExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted backup file created.'**
+  String get encryptedBackupExported;
+
+  /// No description provided for @backupExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not create backup file: {error}'**
+  String backupExportFailed(Object error);
+
+  /// No description provided for @backupRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored successfully.'**
+  String get backupRestored;
+
+  /// No description provided for @backupRestoredDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored backup from {exportedAt} with {itemCount} active items.'**
+  String backupRestoredDetails(Object exportedAt, int itemCount);
+
+  /// No description provided for @backupRestoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore backup: {error}'**
+  String backupRestoreFailed(Object error);
+
+  /// No description provided for @backupDecryptionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not decrypt backup. Check the passphrase and try again.'**
+  String get backupDecryptionFailed;
+
+  /// No description provided for @backupPreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview Backup'**
+  String get backupPreviewTitle;
+
+  /// No description provided for @backupPreviewMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Review this backup before replacing your current data and settings.'**
+  String get backupPreviewMessage;
+
+  /// No description provided for @backupPreviewFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Format'**
+  String get backupPreviewFormat;
+
+  /// No description provided for @backupPreviewEncrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted'**
+  String get backupPreviewEncrypted;
+
+  /// No description provided for @backupPreviewPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain JSON'**
+  String get backupPreviewPlain;
+
+  /// No description provided for @backupPreviewExportedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported'**
+  String get backupPreviewExportedAt;
+
+  /// No description provided for @backupPreviewAppVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'App Version'**
+  String get backupPreviewAppVersion;
+
+  /// No description provided for @backupPreviewSchemaVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Schema'**
+  String get backupPreviewSchemaVersion;
+
+  /// No description provided for @backupPreviewRestoreAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore Now'**
+  String get backupPreviewRestoreAction;
+
+  /// No description provided for @restoreBackupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore Backup?'**
+  String get restoreBackupTitle;
+
+  /// No description provided for @restoreBackupMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This will replace your current data and saved settings. This action cannot be undone.'**
+  String get restoreBackupMessage;
+
+  /// No description provided for @protectBackupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Protect Backup'**
+  String get protectBackupTitle;
+
+  /// No description provided for @protectBackupMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a passphrase to encrypt this backup, or leave it blank to export plain JSON.'**
+  String get protectBackupMessage;
+
+  /// No description provided for @enterBackupPassphraseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted Backup'**
+  String get enterBackupPassphraseTitle;
+
+  /// No description provided for @enterBackupPassphraseMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the passphrase for this backup file.'**
+  String get enterBackupPassphraseMessage;
+
+  /// No description provided for @backupPassphraseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup Passphrase'**
+  String get backupPassphraseLabel;
+
+  /// No description provided for @confirmBackupPassphraseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Passphrase'**
+  String get confirmBackupPassphraseLabel;
+
+  /// No description provided for @backupPassphraseRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a passphrase.'**
+  String get backupPassphraseRequired;
+
+  /// No description provided for @backupPassphraseTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Passphrase must be at least {minimumLength} characters.'**
+  String backupPassphraseTooShort(int minimumLength);
+
+  /// No description provided for @backupPassphrasesDoNotMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passphrases do not match.'**
+  String get backupPassphrasesDoNotMatch;
+
+  /// No description provided for @continueAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueAction;
+
+  /// No description provided for @about.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get about;
+
   /// No description provided for @selectDate.
   ///
   /// In en, this message translates to:
@@ -412,6 +754,60 @@ abstract class AppLocalizations {
   /// **'Share Summary'**
   String get shareSummary;
 
+  /// No description provided for @shareReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Share Report'**
+  String get shareReport;
+
+  /// No description provided for @shareUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing unavailable'**
+  String get shareUnavailableTitle;
+
+  /// No description provided for @reportShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Here is my financial summary report.'**
+  String get reportShareText;
+
+  /// No description provided for @generatingPdfReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Generating PDF report...'**
+  String get generatingPdfReport;
+
+  /// No description provided for @shareUnavailableOnPlatform.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing is not available on this platform.'**
+  String get shareUnavailableOnPlatform;
+
+  /// No description provided for @reportEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to export'**
+  String get reportEmptyTitle;
+
+  /// No description provided for @reportEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add income, expenses, or savings before exporting a report.'**
+  String get reportEmptyMessage;
+
+  /// No description provided for @reportExportFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report export failed'**
+  String get reportExportFailedTitle;
+
+  /// No description provided for @errorGeneratingOrSharingPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Error generating or sharing PDF: {error}'**
+  String errorGeneratingOrSharingPdf(Object error);
+
   /// No description provided for @totalAmount.
   ///
   /// In en, this message translates to:
@@ -429,6 +825,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Weekly'**
   String get weekly;
+
+  /// No description provided for @daily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get daily;
+
+  /// No description provided for @darkMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark Mode'**
+  String get darkMode;
+
+  /// No description provided for @reminderSetForItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder set for \'{itemName}\'.'**
+  String reminderSetForItem(Object itemName);
+
+  /// No description provided for @reminderCouldNotScheduleForItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not schedule a reminder for \'{itemName}\'.'**
+  String reminderCouldNotScheduleForItem(Object itemName);
+
+  /// No description provided for @reminderFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to set reminder: {error}'**
+  String reminderFailed(Object error);
+
+  /// No description provided for @reminderNotScheduledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder not scheduled'**
+  String get reminderNotScheduledTitle;
+
+  /// No description provided for @reminderFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder failed'**
+  String get reminderFailedTitle;
+
+  /// No description provided for @authenticationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication failed. Please try again.'**
+  String get authenticationFailed;
+
+  /// No description provided for @authenticateFinanceReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Please authenticate to access your finances'**
+  String get authenticateFinanceReason;
+
+  /// No description provided for @securingSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Securing Session...'**
+  String get securingSession;
+
+  /// No description provided for @retryLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry Login'**
+  String get retryLogin;
+
+  /// No description provided for @deletedItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted Items'**
+  String get deletedItems;
+
+  /// No description provided for @recycleBinEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The recycle bin is empty.'**
+  String get recycleBinEmpty;
+
+  /// No description provided for @backToOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to overview'**
+  String get backToOverview;
+
+  /// No description provided for @restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restore;
+
+  /// No description provided for @itemRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{itemName}\" restored.'**
+  String itemRestored(Object itemName);
+
+  /// No description provided for @noItemsInCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No items in this category.'**
+  String get noItemsInCategory;
+
+  /// No description provided for @general.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get general;
+
+  /// No description provided for @goalBased.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal-Based'**
+  String get goalBased;
+
+  /// No description provided for @notSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get notSet;
+
+  /// No description provided for @monthsToGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'{months, plural, =1{1 month to reach goal} other{{months} months to reach goal}}'**
+  String monthsToGoal(int months);
+
+  /// No description provided for @requiredPerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} / month required'**
+  String requiredPerMonth(Object amount);
+
+  /// No description provided for @goalWillBe.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal will be {amount}'**
+  String goalWillBe(Object amount);
+
+  /// No description provided for @addSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Saving'**
+  String get addSaving;
+
+  /// No description provided for @editSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Saving'**
+  String get editSaving;
+
+  /// No description provided for @pdfReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial Summary Report'**
+  String get pdfReportTitle;
+
+  /// No description provided for @pdfGeneratedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Generated on {date}'**
+  String pdfGeneratedOn(Object date);
+
+  /// No description provided for @pdfCurrencyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency: {currency}'**
+  String pdfCurrencyLabel(Object currency);
+
+  /// No description provided for @incomeItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Income Items'**
+  String get incomeItems;
+
+  /// No description provided for @expenseItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense Items'**
+  String get expenseItems;
+
+  /// No description provided for @savingItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving Items'**
+  String get savingItems;
+
+  /// No description provided for @totalIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Income'**
+  String get totalIncome;
+
+  /// No description provided for @totalExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Expenses'**
+  String get totalExpenses;
+
+  /// No description provided for @totalSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Savings'**
+  String get totalSavings;
+
+  /// No description provided for @noItems.
+  ///
+  /// In en, this message translates to:
+  /// **'No items'**
+  String get noItems;
+
+  /// No description provided for @recentlyDeletedItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently Deleted Items'**
+  String get recentlyDeletedItems;
+
+  /// No description provided for @categoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get categoryLabel;
+
+  /// No description provided for @payoffLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Payoff'**
+  String get payoffLabel;
+
+  /// No description provided for @notificationUpcomingIncomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming Income'**
+  String get notificationUpcomingIncomeTitle;
+
+  /// No description provided for @notificationIncomeDueTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recurring income \'{incomeName}\' is due tomorrow.'**
+  String notificationIncomeDueTomorrow(Object incomeName);
+
+  /// No description provided for @notificationIncomeDueInDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recurring income \'{incomeName}\' is due in {days} days.'**
+  String notificationIncomeDueInDays(Object incomeName, int days);
 }
 
 class _AppLocalizationsDelegate

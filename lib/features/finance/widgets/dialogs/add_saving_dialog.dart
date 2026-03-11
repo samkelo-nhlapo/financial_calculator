@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:financial_calculator/l10n/app_localizations.dart';
@@ -13,12 +12,14 @@ class AddSavingDialog extends StatefulWidget {
   final OnSaveSaving onSave;
   final SavingItem? item;
   final String locale;
+  final String? currencyCode;
 
   const AddSavingDialog({
     super.key,
     required this.title,
     required this.onSave,
     required this.locale,
+    this.currencyCode,
     this.item,
   });
 
@@ -37,10 +38,9 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
   DateTime? _targetDate;
 
   // --- State for dynamic calculations ---
-  String? _monthsToGoal;
-  String? _requiredContributionDisplay;
+  int? _monthsToGoal;
+  double? _requiredContributionValue;
   double? _calculatedContributionValue;
-  String? _calculatedGoalDisplay;
   double? _calculatedGoalValue;
 
   late final String _currencySymbol;
@@ -48,11 +48,14 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
   @override
   void initState() {
     super.initState();
-    _currencySymbol = CurrencyHelper.getCurrencySymbol(widget.locale);
+    _currencySymbol = CurrencyHelper.getCurrencySymbol(
+      widget.locale,
+      widget.currencyCode,
+    );
 
     _nameController = TextEditingController(text: widget.item?.name);
 
-    final editFormat = intl.NumberFormat("0.##", "en_US");
+    final editFormat = intl.NumberFormat.decimalPattern(widget.locale);
 
     _contributionController = TextEditingController(
       text: widget.item?.monthlyContribution != null
@@ -97,9 +100,8 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
     if (_savingType != SavingType.goalBased) {
       setState(() {
         _monthsToGoal = null;
-        _requiredContributionDisplay = null;
+        _requiredContributionValue = null;
         _calculatedContributionValue = null;
-        _calculatedGoalDisplay = null;
         _calculatedGoalValue = null;
       });
       return;
@@ -109,10 +111,9 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
     final contribution = _parseAmount(_contributionController.text);
 
     // --- Reset calculated values ---
-    String? newMonthsToGoal;
-    String? newRequiredContributionDisplay;
+    int? newMonthsToGoal;
+    double? newRequiredContributionValue;
     double? newCalculatedContributionValue;
-    String? newCalculatedGoalDisplay;
     double? newCalculatedGoalValue;
 
     // --- Perform Calculations ---
@@ -120,7 +121,7 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
       // 1. Calculate months from goal and contribution
       if (contribution != null && contribution > 0) {
         final months = (goalAmount / contribution).ceil();
-        newMonthsToGoal = '$months month${months > 1 ? 's' : ''} to reach goal'; // TODO: Localize
+        newMonthsToGoal = months;
       }
 
       // 2. Calculate required contribution from goal and date
@@ -129,28 +130,28 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
         if (monthsBetween >= 1) {
           final required = goalAmount / monthsBetween;
           newCalculatedContributionValue = required;
-          newRequiredContributionDisplay = '${_currencySymbol}${required.toStringAsFixed(2)} / month required'; // TODO: Localize
+          newRequiredContributionValue = required;
         }
       }
-    } else if (contribution != null && contribution > 0 && _targetDate != null) {
+    } else if (contribution != null &&
+        contribution > 0 &&
+        _targetDate != null) {
       // 3. **NEW**: Calculate the goal amount from contribution and date
       final monthsBetween = _getMonthsUntil(_targetDate!);
       if (monthsBetween >= 1) {
         final calculatedGoal = contribution * monthsBetween;
         newCalculatedGoalValue = calculatedGoal;
-        newCalculatedGoalDisplay = 'Goal will be ${_currencySymbol}${calculatedGoal.toStringAsFixed(2)}'; // TODO: Localize
       }
     }
 
     // --- Update State ---
     if (newMonthsToGoal != _monthsToGoal ||
-        newRequiredContributionDisplay != _requiredContributionDisplay ||
-        newCalculatedGoalDisplay != _calculatedGoalDisplay) {
+        newRequiredContributionValue != _requiredContributionValue ||
+        newCalculatedGoalValue != _calculatedGoalValue) {
       setState(() {
         _monthsToGoal = newMonthsToGoal;
-        _requiredContributionDisplay = newRequiredContributionDisplay;
+        _requiredContributionValue = newRequiredContributionValue;
         _calculatedContributionValue = newCalculatedContributionValue;
-        _calculatedGoalDisplay = newCalculatedGoalDisplay;
         _calculatedGoalValue = newCalculatedGoalValue;
       });
     }
@@ -175,7 +176,8 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
 
       if (enteredContribution != null && enteredContribution > 0) {
         finalContribution = enteredContribution;
-      } else if (_savingType == SavingType.goalBased && _calculatedContributionValue != null) {
+      } else if (_savingType == SavingType.goalBased &&
+          _calculatedContributionValue != null) {
         finalContribution = _calculatedContributionValue!;
       } else {
         finalContribution = 0.0;
@@ -194,7 +196,9 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
       }
       // --- END OF LOGIC ---
 
-      final newItem = (widget.item ?? SavingItem(name: '', icon: Icons.savings, monthlyContribution: 0.0))
+      final newItem = (widget.item ??
+              SavingItem(
+                  name: '', icon: Icons.savings, monthlyContribution: 0.0))
           .copyWith(
         name: name,
         monthlyContribution: finalContribution,
@@ -233,6 +237,13 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    String formatAmount(double amount) {
+      return CurrencyHelper.formatAmount(
+        amount,
+        widget.locale,
+        widget.currencyCode,
+      );
+    }
 
     return AlertDialog(
       title: Text(widget.title),
@@ -246,7 +257,8 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
               TextFormField(
                 controller: _nameController,
                 decoration: InputDecoration(labelText: l10n.name),
-                validator: (v) => (v == null || v.isEmpty) ? l10n.errorEnterName : null,
+                validator: (v) =>
+                    (v == null || v.isEmpty) ? l10n.errorEnterName : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -255,10 +267,15 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
                   labelText: l10n.monthlyContribution,
                   prefixText: _currencySymbol,
                 ),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*[,.]?\d*'))],
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'^\d*[,.]?\d*'))
+                ],
                 validator: (v) {
-                  if (_savingType == SavingType.goalBased && _calculatedContributionValue != null && (v == null || v.isEmpty)) {
+                  if (_savingType == SavingType.goalBased &&
+                      _calculatedContributionValue != null &&
+                      (v == null || v.isEmpty)) {
                     return null;
                   }
                   if (v == null || v.isEmpty) {
@@ -274,23 +291,30 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
                 Padding(
                   padding: const EdgeInsets.only(top: 8.0),
                   child: Text(
-                    _monthsToGoal!,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.primary),
+                    l10n.monthsToGoal(_monthsToGoal!),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.primary),
                   ),
                 ),
               const SizedBox(height: 24),
               Text(
                 l10n.savingType,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
               ),
               const SizedBox(height: 8),
               SegmentedButton<SavingType>(
                 showSelectedIcon: false,
-                segments: const <ButtonSegment<SavingType>>[
-                  ButtonSegment(value: SavingType.general, label: Text('General')),
-                  ButtonSegment(value: SavingType.goalBased, label: Text('Goal-Based')),
+                segments: <ButtonSegment<SavingType>>[
+                  ButtonSegment(
+                    value: SavingType.general,
+                    label: Text(l10n.general),
+                  ),
+                  ButtonSegment(
+                    value: SavingType.goalBased,
+                    label: Text(l10n.goalBased),
+                  ),
                 ],
                 selected: {_savingType},
                 onSelectionChanged: (newSelection) {
@@ -303,64 +327,100 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
               const SizedBox(height: 10),
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 300),
-                transitionBuilder: (child, animation) => SizeTransition(sizeFactor: animation, child: child),
+                transitionBuilder: (child, animation) =>
+                    SizeTransition(sizeFactor: animation, child: child),
                 child: _savingType == SavingType.goalBased
                     ? Column(
-                  key: const ValueKey('goal-fields'),
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _goalAmountController,
-                      decoration: InputDecoration(
-                        labelText: l10n.savingGoalAmount,
-                        prefixText: _currencySymbol,
-                      ),
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*[,.]?\d*'))],
-                      // --- **THE FIX IS HERE** ---
-                      validator: (v) {
-                        // Goal amount is NOT required if it can be calculated from the other two fields.
-                        final hasContribution = (_parseAmount(_contributionController.text) ?? 0) > 0;
-                        if (_savingType == SavingType.goalBased && hasContribution && _targetDate != null && (v == null || v.isEmpty)) {
-                          return null;
-                        }
-                        // Otherwise, standard validation applies.
-                        if (_savingType != SavingType.goalBased) return null;
-                        if (v == null || v.isEmpty) return l10n.errorEnterGoal;
-                        final n = _parseAmount(v);
-                        if (n == null) return l10n.errorInvalidNumber;
-                        if (n <= 0) return l10n.errorGoalPositive;
-                        return null;
-                      },
-                    ),
-                    // Display the calculated goal amount if applicable
-                    if (_calculatedGoalDisplay != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8.0),
-                        child: Text(
-                          _calculatedGoalDisplay!,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.primary),
-                        ),
-                      ),
-                    const SizedBox(height: 16),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(l10n.period),
-                      subtitle: Text(_targetDate == null ? 'Not set' : intl.DateFormat.yMMMd().format(_targetDate!)),
-                      trailing: const Icon(Icons.calendar_today),
-                      onTap: () => _selectDate(context),
-                    ),
-                    if (_requiredContributionDisplay != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8.0),
-                        child: Text(
-                          _requiredContributionDisplay!,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.primary),
-                        ),
-                      ),
-                  ],
-                )
+                        key: const ValueKey('goal-fields'),
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _goalAmountController,
+                            decoration: InputDecoration(
+                              labelText: l10n.savingGoalAmount,
+                              prefixText: _currencySymbol,
+                            ),
+                            keyboardType: const TextInputType.numberWithOptions(
+                                decimal: true),
+                            inputFormatters: [
+                              FilteringTextInputFormatter.allow(
+                                  RegExp(r'^\d*[,.]?\d*'))
+                            ],
+                            // --- **THE FIX IS HERE** ---
+                            validator: (v) {
+                              // Goal amount is NOT required if it can be calculated from the other two fields.
+                              final hasContribution =
+                                  (_parseAmount(_contributionController.text) ??
+                                          0) >
+                                      0;
+                              if (_savingType == SavingType.goalBased &&
+                                  hasContribution &&
+                                  _targetDate != null &&
+                                  (v == null || v.isEmpty)) {
+                                return null;
+                              }
+                              // Otherwise, standard validation applies.
+                              if (_savingType != SavingType.goalBased) {
+                                return null;
+                              }
+                              if (v == null || v.isEmpty) {
+                                return l10n.errorEnterGoal;
+                              }
+                              final n = _parseAmount(v);
+                              if (n == null) return l10n.errorInvalidNumber;
+                              if (n <= 0) return l10n.errorGoalPositive;
+                              return null;
+                            },
+                          ),
+                          // Display the calculated goal amount if applicable
+                          if (_calculatedGoalValue != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8.0),
+                              child: Text(
+                                l10n.goalWillBe(
+                                  formatAmount(_calculatedGoalValue!),
+                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary),
+                              ),
+                            ),
+                          const SizedBox(height: 16),
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(l10n.period),
+                            subtitle: Text(
+                              _targetDate == null
+                                  ? l10n.notSet
+                                  : intl.DateFormat.yMMMd()
+                                      .format(_targetDate!),
+                            ),
+                            trailing: const Icon(Icons.calendar_today),
+                            onTap: () => _selectDate(context),
+                          ),
+                          if (_requiredContributionValue != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8.0),
+                              child: Text(
+                                l10n.requiredPerMonth(
+                                  formatAmount(_requiredContributionValue!),
+                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary),
+                              ),
+                            ),
+                        ],
+                      )
                     : const SizedBox.shrink(key: ValueKey('no-goal')),
               ),
             ],
@@ -368,8 +428,11 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.cancel.toUpperCase())),
-        ElevatedButton(onPressed: _submitForm, child: Text(l10n.save.toUpperCase())),
+        TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.cancel.toUpperCase())),
+        ElevatedButton(
+            onPressed: _submitForm, child: Text(l10n.save.toUpperCase())),
       ],
     );
   }

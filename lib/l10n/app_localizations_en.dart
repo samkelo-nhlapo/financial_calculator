@@ -24,6 +24,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancel => 'Cancel';
 
   @override
+  String get closeAction => 'Close';
+
+  @override
   String get couldNotSaveData => 'Could not save data.';
 
   @override
@@ -161,6 +164,214 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savings => 'Savings';
 
   @override
+  String get settings => 'Settings';
+
+  @override
+  String get security => 'Security';
+
+  @override
+  String get secureAppOnStartup => 'Secure App on Startup';
+
+  @override
+  String get secureAppSubtitleAvailable =>
+      'Use fingerprint, face, or PIN to unlock';
+
+  @override
+  String get secureAppSubtitleUnavailable => 'No device security found';
+
+  @override
+  String get displayAndGeneral => 'Display & General';
+
+  @override
+  String get theme => 'Theme';
+
+  @override
+  String currentTheme(Object themeMode) {
+    return 'Current: $themeMode';
+  }
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get defaultCurrency => 'Default Currency';
+
+  @override
+  String get systemDefaultCurrency => 'System Default';
+
+  @override
+  String systemDefaultCurrencyWithCode(Object currencyCode) {
+    return 'System Default ($currencyCode)';
+  }
+
+  @override
+  String get selectCurrency => 'Select Currency';
+
+  @override
+  String currencySaved(Object currencyLabel) {
+    return 'Currency saved: $currencyLabel.';
+  }
+
+  @override
+  String get notificationsAndReminders => 'Notifications & Reminders';
+
+  @override
+  String get recurringIncomeReminder => 'Recurring Income Reminder';
+
+  @override
+  String get reminderDialogTitle => 'Set Reminder';
+
+  @override
+  String reminderDaysBefore(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days before',
+      one: '1 day before',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reminderDaysBeforePayday(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days before you get paid',
+      one: '1 day before you get paid',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reminderSaved(Object reminderText) {
+    return 'Reminder saved: $reminderText.';
+  }
+
+  @override
+  String get dataManagement => 'Data Management';
+
+  @override
+  String get exportBackup => 'Export Backup';
+
+  @override
+  String get exportBackupSubtitle =>
+      'Create a JSON copy of your finance data and settings.';
+
+  @override
+  String get restoreBackup => 'Restore Backup';
+
+  @override
+  String get restoreBackupSubtitle =>
+      'Replace current data and settings from a backup file.';
+
+  @override
+  String get backupExported => 'Backup file created.';
+
+  @override
+  String get encryptedBackupExported => 'Encrypted backup file created.';
+
+  @override
+  String backupExportFailed(Object error) {
+    return 'Could not create backup file: $error';
+  }
+
+  @override
+  String get backupRestored => 'Backup restored successfully.';
+
+  @override
+  String backupRestoredDetails(Object exportedAt, int itemCount) {
+    return 'Restored backup from $exportedAt with $itemCount active items.';
+  }
+
+  @override
+  String backupRestoreFailed(Object error) {
+    return 'Could not restore backup: $error';
+  }
+
+  @override
+  String get backupDecryptionFailed =>
+      'Could not decrypt backup. Check the passphrase and try again.';
+
+  @override
+  String get backupPreviewTitle => 'Preview Backup';
+
+  @override
+  String get backupPreviewMessage =>
+      'Review this backup before replacing your current data and settings.';
+
+  @override
+  String get backupPreviewFormat => 'Format';
+
+  @override
+  String get backupPreviewEncrypted => 'Encrypted';
+
+  @override
+  String get backupPreviewPlain => 'Plain JSON';
+
+  @override
+  String get backupPreviewExportedAt => 'Exported';
+
+  @override
+  String get backupPreviewAppVersion => 'App Version';
+
+  @override
+  String get backupPreviewSchemaVersion => 'Schema';
+
+  @override
+  String get backupPreviewRestoreAction => 'Restore Now';
+
+  @override
+  String get restoreBackupTitle => 'Restore Backup?';
+
+  @override
+  String get restoreBackupMessage =>
+      'This will replace your current data and saved settings. This action cannot be undone.';
+
+  @override
+  String get protectBackupTitle => 'Protect Backup';
+
+  @override
+  String get protectBackupMessage =>
+      'Enter a passphrase to encrypt this backup, or leave it blank to export plain JSON.';
+
+  @override
+  String get enterBackupPassphraseTitle => 'Encrypted Backup';
+
+  @override
+  String get enterBackupPassphraseMessage =>
+      'Enter the passphrase for this backup file.';
+
+  @override
+  String get backupPassphraseLabel => 'Backup Passphrase';
+
+  @override
+  String get confirmBackupPassphraseLabel => 'Confirm Passphrase';
+
+  @override
+  String get backupPassphraseRequired => 'Enter a passphrase.';
+
+  @override
+  String backupPassphraseTooShort(int minimumLength) {
+    return 'Passphrase must be at least $minimumLength characters.';
+  }
+
+  @override
+  String get backupPassphrasesDoNotMatch => 'Passphrases do not match.';
+
+  @override
+  String get continueAction => 'Continue';
+
+  @override
+  String get about => 'About';
+
+  @override
   String get selectDate => 'Select a date';
 
   @override
@@ -170,6 +381,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shareSummary => 'Share Summary';
 
   @override
+  String get shareReport => 'Share Report';
+
+  @override
+  String get shareUnavailableTitle => 'Sharing unavailable';
+
+  @override
+  String get reportShareText => 'Here is my financial summary report.';
+
+  @override
+  String get generatingPdfReport => 'Generating PDF report...';
+
+  @override
+  String get shareUnavailableOnPlatform =>
+      'Sharing is not available on this platform.';
+
+  @override
+  String get reportEmptyTitle => 'Nothing to export';
+
+  @override
+  String get reportEmptyMessage =>
+      'Add income, expenses, or savings before exporting a report.';
+
+  @override
+  String get reportExportFailedTitle => 'Report export failed';
+
+  @override
+  String errorGeneratingOrSharingPdf(Object error) {
+    return 'Error generating or sharing PDF: $error';
+  }
+
+  @override
   String get totalAmount => 'Total Amount';
 
   @override
@@ -177,4 +419,156 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weekly => 'Weekly';
+
+  @override
+  String get daily => 'Daily';
+
+  @override
+  String get darkMode => 'Dark Mode';
+
+  @override
+  String reminderSetForItem(Object itemName) {
+    return 'Reminder set for \'$itemName\'.';
+  }
+
+  @override
+  String reminderCouldNotScheduleForItem(Object itemName) {
+    return 'Could not schedule a reminder for \'$itemName\'.';
+  }
+
+  @override
+  String reminderFailed(Object error) {
+    return 'Failed to set reminder: $error';
+  }
+
+  @override
+  String get reminderNotScheduledTitle => 'Reminder not scheduled';
+
+  @override
+  String get reminderFailedTitle => 'Reminder failed';
+
+  @override
+  String get authenticationFailed => 'Authentication failed. Please try again.';
+
+  @override
+  String get authenticateFinanceReason =>
+      'Please authenticate to access your finances';
+
+  @override
+  String get securingSession => 'Securing Session...';
+
+  @override
+  String get retryLogin => 'Retry Login';
+
+  @override
+  String get deletedItems => 'Deleted Items';
+
+  @override
+  String get recycleBinEmpty => 'The recycle bin is empty.';
+
+  @override
+  String get backToOverview => 'Back to overview';
+
+  @override
+  String get restore => 'Restore';
+
+  @override
+  String itemRestored(Object itemName) {
+    return '\"$itemName\" restored.';
+  }
+
+  @override
+  String get noItemsInCategory => 'No items in this category.';
+
+  @override
+  String get general => 'General';
+
+  @override
+  String get goalBased => 'Goal-Based';
+
+  @override
+  String get notSet => 'Not set';
+
+  @override
+  String monthsToGoal(int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: '$months months to reach goal',
+      one: '1 month to reach goal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String requiredPerMonth(Object amount) {
+    return '$amount / month required';
+  }
+
+  @override
+  String goalWillBe(Object amount) {
+    return 'Goal will be $amount';
+  }
+
+  @override
+  String get addSaving => 'Add Saving';
+
+  @override
+  String get editSaving => 'Edit Saving';
+
+  @override
+  String get pdfReportTitle => 'Financial Summary Report';
+
+  @override
+  String pdfGeneratedOn(Object date) {
+    return 'Generated on $date';
+  }
+
+  @override
+  String pdfCurrencyLabel(Object currency) {
+    return 'Currency: $currency';
+  }
+
+  @override
+  String get incomeItems => 'Income Items';
+
+  @override
+  String get expenseItems => 'Expense Items';
+
+  @override
+  String get savingItems => 'Saving Items';
+
+  @override
+  String get totalIncome => 'Total Income';
+
+  @override
+  String get totalExpenses => 'Total Expenses';
+
+  @override
+  String get totalSavings => 'Total Savings';
+
+  @override
+  String get noItems => 'No items';
+
+  @override
+  String get recentlyDeletedItems => 'Recently Deleted Items';
+
+  @override
+  String get categoryLabel => 'Category';
+
+  @override
+  String get payoffLabel => 'Payoff';
+
+  @override
+  String get notificationUpcomingIncomeTitle => 'Upcoming Income';
+
+  @override
+  String notificationIncomeDueTomorrow(Object incomeName) {
+    return 'Your recurring income \'$incomeName\' is due tomorrow.';
+  }
+
+  @override
+  String notificationIncomeDueInDays(Object incomeName, int days) {
+    return 'Your recurring income \'$incomeName\' is due in $days days.';
+  }
 }
