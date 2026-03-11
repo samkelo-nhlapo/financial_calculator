@@ -26,7 +26,7 @@ void main() {
       expect(find.text(testTitle), findsOneWidget);
     });
 
-    testWidgets('should apply the primaryContainer color from the theme', (WidgetTester tester) async {
+    testWidgets('should render a transparent background', (WidgetTester tester) async {
       await tester.pumpWidget(
         createTestableWidget(
           child: const ThemedAppBar(title: 'Theme Test'),
@@ -35,7 +35,7 @@ void main() {
 
       final appBar = tester.widget<AppBar>(find.byType(AppBar));
 
-      expect(appBar.backgroundColor, AppThemes.lightTheme.colorScheme.primaryContainer);
+      expect(appBar.backgroundColor, Colors.transparent);
     });
 
     testWidgets('should display and respond to an action button tap', (WidgetTester tester) async {

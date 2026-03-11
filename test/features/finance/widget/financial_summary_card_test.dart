@@ -41,7 +41,7 @@ void main() {
 
       expect(find.text(l10n.disposableIncome), findsOneWidget);
       expect(find.textContaining('1,550.75'), findsOneWidget);
-      expect(gradient.colors.first, Colors.green.shade400);
+      expect(gradient.colors.first, const Color(0x5922C55E));
     });
 
     testWidgets('should display title, negative amount, and use red gradient',
@@ -63,7 +63,7 @@ void main() {
       expect(amountTextWidget.data, contains('250.00'));
       expect(amountTextWidget.data, contains(RegExp(r'[-()]')));
 
-      expect(gradient.colors.first, Colors.red.shade400);
+      expect(gradient.colors.first, const Color(0x59EF4444));
     });
 
     testWidgets('should display zero amount, and use green gradient',
@@ -79,7 +79,7 @@ void main() {
 
       expect(find.text(l10n.disposableIncome), findsOneWidget);
       expect(find.textContaining('0.00'), findsOneWidget);
-      expect(gradient.colors.first, Colors.green.shade400);
+      expect(gradient.colors.first, const Color(0x5922C55E));
     });
 
     testWidgets('should call onTap callback when the card is tapped',

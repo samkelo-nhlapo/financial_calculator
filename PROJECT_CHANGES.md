@@ -68,6 +68,14 @@ This file tracks technical cleanup, upgrades, and follow-up work for the project
 - Replaced notification failure snackbars with dialogs and kept success confirmations.
 - Added a richer empty-state for the deleted-items history with a return action.
 - Expanded Settings backup widget tests to cover empty passphrase, minimum length validation, and required passphrase prompts.
+- Added backup schema v3 migration scaffolding and legacy v2 migration coverage.
+- Switched backup restore failure handling to explicit error dialogs.
+- Applied a glassmorphism UI treatment across the main finance panels, result card, auth, settings, and history screens.
+- Wrapped primary screens in a glass background layer and made scaffolds transparent to surface the new gradient/orb backdrop.
+- Restyled income, expense, and savings panels to use translucent glass containers and updated amount badges.
+- Updated the disposable income summary card to a glass gradient design and refreshed its widget tests.
+- Refined the glass styling with layered highlights, crisper app bar glass, and softened background gradients.
+- Replaced all AlertDialogs with glass dialogs for a consistent frosted look across add/edit flows and settings.
 
 ### Verification Target
 

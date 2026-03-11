@@ -15,6 +15,8 @@ import '../../../core/config/app_metadata.dart';
 import '../../../core/services/local_storage_service.dart';
 import '../../../core/services/theme_service.dart';
 import '../../../core/utils/currency_helper.dart';
+import '../../../core/widgets/glass_background.dart';
+import '../../../core/widgets/glass_dialog.dart';
 import '../../../core/widgets/themed_app_bar.dart';
 import '../models/expense_item.dart';
 import '../models/saving_item.dart';
@@ -50,7 +52,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     final l10n = AppLocalizations.of(context)!;
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => GlassDialog(
         title: Text(title),
         content: Text(message),
         actions: [
@@ -327,150 +329,153 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     final locale = CurrencyHelper.deviceLocale;
     final currencyCode = context.watch<LocalStorageService>().getCurrencyCode();
 
-    return Scaffold(
-      appBar: ThemedAppBar(
-        title: AppMetadata.appName,
-        actions: [
-          PopupMenuButton<String>(
-            onSelected: (value) {
-              switch (value) {
-                case 'share':
-                  _sharePdfReport();
-                  break;
-                case 'history':
-                  _openHistoryScreen();
-                  break;
-                case 'settings':
-                  _openSettingsScreen();
-                  break;
-              }
-            },
-            itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-              PopupMenuItem<String>(
-                value: 'share',
-                child: ListTile(
-                  leading: const Icon(Icons.share),
-                  title: Text(l10n.shareReport),
+    return GlassBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: ThemedAppBar(
+          title: AppMetadata.appName,
+          actions: [
+            PopupMenuButton<String>(
+              onSelected: (value) {
+                switch (value) {
+                  case 'share':
+                    _sharePdfReport();
+                    break;
+                  case 'history':
+                    _openHistoryScreen();
+                    break;
+                  case 'settings':
+                    _openSettingsScreen();
+                    break;
+                }
+              },
+              itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+                PopupMenuItem<String>(
+                  value: 'share',
+                  child: ListTile(
+                    leading: const Icon(Icons.share),
+                    title: Text(l10n.shareReport),
+                  ),
                 ),
-              ),
-              PopupMenuItem<String>(
-                value: 'history',
-                child: ListTile(
-                  leading: const Icon(Icons.history),
-                  title: Text(l10n.deletedItems),
+                PopupMenuItem<String>(
+                  value: 'history',
+                  child: ListTile(
+                    leading: const Icon(Icons.history),
+                    title: Text(l10n.deletedItems),
+                  ),
                 ),
-              ),
-              PopupMenuItem<String>(
-                value: 'settings',
-                child: ListTile(
-                  leading: const Icon(Icons.settings),
-                  title: Text(l10n.settings),
+                PopupMenuItem<String>(
+                  value: 'settings',
+                  child: ListTile(
+                    leading: const Icon(Icons.settings),
+                    title: Text(l10n.settings),
+                  ),
                 ),
-              ),
-              const PopupMenuDivider(),
-              PopupMenuItem<String>(
-                enabled: false,
-                child: StatefulBuilder(
-                  builder: (BuildContext context, StateSetter setState) {
-                    return ListTile(
-                      leading: Icon(themeService.themeMode == ThemeMode.dark
-                          ? Icons.dark_mode
-                          : Icons.light_mode),
-                      title: Text(l10n.darkMode),
-                      trailing: Switch(
-                        value: themeService.themeMode == ThemeMode.dark,
-                        onChanged: (bool value) {
-                          setState(() {
-                            themeService.setTheme(
-                                value ? ThemeMode.dark : ThemeMode.light);
-                          });
-                        },
-                      ),
-                    );
-                  },
-                ),
-              )
-            ],
-          ),
-        ],
-      ),
-      body: Consumer<FinanceModel>(
-        builder: (context, model, child) {
-          if (model.isLoading) {
-            return const Center(child: CircularProgressIndicator());
-          }
+                const PopupMenuDivider(),
+                PopupMenuItem<String>(
+                  enabled: false,
+                  child: StatefulBuilder(
+                    builder: (BuildContext context, StateSetter setState) {
+                      return ListTile(
+                        leading: Icon(themeService.themeMode == ThemeMode.dark
+                            ? Icons.dark_mode
+                            : Icons.light_mode),
+                        title: Text(l10n.darkMode),
+                        trailing: Switch(
+                          value: themeService.themeMode == ThemeMode.dark,
+                          onChanged: (bool value) {
+                            setState(() {
+                              themeService.setTheme(
+                                  value ? ThemeMode.dark : ThemeMode.light);
+                            });
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                )
+              ],
+            ),
+          ],
+        ),
+        body: Consumer<FinanceModel>(
+          builder: (context, model, child) {
+            if (model.isLoading) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-          return Column(
-            children: [
-              Expanded(
-                child: ListView(
-                  padding: EdgeInsets.zero,
-                  children: [
-                    const SizedBox(height: 10),
-                    IncomePanel(
-                      incomes: model.incomes,
-                      onAdd: () => _addItem<TransactionItem>(
-                        title: l10n.addIncome,
-                        onSave: (item) => model.addIncome(item),
+            return Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: EdgeInsets.zero,
+                    children: [
+                      const SizedBox(height: 10),
+                      IncomePanel(
+                        incomes: model.incomes,
+                        onAdd: () => _addItem<TransactionItem>(
+                          title: l10n.addIncome,
+                          onSave: (item) => model.addIncome(item),
+                        ),
+                        onDelete: (item) => model.deleteIncome(item),
+                        onEdit: (item) => _editItem<TransactionItem>(
+                          title: l10n.editIncome,
+                          itemToEdit: item,
+                          onSave: model.updateItem,
+                        ),
+                        locale: locale,
+                        currencyCode: currencyCode,
                       ),
-                      onDelete: (item) => model.deleteIncome(item),
-                      onEdit: (item) => _editItem<TransactionItem>(
-                        title: l10n.editIncome,
-                        itemToEdit: item,
-                        onSave: model.updateItem,
+                      const SizedBox(height: 16),
+                      ExpensePanel(
+                        expenses: model.expenses,
+                        onAdd: () => _addItem<ExpenseItem>(
+                          title: l10n.addExpense,
+                          onSave: (item) => model.addExpense(item),
+                        ),
+                        onDelete: (item) => model.deleteExpense(item),
+                        onEdit: (item) => _editItem<ExpenseItem>(
+                          title: l10n.editExpense,
+                          itemToEdit: item,
+                          onSave: model.updateItem,
+                        ),
+                        locale: locale,
+                        currencyCode: currencyCode,
                       ),
-                      locale: locale,
-                      currencyCode: currencyCode,
-                    ),
-                    const SizedBox(height: 16),
-                    ExpensePanel(
-                      expenses: model.expenses,
-                      onAdd: () => _addItem<ExpenseItem>(
-                        title: l10n.addExpense,
-                        onSave: (item) => model.addExpense(item),
+                      const SizedBox(height: 16),
+                      SavingPanel(
+                        savings: model.savings,
+                        onAdd: () => _addItem<SavingItem>(
+                          title: l10n.addSaving,
+                          onSave: (item) => model.addSaving(item),
+                        ),
+                        onDelete: (item) => model.deleteSaving(item),
+                        onEdit: (item) => _editItem<SavingItem>(
+                          title: l10n.editSaving,
+                          itemToEdit: item,
+                          onSave: model.updateItem,
+                        ),
+                        locale: locale,
+                        currencyCode: currencyCode,
                       ),
-                      onDelete: (item) => model.deleteExpense(item),
-                      onEdit: (item) => _editItem<ExpenseItem>(
-                        title: l10n.editExpense,
-                        itemToEdit: item,
-                        onSave: model.updateItem,
-                      ),
-                      locale: locale,
-                      currencyCode: currencyCode,
-                    ),
-                    const SizedBox(height: 16),
-                    SavingPanel(
-                      savings: model.savings,
-                      onAdd: () => _addItem<SavingItem>(
-                        title: l10n.addSaving,
-                        onSave: (item) => model.addSaving(item),
-                      ),
-                      onDelete: (item) => model.deleteSaving(item),
-                      onEdit: (item) => _editItem<SavingItem>(
-                        title: l10n.editSaving,
-                        itemToEdit: item,
-                        onSave: model.updateItem,
-                      ),
-                      locale: locale,
-                      currencyCode: currencyCode,
-                    ),
-                    const SizedBox(height: 80), // Space at the bottom
-                  ],
+                      const SizedBox(height: 80), // Space at the bottom
+                    ],
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 16.0),
-                child: ResultCard(
-                  amount: model.disposableIncome,
-                  isPositive: model.disposableIncome >= 0,
-                  locale: locale,
-                  currencyCode: currencyCode,
-                  onTap: _showSummaryDialog,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 16.0),
+                  child: ResultCard(
+                    amount: model.disposableIncome,
+                    isPositive: model.disposableIncome >= 0,
+                    locale: locale,
+                    currencyCode: currencyCode,
+                    onTap: _showSummaryDialog,
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }

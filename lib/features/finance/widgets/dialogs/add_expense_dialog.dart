@@ -4,6 +4,7 @@ import 'package:intl/intl.dart' as intl;
 import 'package:financial_calculator/l10n/app_localizations.dart';
 import '../../models/expense_item.dart';
 import 'package:financial_calculator/core/utils/currency_helper.dart';
+import 'package:financial_calculator/core/widgets/glass_dialog.dart';
 
 typedef OnSaveExpense = void Function(ExpenseItem item);
 
@@ -108,7 +109,7 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
       widget.locale,
       widget.currencyCode,
     );
-    return AlertDialog(
+    return GlassDialog(
       title: Text(widget.title),
       content: SingleChildScrollView(
         child: Form(

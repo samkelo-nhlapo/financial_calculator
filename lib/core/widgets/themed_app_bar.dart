@@ -1,6 +1,8 @@
 // This is a custom AppBar widget that's styled to match our app's theme.
 // By using this widget, we can make sure all our app bars look the same
 // without having to style them individually every time.
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 // It implements `PreferredSizeWidget` because AppBar needs to know how tall it should be.
@@ -18,14 +20,69 @@ class ThemedAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return AppBar(
       // The main title text.
       title: Text(title),
       // We set the background color using the theme. This color will change
       // depending on whether the app is in light or dark mode.
-      backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
       // These are the action buttons on the right.
       actions: actions,
+      flexibleSpace: ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: isDark
+                    ? [
+                        colorScheme.surface.withOpacity(0.75),
+                        colorScheme.surface.withOpacity(0.45),
+                        colorScheme.surfaceTint.withOpacity(0.15),
+                      ]
+                    : [
+                        Colors.white.withOpacity(0.85),
+                        colorScheme.surfaceTint.withOpacity(0.4),
+                        colorScheme.surface.withOpacity(0.2),
+                      ],
+                stops: const [0.0, 0.55, 1.0],
+              ),
+              border: Border(
+                bottom: BorderSide(
+                  color: Colors.white.withOpacity(isDark ? 0.12 : 0.4),
+                ),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(isDark ? 0.4 : 0.08),
+                  blurRadius: 20,
+                  offset: const Offset(0, 12),
+                ),
+              ],
+            ),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: Container(
+                height: 6,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Colors.white.withOpacity(isDark ? 0.12 : 0.5),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 

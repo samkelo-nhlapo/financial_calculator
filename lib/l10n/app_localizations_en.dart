@@ -296,8 +296,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get backupRestoreFailedTitle => 'Restore failed';
+
+  @override
+  String get backupDecryptionFailedTitle => 'Decryption failed';
+
+  @override
   String get backupDecryptionFailed =>
       'Could not decrypt backup. Check the passphrase and try again.';
+
+  @override
+  String get backupPassphraseRequiredTitle => 'Passphrase required';
 
   @override
   String get backupPreviewTitle => 'Preview Backup';

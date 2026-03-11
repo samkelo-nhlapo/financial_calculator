@@ -96,7 +96,7 @@ class AppBackup {
     required this.deletedItems,
   });
 
-  static const int currentSchemaVersion = 2;
+  static const int currentSchemaVersion = 3;
   static const int oldestSupportedSchemaVersion = 1;
 
   final int schemaVersion;
@@ -185,6 +185,10 @@ class AppBackup {
           migrated = _migrateV1ToV2(migrated);
           currentVersion = 2;
           break;
+        case 2:
+          migrated = _migrateV2ToV3(migrated);
+          currentVersion = 3;
+          break;
         default:
           throw FormatException(
             'No migration path for backup schema version: $currentVersion',
@@ -221,6 +225,26 @@ class AppBackup {
         ),
       },
     };
+  }
+
+  static Map<String, dynamic> _migrateV2ToV3(Map<String, dynamic> json) {
+    final migrated = Map<String, dynamic>.from(json);
+    final rawMetadata = migrated['metadata'];
+    if (rawMetadata is Map) {
+      final metadata = Map<String, dynamic>.from(rawMetadata);
+      if (metadata['exportedAt'] == null ||
+          (metadata['exportedAt'] as String).trim().isEmpty) {
+        metadata['exportedAt'] = DateTime.now().toIso8601String();
+      }
+      if (metadata['appName'] == null ||
+          (metadata['appName'] as String).trim().isEmpty) {
+        metadata['appName'] = AppMetadata.appName;
+      }
+      migrated['metadata'] = metadata;
+    }
+
+    migrated['schemaVersion'] = 3;
+    return migrated;
   }
 
   static List<dynamic> _copyList(dynamic value) {

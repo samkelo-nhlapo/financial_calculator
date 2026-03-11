@@ -11,6 +11,9 @@ import '../../../core/services/auth_service.dart';
 import '../../../core/services/backup_service.dart';
 import '../../../core/services/local_storage_service.dart';
 import '../../../core/services/theme_service.dart';
+import '../../../core/widgets/glass_background.dart';
+import '../../../core/widgets/glass_container.dart';
+import '../../../core/widgets/glass_dialog.dart';
 import '../../../core/widgets/themed_app_bar.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -64,6 +67,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Widget _buildSection(
+    BuildContext context, {
+    required String title,
+    required List<Widget> children,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: GlassContainer(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: colorScheme.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
+            ),
+            for (int i = 0; i < children.length; i++) ...[
+              if (i > 0)
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  indent: 16,
+                  endIndent: 16,
+                  color: colorScheme.onSurface.withOpacity(0.08),
+                ),
+              children[i],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<bool> _showRestorePreviewDialog(
     BuildContext context,
     BackupPreview preview,
@@ -77,7 +120,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) {
-            return AlertDialog(
+            return GlassDialog(
               title: Text(l10n.backupPreviewTitle),
               content: SizedBox(
                 width: 420,
@@ -315,26 +358,53 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return;
       }
 
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.backupDecryptionFailed)),
+      await _showErrorDialog(
+        context,
+        title: l10n.backupDecryptionFailedTitle,
+        message: l10n.backupDecryptionFailed,
       );
     } on BackupPassphraseRequiredException {
       if (!mounted) {
         return;
       }
 
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.backupPassphraseRequired)),
+      await _showErrorDialog(
+        context,
+        title: l10n.backupPassphraseRequiredTitle,
+        message: l10n.backupPassphraseRequired,
       );
     } catch (error) {
       if (!mounted) {
         return;
       }
 
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.backupRestoreFailed('$error'))),
+      await _showErrorDialog(
+        context,
+        title: l10n.backupRestoreFailedTitle,
+        message: l10n.backupRestoreFailed('$error'),
       );
     }
+  }
+
+  Future<void> _showErrorDialog(
+    BuildContext context, {
+    required String title,
+    required String message,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => GlassDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.closeAction),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showReminderDaySelectionDialog(
@@ -349,7 +419,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showDialog(
       context: context,
       builder: (BuildContext dialogContext) {
-        return AlertDialog(
+        return GlassDialog(
           title: Text(l10n.reminderDialogTitle),
           content: SizedBox(
             width: double.minPositive,
@@ -404,7 +474,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showDialog(
       context: context,
       builder: (dialogContext) {
-        return AlertDialog(
+        return GlassDialog(
           title: Text(l10n.selectCurrency),
           content: SizedBox(
             width: double.minPositive,
@@ -518,149 +588,145 @@ class _SettingsScreenState extends State<SettingsScreen> {
           )
         : '${CurrencyHelper.currencyDisplayName(selectedCurrencyCode)} ($selectedCurrencyCode)';
 
-    return Scaffold(
-      appBar: ThemedAppBar(
-        title: l10n.settings,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 16.0),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(
-              l10n.security,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
-            ),
-          ),
-          FutureBuilder<bool>(
-            future: authService.canAuthenticate(),
-            builder: (context, snapshot) {
-              final bool canUseAuth = snapshot.data ?? false;
+    return GlassBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: ThemedAppBar(
+          title: l10n.settings,
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          children: [
+            _buildSection(
+              context,
+              title: l10n.security,
+              children: [
+                FutureBuilder<bool>(
+                  future: authService.canAuthenticate(),
+                  builder: (context, snapshot) {
+                    final bool canUseAuth = snapshot.data ?? false;
 
-              return SwitchListTile(
-                secondary: const Icon(Icons.fingerprint),
-                title: Text(l10n.secureAppOnStartup),
-                subtitle: Text(canUseAuth
-                    ? l10n.secureAppSubtitleAvailable
-                    : l10n.secureAppSubtitleUnavailable),
-                value: localStorage.isAuthEnabled() && canUseAuth,
-                onChanged: canUseAuth
-                    ? (bool value) {
-                        localStorage.setAuthEnabled(value);
-                      }
-                    : null,
-              );
-            },
-          ),
-          const Divider(indent: 16, endIndent: 16),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Text(
-              l10n.displayAndGeneral,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.bold,
+                    return SwitchListTile(
+                      contentPadding:
+                          const EdgeInsets.symmetric(horizontal: 16),
+                      secondary: const Icon(Icons.fingerprint),
+                      title: Text(l10n.secureAppOnStartup),
+                      subtitle: Text(canUseAuth
+                          ? l10n.secureAppSubtitleAvailable
+                          : l10n.secureAppSubtitleUnavailable),
+                      value: localStorage.isAuthEnabled() && canUseAuth,
+                      onChanged: canUseAuth
+                          ? (bool value) {
+                              localStorage.setAuthEnabled(value);
+                            }
+                          : null,
+                    );
+                  },
+                ),
+              ],
+            ),
+            _buildSection(
+              context,
+              title: l10n.displayAndGeneral,
+              children: [
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                  leading: Icon(
+                    themeService.themeMode == ThemeMode.dark
+                        ? Icons.dark_mode_outlined
+                        : Icons.light_mode_outlined,
                   ),
-            ),
-          ),
-          ListTile(
-            leading: Icon(
-              themeService.themeMode == ThemeMode.dark
-                  ? Icons.dark_mode_outlined
-                  : Icons.light_mode_outlined,
-            ),
-            title: Text(l10n.theme),
-            subtitle: Text(
-              l10n.currentTheme(
-                _localizedThemeModeName(l10n, themeService.themeMode),
-              ),
-            ),
-            trailing: Switch(
-              value: themeService.themeMode == ThemeMode.dark,
-              onChanged: (value) {
-                themeService.setTheme(value ? ThemeMode.dark : ThemeMode.light);
-              },
-            ),
-          ),
-          const Divider(indent: 16, endIndent: 16),
-          ListTile(
-            leading: const Icon(Icons.monetization_on_outlined),
-            title: Text(l10n.defaultCurrency),
-            subtitle: Text(currentCurrencyLabel),
-            onTap: () {
-              _showCurrencySelectionDialog(
-                context,
-                localStorage,
-                selectedCurrencyCode,
-              );
-            },
-          ),
-          const Divider(indent: 16, endIndent: 16),
-          Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-            child: Text(
-              l10n.notificationsAndReminders,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.bold,
+                  title: Text(l10n.theme),
+                  subtitle: Text(
+                    l10n.currentTheme(
+                      _localizedThemeModeName(l10n, themeService.themeMode),
+                    ),
                   ),
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.calendar_today_outlined),
-            title: Text(l10n.recurringIncomeReminder),
-            subtitle: Text(
-              l10n.reminderDaysBeforePayday(selectedReminderDays),
-            ),
-            onTap: () {
-              _showReminderDaySelectionDialog(
-                context,
-                localStorage,
-                selectedReminderDays,
-              );
-            },
-          ),
-          const Divider(indent: 16, endIndent: 16),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Text(
-              l10n.dataManagement,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.bold,
+                  trailing: Switch(
+                    value: themeService.themeMode == ThemeMode.dark,
+                    onChanged: (value) {
+                      themeService.setTheme(
+                          value ? ThemeMode.dark : ThemeMode.light);
+                    },
                   ),
+                ),
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                  leading: const Icon(Icons.monetization_on_outlined),
+                  title: Text(l10n.defaultCurrency),
+                  subtitle: Text(currentCurrencyLabel),
+                  onTap: () {
+                    _showCurrencySelectionDialog(
+                      context,
+                      localStorage,
+                      selectedCurrencyCode,
+                    );
+                  },
+                ),
+              ],
             ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.upload_file_outlined),
-            title: Text(l10n.exportBackup),
-            subtitle: Text(l10n.exportBackupSubtitle),
-            onTap: () => _exportBackup(context),
-          ),
-          ListTile(
-            leading: const Icon(Icons.settings_backup_restore_outlined),
-            title: Text(l10n.restoreBackup),
-            subtitle: Text(l10n.restoreBackupSubtitle),
-            onTap: () => _restoreBackup(context),
-          ),
-          const Divider(indent: 16, endIndent: 16),
-          ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: Text(l10n.about),
-            onTap: () {
-              showAboutDialog(
-                context: context,
-                applicationName: AppMetadata.appName,
-                applicationVersion: AppMetadata.appVersion,
-                applicationLegalese: AppMetadata.appLegalese,
-              );
-            },
-          ),
-        ],
+            _buildSection(
+              context,
+              title: l10n.notificationsAndReminders,
+              children: [
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                  leading: const Icon(Icons.calendar_today_outlined),
+                  title: Text(l10n.recurringIncomeReminder),
+                  subtitle: Text(
+                    l10n.reminderDaysBeforePayday(selectedReminderDays),
+                  ),
+                  onTap: () {
+                    _showReminderDaySelectionDialog(
+                      context,
+                      localStorage,
+                      selectedReminderDays,
+                    );
+                  },
+                ),
+              ],
+            ),
+            _buildSection(
+              context,
+              title: l10n.dataManagement,
+              children: [
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                  leading: const Icon(Icons.upload_file_outlined),
+                  title: Text(l10n.exportBackup),
+                  subtitle: Text(l10n.exportBackupSubtitle),
+                  onTap: () => _exportBackup(context),
+                ),
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                  leading: const Icon(Icons.settings_backup_restore_outlined),
+                  title: Text(l10n.restoreBackup),
+                  subtitle: Text(l10n.restoreBackupSubtitle),
+                  onTap: () => _restoreBackup(context),
+                ),
+              ],
+            ),
+            _buildSection(
+              context,
+              title: l10n.about,
+              children: [
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                  leading: const Icon(Icons.info_outline),
+                  title: Text(l10n.about),
+                  onTap: () {
+                    showAboutDialog(
+                      context: context,
+                      applicationName: AppMetadata.appName,
+                      applicationVersion: AppMetadata.appVersion,
+                      applicationLegalese: AppMetadata.appLegalese,
+                    );
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -752,7 +818,7 @@ class _BackupPassphraseDialogState extends State<_BackupPassphraseDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return GlassDialog(
       title: Text(widget.title),
       content: SizedBox(
         width: 360,

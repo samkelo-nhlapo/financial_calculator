@@ -131,12 +131,15 @@
     }
   },
   "backupRestoreFailed": "Could not restore backup: {error}",
+  "backupRestoreFailedTitle": "Restore failed",
   "@backupRestoreFailed": {
     "placeholders": {
       "error": {}
     }
   },
+  "backupDecryptionFailedTitle": "Decryption failed",
   "backupDecryptionFailed": "Could not decrypt backup. Check the passphrase and try again.",
+  "backupPassphraseRequiredTitle": "Passphrase required",
   "backupPreviewTitle": "Preview Backup",
   "backupPreviewMessage": "Review this backup before replacing your current data and settings.",
   "backupPreviewFormat": "Format",

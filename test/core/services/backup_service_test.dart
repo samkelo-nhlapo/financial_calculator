@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:financial_calculator/core/config/app_metadata.dart';
 import 'package:financial_calculator/core/models/app_backup.dart';
 import 'package:financial_calculator/core/models/backup_preview.dart';
 import 'package:financial_calculator/core/models/encrypted_backup_envelope.dart';
@@ -87,6 +88,29 @@ const _legacySchemaV1BackupJson = '''
         "deletedAt": "2026-02-01T09:00:00.000"
       }
     ]
+  }
+}
+''';
+
+const _legacySchemaV2BackupJsonMissingMetadataFields = '''
+{
+  "schemaVersion": 2,
+  "metadata": {
+    "appName": "",
+    "appVersion": "1.0.0",
+    "exportedAt": ""
+  },
+  "settings": {
+    "authEnabled": false,
+    "recurringIncomeReminderDays": 3,
+    "currencyCode": "usd",
+    "themeMode": "system"
+  },
+  "data": {
+    "incomes": [],
+    "expenses": [],
+    "savings": [],
+    "deletedItems": []
   }
 }
 ''';
@@ -236,6 +260,18 @@ void main() {
       expect(decoded.settings.currencyCode, 'GBP');
       expect(decoded.incomes.single.name, 'Salary');
       expect(decoded.deletedItems.single.item.name, 'Old Job');
+    });
+
+    test('decodeBackup migrates legacy schema v2 backups to schema v3',
+        () async {
+      final decoded = await backupService.decodeBackup(
+        _legacySchemaV2BackupJsonMissingMetadataFields,
+      );
+
+      expect(decoded.schemaVersion, AppBackup.currentSchemaVersion);
+      expect(decoded.metadata.appName, AppMetadata.appName);
+      expect(decoded.metadata.appVersion, '1.0.0');
+      expect(decoded.metadata.exportedAt, isNotNull);
     });
 
     test('loadBackupPreview reports plain legacy backup details', () async {

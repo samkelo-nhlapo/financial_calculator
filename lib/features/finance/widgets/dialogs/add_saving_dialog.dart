@@ -4,6 +4,7 @@ import 'package:intl/intl.dart' as intl;
 import 'package:financial_calculator/l10n/app_localizations.dart';
 import '../../models/saving_item.dart';
 import 'package:financial_calculator/core/utils/currency_helper.dart';
+import 'package:financial_calculator/core/widgets/glass_dialog.dart';
 
 typedef OnSaveSaving = void Function(SavingItem item);
 
@@ -245,7 +246,7 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
       );
     }
 
-    return AlertDialog(
+    return GlassDialog(
       title: Text(widget.title),
       content: SingleChildScrollView(
         child: Form(

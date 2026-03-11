@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:financial_calculator/core/utils/currency_helper.dart';
+import 'package:financial_calculator/core/widgets/glass_container.dart';
 import '../../../l10n/app_localizations.dart';
 
 class ResultCard extends StatelessWidget {
@@ -25,46 +26,53 @@ class ResultCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final textColor = Theme.of(context).colorScheme.onSurface;
+    final gradient = LinearGradient(
+      colors: isPositive
+          ? const [Color(0x5922C55E), Color(0x2E16A34A)]
+          : const [Color(0x59EF4444), Color(0x2EF97316)],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    );
 
     return GestureDetector(
       onTap: onTap,
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        elevation: 4,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: GlassContainer(
+        borderRadius: BorderRadius.circular(20),
+        blur: 22,
+        opacity: 0.12,
+        borderOpacity: 0.35,
         child: Container(
           key: const Key('result_card_container'),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: isPositive
-                  ? [Colors.green.shade400, Colors.green.shade600]
-                  : [Colors.red.shade400, Colors.red.shade600],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            gradient: gradient,
+            borderRadius: BorderRadius.circular(20),
           ),
-          child: ListTile(
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-            title: Text(
-              l10n.disposableIncome,
-              style: const TextStyle(
-                fontSize: 18,
-                color: Colors.white,
-                fontWeight: FontWeight.w500,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                l10n.disposableIncome,
+                style: TextStyle(
+                  fontSize: 16,
+                  color: textColor.withOpacity(0.85),
+                  fontWeight: FontWeight.w600,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
-            ),
-            subtitle: Text(
-              _formatCurrency(amount, locale),
-              key: const Key('result_card_amount'),
-              style: const TextStyle(
-                fontSize: 38,
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
+              const SizedBox(height: 6),
+              Text(
+                _formatCurrency(amount, locale),
+                key: const Key('result_card_amount'),
+                style: TextStyle(
+                  fontSize: 36,
+                  color: textColor,
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
-            ),
+            ],
           ),
         ),
       ),

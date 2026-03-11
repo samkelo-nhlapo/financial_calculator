@@ -3,6 +3,9 @@ import 'package:financial_calculator/features/finance/models/category.dart';
 import 'package:financial_calculator/features/finance/models/financial_model.dart';
 import 'package:financial_calculator/core/services/local_storage_service.dart';
 import 'package:financial_calculator/core/utils/currency_helper.dart';
+import 'package:financial_calculator/core/widgets/glass_background.dart';
+import 'package:financial_calculator/core/widgets/glass_container.dart';
+import 'package:financial_calculator/core/widgets/themed_app_bar.dart';
 import 'package:financial_calculator/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -23,43 +26,54 @@ class HistoryScreen extends StatelessWidget {
       currencyCode,
     );
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.deletedItems),
+    return GlassBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: ThemedAppBar(
+          title: l10n.deletedItems,
+        ),
+        body: deletedItems.isEmpty
+            ? _buildEmptyState(context, l10n)
+            : ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                itemCount: deletedItems.length,
+                itemBuilder: (context, index) {
+                  final deletedItem = deletedItems[index];
+                  final FinancialItem item = deletedItem.item;
+
+                  return GlassContainer(
+                    padding: EdgeInsets.zero,
+                    child: ListTile(
+                      leading: Icon(
+                        item.icon,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      title: Text(item.name),
+                      subtitle: Text(
+                        '${_categoryLabel(l10n, deletedItem.category)} • ${currencyFormat.format(item.amount)}',
+                      ),
+                      trailing: FilledButton.icon(
+                        icon: const Icon(Icons.restore_from_trash),
+                        label: Text(l10n.restore),
+                        onPressed: () {
+                          financeModel.restoreItem(deletedItem);
+
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              SnackBar(
+                                content: Text(l10n.itemRestored(item.name)),
+                                duration: const Duration(seconds: 2),
+                              ),
+                            );
+                        },
+                      ),
+                    ),
+                  );
+                },
+                separatorBuilder: (context, index) => const SizedBox(height: 12),
+              ),
       ),
-      body: deletedItems.isEmpty
-          ? _buildEmptyState(context, l10n)
-          : ListView.builder(
-              itemCount: deletedItems.length,
-              itemBuilder: (context, index) {
-                final deletedItem = deletedItems[index];
-                final FinancialItem item = deletedItem.item;
-
-                return ListTile(
-                  leading: Icon(item.icon),
-                  title: Text(item.name),
-                  subtitle: Text(
-                    '${_categoryLabel(l10n, deletedItem.category)} • ${currencyFormat.format(item.amount)}',
-                  ),
-                  trailing: ElevatedButton.icon(
-                    icon: const Icon(Icons.restore_from_trash),
-                    label: Text(l10n.restore),
-                    onPressed: () {
-                      financeModel.restoreItem(deletedItem);
-
-                      ScaffoldMessenger.of(context)
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(
-                          SnackBar(
-                            content: Text(l10n.itemRestored(item.name)),
-                            duration: const Duration(seconds: 2),
-                          ),
-                        );
-                    },
-                  ),
-                );
-              },
-            ),
     );
   }
 
@@ -68,28 +82,31 @@ class HistoryScreen extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.history,
-              size: 64,
-              color: colorScheme.primary,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l10n.recycleBinEmpty,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: Colors.grey,
-                  ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 20),
-            FilledButton(
-              onPressed: () => Navigator.of(context).maybePop(),
-              child: Text(l10n.backToOverview),
-            ),
-          ],
+        child: GlassContainer(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.history,
+                size: 64,
+                color: colorScheme.primary,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                l10n.recycleBinEmpty,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: colorScheme.onSurface.withOpacity(0.7),
+                    ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              FilledButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+                child: Text(l10n.backToOverview),
+              ),
+            ],
+          ),
         ),
       ),
     );

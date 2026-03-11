@@ -61,6 +61,13 @@ flutter:
     - assets/fonts/NotoSans-Bold.ttf
     - assets/fonts/NOTO_LICENSE.txt
 
+  fonts:
+    - family: NotoSans
+      fonts:
+        - asset: assets/fonts/NotoSans-Regular.ttf
+        - asset: assets/fonts/NotoSans-Bold.ttf
+          weight: 700
+
 # --- FIX 2: Add the configuration for the native splash screen ---
 flutter_native_splash:
   # This color will be the background of your splash screen.

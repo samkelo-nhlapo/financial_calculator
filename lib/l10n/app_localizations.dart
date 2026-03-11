@@ -598,11 +598,29 @@ abstract class AppLocalizations {
   /// **'Could not restore backup: {error}'**
   String backupRestoreFailed(Object error);
 
+  /// No description provided for @backupRestoreFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore failed'**
+  String get backupRestoreFailedTitle;
+
+  /// No description provided for @backupDecryptionFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Decryption failed'**
+  String get backupDecryptionFailedTitle;
+
   /// No description provided for @backupDecryptionFailed.
   ///
   /// In en, this message translates to:
   /// **'Could not decrypt backup. Check the passphrase and try again.'**
   String get backupDecryptionFailed;
+
+  /// No description provided for @backupPassphraseRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Passphrase required'**
+  String get backupPassphraseRequiredTitle;
 
   /// No description provided for @backupPreviewTitle.
   ///

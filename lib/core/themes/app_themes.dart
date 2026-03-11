@@ -6,28 +6,22 @@ import 'package:flutter/material.dart';
 // It's just a neat way to organize all of our app's colors.
 class _AppColors {
   // --- Light Theme Colors ---
-  static const Color lightPrimary =
-      Colors.deepPurple; // Our main brand color in light mode.
-  static const Color lightBackground =
-      Color(0xFFF5F5F7); // The background for most screens.
-  static const Color lightSurface =
-      Colors.white; // The color of cards and other surfaces.
-  static const Color lightOnSurface =
-      Color(0xFF1C1C1E); // Text color on top of surfaces.
-  static const Color lightOnSurfaceVariant =
-      Colors.black54; // A less prominent text color.
+  static const Color lightPrimary = Color(0xFF2563EB);
+  static const Color lightSecondary = Color(0xFF06B6D4);
+  static const Color lightBackground = Color(0xFFF3F6FF);
+  static const Color lightSurface = Color(0xFFFFFFFF);
+  static const Color lightSurfaceTint = Color(0xFFE7F4FF);
+  static const Color lightOnSurface = Color(0xFF0F172A);
+  static const Color lightOnSurfaceVariant = Color(0xFF475569);
 
   // --- Dark Theme Colors ---
-  static const Color darkPrimary =
-      Colors.deepPurple; // Our main brand color in dark mode.
-  static const Color darkBackground =
-      Color(0xFF121212); // The background for most screens in dark mode.
-  static const Color darkSurface =
-      Color(0xFF1E1E1E); // The color of cards and other surfaces in dark mode.
-  static const Color darkOnSurface =
-      Colors.white; // Text color on top of dark surfaces.
-  static const Color darkOnSurfaceVariant =
-      Colors.white70; // A less prominent text color for dark mode.
+  static const Color darkPrimary = Color(0xFF60A5FA);
+  static const Color darkSecondary = Color(0xFF2DD4BF);
+  static const Color darkBackground = Color(0xFF0B1120);
+  static const Color darkSurface = Color(0xFF141B2D);
+  static const Color darkSurfaceTint = Color(0xFF1E293B);
+  static const Color darkOnSurface = Color(0xFFE2E8F0);
+  static const Color darkOnSurfaceVariant = Color(0xFF94A3B8);
 }
 
 // This class holds our two main themes: one for light mode and one for dark mode.
@@ -35,36 +29,32 @@ class AppThemes {
   // --- Light Theme Definition ---
   static final ThemeData lightTheme = ThemeData(
     useMaterial3: true, // We're using the latest Material Design version.
-    scaffoldBackgroundColor: _AppColors
-        .lightBackground, // Sets the background color for all screens.
+    scaffoldBackgroundColor: _AppColors.lightBackground,
+    fontFamily: 'NotoSans',
     colorScheme: ColorScheme.fromSeed(
-      seedColor: _AppColors
-          .lightPrimary, // The color that inspires the whole color scheme.
-      brightness:
-          Brightness.light, // This tells Flutter that this is a light theme.
-      surface: _AppColors
-          .lightSurface, // The color for widgets like Card and BottomSheet.
-      onSurface: _AppColors
-          .lightOnSurface, // The color for text and icons on top of surface-colored widgets.
+      seedColor: _AppColors.lightPrimary,
+      secondary: _AppColors.lightSecondary,
+      brightness: Brightness.light,
+      surface: _AppColors.lightSurface,
+      surfaceTint: _AppColors.lightSurfaceTint,
+      onSurface: _AppColors.lightOnSurface,
     ),
     appBarTheme: const AppBarTheme(
-      backgroundColor: _AppColors.lightBackground,
+      backgroundColor: Colors.transparent,
       elevation: 0, // No shadow under the app bar.
       iconTheme: IconThemeData(color: _AppColors.lightOnSurface),
       titleTextStyle: TextStyle(
-        fontWeight: FontWeight.bold,
+        fontWeight: FontWeight.w600,
         color: _AppColors.lightOnSurface,
         fontSize: 20,
       ),
     ),
     cardTheme: CardThemeData(
-      color: _AppColors.lightSurface,
+      color: _AppColors.lightSurface.withOpacity(0.75),
       elevation: 1,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-            color: Colors.grey.shade300,
-            width: 1), // A subtle border for cards.
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: Colors.white.withOpacity(0.6), width: 1),
       ),
     ),
     expansionTileTheme: const ExpansionTileThemeData(
@@ -72,8 +62,40 @@ class AppThemes {
       collapsedBackgroundColor: _AppColors.lightSurface,
       iconColor: _AppColors.lightOnSurface,
       collapsedIconColor: _AppColors.lightOnSurfaceVariant,
-      textColor: _AppColors.lightPrimary,
+      textColor: _AppColors.lightOnSurface,
       collapsedTextColor: _AppColors.lightOnSurface,
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: _AppColors.lightSurface.withOpacity(0.92),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: _AppColors.lightSurface.withOpacity(0.92),
+      contentTextStyle: const TextStyle(color: _AppColors.lightOnSurface),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: _AppColors.lightSurface.withOpacity(0.7),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: Colors.white.withOpacity(0.6)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: Colors.white.withOpacity(0.6)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: _AppColors.lightPrimary, width: 1.5),
+      ),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: _AppColors.lightSurface.withOpacity(0.9),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
     ),
   );
 
@@ -81,29 +103,63 @@ class AppThemes {
   static final ThemeData darkTheme = ThemeData(
     useMaterial3: true,
     scaffoldBackgroundColor: _AppColors.darkBackground,
+    fontFamily: 'NotoSans',
     colorScheme: ColorScheme.fromSeed(
       seedColor: _AppColors.darkPrimary,
-      brightness:
-          Brightness.dark, // This tells Flutter that this is a dark theme.
+      secondary: _AppColors.darkSecondary,
+      brightness: Brightness.dark,
       surface: _AppColors.darkSurface,
+      surfaceTint: _AppColors.darkSurfaceTint,
       onSurface: _AppColors.darkOnSurface,
     ),
     appBarTheme: const AppBarTheme(
-      backgroundColor: _AppColors.darkBackground,
+      backgroundColor: Colors.transparent,
       elevation: 0,
     ),
     cardTheme: CardThemeData(
-      color: _AppColors.darkSurface,
+      color: _AppColors.darkSurface.withOpacity(0.6),
       elevation: 0, // No elevation for cards in dark mode.
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),
     expansionTileTheme: const ExpansionTileThemeData(
       backgroundColor: _AppColors.darkSurface,
       collapsedBackgroundColor: _AppColors.darkSurface,
       iconColor: _AppColors.darkOnSurface,
       collapsedIconColor: _AppColors.darkOnSurfaceVariant,
-      textColor: _AppColors.darkPrimary,
+      textColor: _AppColors.darkOnSurface,
       collapsedTextColor: _AppColors.darkOnSurface,
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: _AppColors.darkSurface.withOpacity(0.85),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: _AppColors.darkSurface.withOpacity(0.85),
+      contentTextStyle: const TextStyle(color: _AppColors.darkOnSurface),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: _AppColors.darkSurface.withOpacity(0.6),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: _AppColors.darkPrimary, width: 1.5),
+      ),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: _AppColors.darkSurface.withOpacity(0.85),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
     ),
   );
 }

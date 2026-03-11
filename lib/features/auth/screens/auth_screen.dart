@@ -4,6 +4,8 @@ import 'package:financial_calculator/core/services/auth_service.dart';
 import 'package:financial_calculator/core/services/local_storage_service.dart';
 import 'package:financial_calculator/features/finance/screens/expense_screen.dart'; // Your main screen
 import 'package:financial_calculator/l10n/app_localizations.dart';
+import 'package:financial_calculator/core/widgets/glass_background.dart';
+import 'package:financial_calculator/core/widgets/glass_container.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -92,32 +94,41 @@ class _AuthScreenState extends State<AuthScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     // This UI provides feedback to the user during the authentication process.
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.lock_outline,
-              size: 80,
-              color: Theme.of(context).colorScheme.primary,
+    return GlassBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Center(
+          child: GlassContainer(
+            borderRadius: BorderRadius.circular(28),
+            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 28),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.lock_outline,
+                  size: 80,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  l10n.securingSession,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 32),
+                // Show a spinner while checking, or a button if it fails
+                _isAuthenticating
+                    ? const CircularProgressIndicator()
+                    : ElevatedButton.icon(
+                        icon: const Icon(Icons.fingerprint),
+                        label: Text(l10n.retryLogin),
+                        onPressed:
+                            _handleAuthCheck, // Pressing retries the whole check
+                      ),
+              ],
             ),
-            const SizedBox(height: 24),
-            Text(
-              l10n.securingSession,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 32),
-            // Show a spinner while checking, or a button if it fails
-            _isAuthenticating
-                ? const CircularProgressIndicator()
-                : ElevatedButton.icon(
-                    icon: const Icon(Icons.fingerprint),
-                    label: Text(l10n.retryLogin),
-                    onPressed:
-                        _handleAuthCheck, // Pressing retries the whole check
-                  ),
-          ],
+          ),
         ),
       ),
     );

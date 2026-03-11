@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:provider/provider.dart';
 import 'package:timezone/timezone.dart' as tz;
+import 'package:financial_calculator/core/widgets/glass_dialog.dart';
 
 class AddItemDialog extends StatefulWidget {
   final String title;
@@ -156,7 +157,7 @@ class _AddItemDialogState extends State<AddItemDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
+    return GlassDialog(
       title: Text(widget.title),
       content: SingleChildScrollView(
         child: Form(

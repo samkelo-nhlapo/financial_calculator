@@ -9,6 +9,7 @@ import '../../models/expense_item.dart';
 import '../../models/saving_item.dart';
 import '../../services/finance_service.dart';
 import 'package:financial_calculator/core/utils/currency_helper.dart';
+import 'package:financial_calculator/core/widgets/glass_dialog.dart';
 
 class SummaryDialog extends StatefulWidget {
   final List<TransactionItem> incomes;
@@ -64,7 +65,7 @@ class _SummaryDialogState extends State<SummaryDialog> {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
 
-    return AlertDialog(
+    return GlassDialog(
       title: Text(l10n?.financialSummary ?? 'Financial Summary'),
       content: SizedBox(
         width: double.maxFinite,

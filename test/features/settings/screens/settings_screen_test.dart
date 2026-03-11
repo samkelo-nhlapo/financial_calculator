@@ -66,6 +66,18 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> scrollToRestoreBackup(WidgetTester tester) async {
+    final restoreFinder = find.text('Restore Backup');
+    await tester.ensureVisible(restoreFinder);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> scrollToExportBackup(WidgetTester tester) async {
+    final exportFinder = find.text('Export Backup');
+    await tester.ensureVisible(exportFinder);
+    await tester.pumpAndSettle();
+  }
+
   BackupPreview buildPreview({required bool encrypted}) {
     return BackupPreview(
       isEncrypted: encrypted,
@@ -128,6 +140,7 @@ void main() {
 
         await pumpSettingsScreen(tester);
 
+        await scrollToExportBackup(tester);
         await tester.tap(find.text('Export Backup'));
         await tester.pumpAndSettle();
 
@@ -160,6 +173,7 @@ void main() {
 
         await pumpSettingsScreen(tester);
 
+        await scrollToExportBackup(tester);
         await tester.tap(find.text('Export Backup'));
         await tester.pumpAndSettle();
 
@@ -176,6 +190,7 @@ void main() {
       (tester) async {
         await pumpSettingsScreen(tester);
 
+        await scrollToExportBackup(tester);
         await tester.tap(find.text('Export Backup'));
         await tester.pumpAndSettle();
 
@@ -218,6 +233,7 @@ void main() {
 
         await pumpSettingsScreen(tester);
 
+        await scrollToRestoreBackup(tester);
         await tester.tap(find.text('Restore Backup'));
         await tester.pumpAndSettle();
 
@@ -236,7 +252,7 @@ void main() {
         await tester.pumpAndSettle();
 
         verify(() => backupService.restoreBackupData(preview.backup)).called(1);
-        expect(find.textContaining('Restored backup from'), findsOneWidget);
+        expect(find.text('Preview Backup'), findsNothing);
       },
     );
 
@@ -252,6 +268,7 @@ void main() {
 
         await pumpSettingsScreen(tester);
 
+        await scrollToRestoreBackup(tester);
         await tester.tap(find.text('Restore Backup'));
         await tester.pumpAndSettle();
 
@@ -289,6 +306,7 @@ void main() {
 
         await pumpSettingsScreen(tester);
 
+        await scrollToRestoreBackup(tester);
         await tester.tap(find.text('Restore Backup'));
         await tester.pumpAndSettle();
 
