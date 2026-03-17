@@ -41,6 +41,13 @@ void main() {
       monthlyPayment: 400,
       icon: Icons.shopping_cart,
     ),
+    ExpenseItem(
+      name: 'Car Loan',
+      monthlyPayment: 250,
+      totalAmount: 10000,
+      isPayoff: true,
+      icon: Icons.directions_car,
+    ),
   ];
 
   group('ExpensePanel Widget Tests', () {
@@ -55,8 +62,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(l10n.expenses), findsOneWidget);
-      expect(find.byIcon(Icons.add_circle), findsOneWidget);
-      expect(find.text('No expenses added yet.'), findsOneWidget);
+      expect(find.byIcon(Icons.add), findsOneWidget);
+      expect(find.text(l10n.monthlyExpenses), findsOneWidget);
+      expect(find.text(l10n.payoffExpenses), findsOneWidget);
+      expect(find.text(l10n.noMonthlyExpenses), findsOneWidget);
+      expect(find.text(l10n.noPayoffExpenses), findsOneWidget);
     });
 
     testWidgets('should display a list of expenses when data is provided',
@@ -74,7 +84,9 @@ void main() {
 
       expect(find.text('Rent'), findsOneWidget);
       expect(find.text('Groceries'), findsOneWidget);
-      expect(find.text('No expenses added yet.'), findsNothing);
+      expect(find.text('Car Loan'), findsOneWidget);
+      expect(find.text(l10n.noMonthlyExpenses), findsNothing);
+      expect(find.text(l10n.noPayoffExpenses), findsNothing);
     });
 
     testWidgets('should call onAdd callback when the Add button is tapped',
@@ -89,7 +101,7 @@ void main() {
         ),
       ));
 
-      await tester.tap(find.byIcon(Icons.add_circle));
+      await tester.tap(find.byIcon(Icons.add));
       await tester.pump();
 
       expect(wasOnAddCalled, isTrue);

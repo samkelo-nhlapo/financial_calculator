@@ -256,6 +256,84 @@ abstract class AppLocalizations {
   /// **'Expenses'**
   String get expenses;
 
+  /// No description provided for @expenseCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense category'**
+  String get expenseCategory;
+
+  /// No description provided for @expenseCategoryGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get expenseCategoryGeneral;
+
+  /// No description provided for @expenseCategoryHousing.
+  ///
+  /// In en, this message translates to:
+  /// **'Housing'**
+  String get expenseCategoryHousing;
+
+  /// No description provided for @expenseCategoryUtilities.
+  ///
+  /// In en, this message translates to:
+  /// **'Utilities'**
+  String get expenseCategoryUtilities;
+
+  /// No description provided for @expenseCategoryInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Internet'**
+  String get expenseCategoryInternet;
+
+  /// No description provided for @expenseCategoryGroceries.
+  ///
+  /// In en, this message translates to:
+  /// **'Groceries'**
+  String get expenseCategoryGroceries;
+
+  /// No description provided for @expenseCategoryTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get expenseCategoryTransport;
+
+  /// No description provided for @expenseCategoryHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get expenseCategoryHealth;
+
+  /// No description provided for @expenseCategoryInsurance.
+  ///
+  /// In en, this message translates to:
+  /// **'Insurance'**
+  String get expenseCategoryInsurance;
+
+  /// No description provided for @expenseCategoryDebt.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt'**
+  String get expenseCategoryDebt;
+
+  /// No description provided for @expenseCategoryEducation.
+  ///
+  /// In en, this message translates to:
+  /// **'Education'**
+  String get expenseCategoryEducation;
+
+  /// No description provided for @expenseCategoryEntertainment.
+  ///
+  /// In en, this message translates to:
+  /// **'Entertainment'**
+  String get expenseCategoryEntertainment;
+
+  /// No description provided for @expenseCategorySubscriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions'**
+  String get expenseCategorySubscriptions;
+
   /// No description provided for @failedToLoadData.
   ///
   /// In en, this message translates to:
@@ -328,6 +406,12 @@ abstract class AppLocalizations {
   /// **'Monthly Payment'**
   String get monthlyPayment;
 
+  /// No description provided for @monthlyExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly expenses'**
+  String get monthlyExpenses;
+
   /// No description provided for @name.
   ///
   /// In en, this message translates to:
@@ -345,6 +429,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Is this a payoff expense?'**
   String get payoffExpense;
+
+  /// No description provided for @payoffExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Payoff expenses'**
+  String get payoffExpenses;
 
   /// No description provided for @period.
   ///
@@ -724,6 +814,18 @@ abstract class AppLocalizations {
   /// **'Confirm Passphrase'**
   String get confirmBackupPassphraseLabel;
 
+  /// No description provided for @showPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
   /// No description provided for @backupPassphraseRequired.
   ///
   /// In en, this message translates to:
@@ -1071,6 +1173,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Payoff'**
   String get payoffLabel;
+
+  /// No description provided for @noMonthlyExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'No monthly expenses yet.'**
+  String get noMonthlyExpenses;
+
+  /// No description provided for @noPayoffExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'No payoff expenses yet.'**
+  String get noPayoffExpenses;
 
   /// No description provided for @notificationUpcomingIncomeTitle.
   ///

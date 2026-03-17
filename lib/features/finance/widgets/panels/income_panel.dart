@@ -3,6 +3,7 @@ import '../../models/transaction_item.dart';
 import 'package:financial_calculator/l10n/app_localizations.dart'; // Fixed import path
 import 'package:financial_calculator/core/utils/currency_helper.dart'; // Add this import
 import 'package:financial_calculator/core/widgets/glass_container.dart';
+import 'package:financial_calculator/core/widgets/action_icon.dart';
 
 class IncomePanel extends StatelessWidget {
   final List<TransactionItem> incomes;
@@ -43,10 +44,18 @@ class IncomePanel extends StatelessWidget {
       ),
     );
 
+    final isDark = theme.brightness == Brightness.dark;
+    final panelOpacity = isDark ? 0.14 : 0.24;
+    final panelBorderOpacity = isDark ? 0.28 : 0.45;
+    final panelTint = isDark ? null : theme.colorScheme.surface;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
       child: GlassContainer(
         borderRadius: BorderRadius.circular(24),
+        opacity: panelOpacity,
+        borderOpacity: panelBorderOpacity,
+        tintColor: panelTint,
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Theme(
           data: tileTheme,
@@ -70,8 +79,9 @@ class IncomePanel extends StatelessWidget {
                       ),
                     ),
                   ),
-                IconButton(
-                  icon: Icon(Icons.add_circle, color: theme.colorScheme.primary),
+                ActionIcon(
+                  icon: Icons.add,
+                  variant: ActionIconVariant.primary,
                   onPressed: onAdd,
                   tooltip: localizations?.addIncome ?? 'Add Income',
                 ),
@@ -150,9 +160,9 @@ class IncomePanel extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          IconButton(
-                            icon: Icon(Icons.delete,
-                                color: theme.colorScheme.error),
+                          ActionIcon(
+                            icon: Icons.delete,
+                            variant: ActionIconVariant.danger,
                             onPressed: () => onDelete(income),
                             tooltip:
                                 localizations?.itemDeleted ?? 'Delete Item',

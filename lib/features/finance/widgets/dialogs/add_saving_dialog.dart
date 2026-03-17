@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:financial_calculator/l10n/app_localizations.dart';
 import '../../models/saving_item.dart';
+import 'package:financial_calculator/core/utils/amount_input.dart';
 import 'package:financial_calculator/core/utils/currency_helper.dart';
 import 'package:financial_calculator/core/widgets/glass_dialog.dart';
 
@@ -56,17 +56,14 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
 
     _nameController = TextEditingController(text: widget.item?.name);
 
-    final editFormat = intl.NumberFormat.decimalPattern(widget.locale);
-
     _contributionController = TextEditingController(
-      text: widget.item?.monthlyContribution != null
-          ? editFormat.format(widget.item!.monthlyContribution)
-          : '',
+      text: AmountInput.formatEditing(
+        widget.item?.monthlyContribution,
+        widget.locale,
+      ),
     );
     _goalAmountController = TextEditingController(
-      text: widget.item?.totalAmount != null
-          ? editFormat.format(widget.item!.totalAmount)
-          : '',
+      text: AmountInput.formatEditing(widget.item?.totalAmount, widget.locale),
     );
 
     _savingType = widget.item?.type ?? SavingType.general;
@@ -91,9 +88,7 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
   }
 
   double? _parseAmount(String? amount) {
-    if (amount == null || amount.isEmpty) return null;
-    final sanitized = amount.replaceAll(',', '.');
-    return double.tryParse(sanitized);
+    return AmountInput.parse(amount);
   }
 
   /// **UPDATED:** Now calculates the goal amount as well.
@@ -270,9 +265,7 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
                 ),
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'^\d*[,.]?\d*'))
-                ],
+                inputFormatters: AmountInput.formatters(),
                 validator: (v) {
                   if (_savingType == SavingType.goalBased &&
                       _calculatedContributionValue != null &&
@@ -344,10 +337,7 @@ class _AddSavingDialogState extends State<AddSavingDialog> {
                             ),
                             keyboardType: const TextInputType.numberWithOptions(
                                 decimal: true),
-                            inputFormatters: [
-                              FilteringTextInputFormatter.allow(
-                                  RegExp(r'^\d*[,.]?\d*'))
-                            ],
+                            inputFormatters: AmountInput.formatters(),
                             // --- **THE FIX IS HERE** ---
                             validator: (v) {
                               // Goal amount is NOT required if it can be calculated from the other two fields.

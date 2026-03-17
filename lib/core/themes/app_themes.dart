@@ -75,6 +75,15 @@ class AppThemes {
       contentTextStyle: const TextStyle(color: _AppColors.lightOnSurface),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: _AppColors.lightSurface.withOpacity(0.88),
+      elevation: 8,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: Colors.white.withOpacity(0.55)),
+      ),
+      textStyle: const TextStyle(color: _AppColors.lightOnSurface),
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: _AppColors.lightSurface.withOpacity(0.7),
@@ -138,6 +147,15 @@ class AppThemes {
       backgroundColor: _AppColors.darkSurface.withOpacity(0.85),
       contentTextStyle: const TextStyle(color: _AppColors.darkOnSurface),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: _AppColors.darkSurface.withOpacity(0.8),
+      elevation: 10,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: Colors.white.withOpacity(0.12)),
+      ),
+      textStyle: const TextStyle(color: _AppColors.darkOnSurface),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,

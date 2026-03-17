@@ -15,6 +15,7 @@ import '../../../core/widgets/glass_background.dart';
 import '../../../core/widgets/glass_container.dart';
 import '../../../core/widgets/glass_dialog.dart';
 import '../../../core/widgets/themed_app_bar.dart';
+import '../../../core/widgets/action_icon.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -837,17 +838,21 @@ class _BackupPassphraseDialogState extends State<_BackupPassphraseDialog> {
               decoration: InputDecoration(
                 labelText: widget.l10n.backupPassphraseLabel,
                 errorText: _errorText,
-                suffixIcon: IconButton(
+                suffixIcon: ActionIcon(
+                  icon: _obscureText
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  variant: ActionIconVariant.secondary,
+                  buttonSize: 32,
+                  iconSize: 18,
+                  tooltip: _obscureText
+                      ? widget.l10n.showPassword
+                      : widget.l10n.hidePassword,
                   onPressed: () {
                     setState(() {
                       _obscureText = !_obscureText;
                     });
                   },
-                  icon: Icon(
-                    _obscureText
-                        ? Icons.visibility_outlined
-                        : Icons.visibility_off_outlined,
-                  ),
                 ),
               ),
             ),

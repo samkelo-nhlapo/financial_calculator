@@ -291,7 +291,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
           ? l10n.notificationIncomeDueTomorrow(item.name)
           : l10n.notificationIncomeDueInDays(item.name, reminderDays);
       final scheduled = await NotificationService().scheduleIncomeReminder(
-        item.id.hashCode,
+        NotificationService.notificationIdFor(item.id),
         tz.TZDateTime.from(item.incomeDate!, tz.local),
         frequency: item.frequency,
         reminderDays: reminderDays,

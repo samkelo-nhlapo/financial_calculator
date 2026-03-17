@@ -48,6 +48,30 @@ void main() {
         final total = financeService.calculateTotalMonthlyExpenses(expenses);
         expect(total, 1050);
       });
+
+      test('should normalize weekly and daily expenses to monthly equivalents', () {
+        final expenses = [
+          ExpenseItem(
+            name: 'Daily Coffee',
+            totalAmount: 0,
+            monthlyPayment: 10,
+            isPayoff: true,
+            paymentFrequency: PaymentFrequency.daily,
+            icon: Icons.local_cafe,
+          ),
+          ExpenseItem(
+            name: 'Weekly Subscription',
+            totalAmount: 0,
+            monthlyPayment: 25,
+            isPayoff: true,
+            paymentFrequency: PaymentFrequency.weekly,
+            icon: Icons.subscriptions,
+          ),
+        ];
+        final total = financeService.calculateTotalMonthlyExpenses(expenses);
+        final expected = (10 * (365 / 12)) + (25 * (52 / 12));
+        expect(total, closeTo(expected, 0.01));
+      });
     });
 
     // Group tests for the 'calculateTotalMonthlySavings' method

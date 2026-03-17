@@ -10,7 +10,7 @@ class FinanceService {
   }
 
   double calculateTotalMonthlyExpenses(List<ExpenseItem> items) {
-    return items.fold(0.0, (sum, item) => sum + item.monthlyPayment);
+    return items.fold(0.0, (sum, item) => sum + item.monthlyEquivalent);
   }
 
   double calculateTotalMonthlySavings(List<SavingItem> items) {

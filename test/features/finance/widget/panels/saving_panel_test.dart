@@ -47,7 +47,7 @@ void main() {
       ));
 
       expect(find.text('Savings'), findsOneWidget);
-      expect(find.byIcon(Icons.add_circle), findsOneWidget);
+      expect(find.byIcon(Icons.add), findsOneWidget);
 
       expect(find.text('Emergency Fund'), findsNothing);
       expect(find.text('New Car'), findsNothing);
@@ -81,7 +81,7 @@ void main() {
             onEdit: (_) {}),
       ));
 
-      await tester.tap(find.byIcon(Icons.add_circle));
+      await tester.tap(find.byIcon(Icons.add));
       await tester.pump();
 
       expect(wasOnAddCalled, isTrue);

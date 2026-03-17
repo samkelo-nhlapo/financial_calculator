@@ -98,6 +98,18 @@ void main() {
         expect(loadedData['recentlyDeleted'], isEmpty);
       });
 
+      test('should skip malformed entries without dropping valid ones',
+          () async {
+        await sharedPreferences.setString('expenses',
+            '[{"id":"2","name":"Rent","monthlyPayment":1500.0,"totalAmount":0.0,"isPayoff":false,"paymentFrequency":"monthly","createdAt":"2023-01-01T12:00:00.000Z","icon":${Icons.house.codePoint}},{"id":"bad"}]');
+
+        final loadedData = await localStorageService.loadData();
+
+        expect(loadedData['expenses'], isA<List<ExpenseItem>>());
+        expect(loadedData['expenses']!.length, 1);
+        expect(loadedData['expenses']!.first.name, 'Rent');
+      });
+
       test('should gracefully handle malformed JSON', () async {
         await sharedPreferences.setString('incomes', 'this is not json');
         await sharedPreferences.setString('expenses', '[{invalid}]');

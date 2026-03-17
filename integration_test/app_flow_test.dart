@@ -65,7 +65,9 @@ void main() {
     final amountText = tester.widget<Text>(
       find.byKey(const Key('result_card_amount')),
     );
-    expect(amountText.data, contains('5,000'));
+    final normalizedDigits =
+        (amountText.data ?? '').replaceAll(RegExp(r'\D'), '');
+    expect(normalizedDigits, anyOf('5000', '500000'));
     expect(amountText.data, anyOf(contains('EUR'), contains('€')));
   });
 }

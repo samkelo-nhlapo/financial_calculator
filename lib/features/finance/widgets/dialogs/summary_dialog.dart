@@ -157,11 +157,14 @@ class _SummaryDialogState extends State<SummaryDialog> {
   }
 
   Widget _buildItemTile(FinancialItem item) {
+    final icon = item is ExpenseItem ? item.displayIcon : item.icon;
+    final iconColor = item is ExpenseItem ? item.category?.color : null;
+    final amount = item is ExpenseItem ? item.monthlyEquivalent : item.amount;
     return ListTile(
-      leading: Icon(item.icon, size: 20),
+      leading: Icon(icon, size: 20, color: iconColor),
       title: Text(item.name, style: Theme.of(context).textTheme.bodyMedium),
       trailing: Text(
-        _currencyFormat.format(item.amount),
+        _currencyFormat.format(amount),
         style: Theme.of(context)
             .textTheme
             .bodyMedium

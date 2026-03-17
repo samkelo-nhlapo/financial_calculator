@@ -342,7 +342,7 @@ class PdfService {
     if (item is TransactionItem) {
       return currencyFormat.format(item.amount);
     } else if (item is ExpenseItem) {
-      return currencyFormat.format(item.monthlyPayment);
+      return currencyFormat.format(item.monthlyEquivalent);
     } else if (item is SavingItem) {
       return currencyFormat.format(item.monthlyContribution);
     }

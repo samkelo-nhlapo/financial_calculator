@@ -391,7 +391,7 @@ class BackupService {
             ? l10n.notificationIncomeDueTomorrow(income.name)
             : l10n.notificationIncomeDueInDays(income.name, reminderDays);
         await notificationService.scheduleIncomeReminder(
-          income.id.hashCode,
+          NotificationService.notificationIdFor(income.id),
           tz.TZDateTime.from(income.incomeDate!, tz.local),
           frequency: income.frequency,
           reminderDays: reminderDays,

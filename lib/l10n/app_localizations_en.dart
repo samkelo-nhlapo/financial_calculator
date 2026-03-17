@@ -91,6 +91,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expenses => 'Expenses';
 
   @override
+  String get expenseCategory => 'Expense category';
+
+  @override
+  String get expenseCategoryGeneral => 'General';
+
+  @override
+  String get expenseCategoryHousing => 'Housing';
+
+  @override
+  String get expenseCategoryUtilities => 'Utilities';
+
+  @override
+  String get expenseCategoryInternet => 'Internet';
+
+  @override
+  String get expenseCategoryGroceries => 'Groceries';
+
+  @override
+  String get expenseCategoryTransport => 'Transport';
+
+  @override
+  String get expenseCategoryHealth => 'Health';
+
+  @override
+  String get expenseCategoryInsurance => 'Insurance';
+
+  @override
+  String get expenseCategoryDebt => 'Debt';
+
+  @override
+  String get expenseCategoryEducation => 'Education';
+
+  @override
+  String get expenseCategoryEntertainment => 'Entertainment';
+
+  @override
+  String get expenseCategorySubscriptions => 'Subscriptions';
+
+  @override
   String get failedToLoadData =>
       'Failed to load data. Please check storage and try again.';
 
@@ -128,6 +167,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get monthlyPayment => 'Monthly Payment';
 
   @override
+  String get monthlyExpenses => 'Monthly expenses';
+
+  @override
   String get name => 'Name';
 
   @override
@@ -135,6 +177,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get payoffExpense => 'Is this a payoff expense?';
+
+  @override
+  String get payoffExpenses => 'Payoff expenses';
 
   @override
   String get period => 'Period';
@@ -364,6 +409,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get confirmBackupPassphraseLabel => 'Confirm Passphrase';
 
   @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
   String get backupPassphraseRequired => 'Enter a passphrase.';
 
   @override
@@ -567,6 +618,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get payoffLabel => 'Payoff';
+
+  @override
+  String get noMonthlyExpenses => 'No monthly expenses yet.';
+
+  @override
+  String get noPayoffExpenses => 'No payoff expenses yet.';
 
   @override
   String get notificationUpcomingIncomeTitle => 'Upcoming Income';

@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:intl/intl.dart' as intl;
 import 'package:financial_calculator/l10n/app_localizations.dart';
 import '../../models/expense_item.dart';
+import 'package:financial_calculator/core/utils/amount_input.dart';
 import 'package:financial_calculator/core/utils/currency_helper.dart';
 import 'package:financial_calculator/core/widgets/glass_dialog.dart';
 
@@ -37,29 +36,29 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
 
   late bool _isPayoff;
   late PaymentFrequency _frequency;
+  late ExpenseCategory _category;
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.item?.name);
 
-    // Use a locale-aware decimal format for editing, not currency format.
-    final numberFormat = intl.NumberFormat.decimalPattern(widget.locale);
-
     _paymentAmountController = TextEditingController(
-      text: widget.item?.monthlyPayment != null
-          ? numberFormat.format(widget.item!.monthlyPayment)
-          : '',
+      text: AmountInput.formatEditing(
+        widget.item?.monthlyPayment,
+        widget.locale,
+      ),
     );
 
     _totalAmountController = TextEditingController(
-      text: widget.item?.totalAmount != null
-          ? numberFormat.format(widget.item!.totalAmount)
-          : '',
+      text: AmountInput.formatEditing(widget.item?.totalAmount, widget.locale),
     );
 
     _isPayoff = widget.item?.isPayoff ?? false;
     _frequency = widget.item?.paymentFrequency ?? PaymentFrequency.monthly;
+    _category = widget.item?.category ??
+        _categoryForIcon(widget.item?.icon) ??
+        ExpenseCategory.general;
   }
 
   @override
@@ -72,10 +71,56 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
 
   /// **FIXED:** Add this robust parsing function to handle both '.' and ',' as decimal separators.
   double? _parseAmount(String? amount) {
-    if (amount == null || amount.isEmpty) return null;
-    // Standardize the number string by replacing locale-specific commas with periods.
-    final sanitized = amount.replaceAll(',', '.');
-    return double.tryParse(sanitized);
+    return AmountInput.parse(amount);
+  }
+
+  ExpenseCategory? _categoryForIcon(IconData? icon) {
+    if (icon == null) return null;
+    for (final category in ExpenseCategory.values) {
+      if (category.icon.codePoint == icon.codePoint) {
+        return category;
+      }
+    }
+    return null;
+  }
+
+  String _categoryLabel(AppLocalizations l10n, ExpenseCategory category) {
+    switch (category) {
+      case ExpenseCategory.general:
+        return l10n.expenseCategoryGeneral;
+      case ExpenseCategory.housing:
+        return l10n.expenseCategoryHousing;
+      case ExpenseCategory.utilities:
+        return l10n.expenseCategoryUtilities;
+      case ExpenseCategory.internet:
+        return l10n.expenseCategoryInternet;
+      case ExpenseCategory.groceries:
+        return l10n.expenseCategoryGroceries;
+      case ExpenseCategory.transport:
+        return l10n.expenseCategoryTransport;
+      case ExpenseCategory.health:
+        return l10n.expenseCategoryHealth;
+      case ExpenseCategory.insurance:
+        return l10n.expenseCategoryInsurance;
+      case ExpenseCategory.debt:
+        return l10n.expenseCategoryDebt;
+      case ExpenseCategory.education:
+        return l10n.expenseCategoryEducation;
+      case ExpenseCategory.entertainment:
+        return l10n.expenseCategoryEntertainment;
+      case ExpenseCategory.subscriptions:
+        return l10n.expenseCategorySubscriptions;
+    }
+  }
+
+  String _paymentLabel(AppLocalizations l10n) {
+    if (!_isPayoff || _frequency == PaymentFrequency.monthly) {
+      return l10n.monthlyPayment;
+    }
+    final frequencyLabel = _frequency == PaymentFrequency.daily
+        ? l10n.daily
+        : l10n.weekly;
+    return '${l10n.amount} ($frequencyLabel)';
   }
 
   void _submitForm() {
@@ -87,14 +132,19 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
       final totalAmount = _parseAmount(_totalAmountController.text);
 
       final newItem = (widget.item ??
-              ExpenseItem(name: '', icon: Icons.receipt, monthlyPayment: 0.0))
+              ExpenseItem(
+                name: '',
+                monthlyPayment: 0.0,
+                category: _category,
+              ))
           .copyWith(
         name: name,
         monthlyPayment: paymentAmount,
         isPayoff: _isPayoff,
         // Ensure totalAmount is only set for payoff expenses
-        totalAmount: _isPayoff ? totalAmount : null,
+        totalAmount: _isPayoff ? (totalAmount ?? 0.0) : 0.0,
         paymentFrequency: _isPayoff ? _frequency : PaymentFrequency.monthly,
+        category: _category,
       );
 
       widget.onSave(newItem);
@@ -125,17 +175,46 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
                     (v == null || v.isEmpty) ? l10n.errorEnterName : null,
               ),
               const SizedBox(height: 16),
+              DropdownButtonFormField<ExpenseCategory>(
+                initialValue: _category,
+                decoration: InputDecoration(
+                  labelText: l10n.expenseCategory,
+                ),
+                items: ExpenseCategory.values
+                    .map(
+                      (category) => DropdownMenuItem(
+                        value: category,
+                        child: Row(
+                          children: [
+                            Icon(
+                              category.icon,
+                              size: 18,
+                              color: category.color,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(_categoryLabel(l10n, category)),
+                          ],
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) {
+                  if (value == null) return;
+                  setState(() {
+                    _category = value;
+                  });
+                },
+              ),
+              const SizedBox(height: 16),
               TextFormField(
                 controller: _paymentAmountController,
                 decoration: InputDecoration(
-                  labelText: l10n.monthlyPayment,
+                  labelText: _paymentLabel(l10n),
                   prefixText: '$currencySymbol ',
                 ),
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'^\d*[,.]?\d*'))
-                ],
+                inputFormatters: AmountInput.formatters(),
                 validator: (v) {
                   if (v == null || v.isEmpty) return l10n.errorEnterAmount;
                   // **FIXED:** Use the robust parser and correct error messages.
@@ -171,10 +250,7 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
                             ),
                             keyboardType: const TextInputType.numberWithOptions(
                                 decimal: true),
-                            inputFormatters: [
-                              FilteringTextInputFormatter.allow(
-                                  RegExp(r'^\d*[,.]?\d*'))
-                            ],
+                            inputFormatters: AmountInput.formatters(),
                             validator: (v) {
                               if (!_isPayoff) return null;
                               if (v == null || v.isEmpty) {

@@ -111,10 +111,25 @@ class LocalStorageService with ChangeNotifier {
         final jsonString = _prefs.getString(key);
         if (jsonString != null) {
           // If we found a string, decode it from JSON into a List.
-          final decoded = json.decode(jsonString) as List;
+          final decoded = json.decode(jsonString);
+          if (decoded is! List) {
+            return [];
+          }
           // Then, for each item in the list, use the provided `fromJson` function
           // to turn the map back into a proper object (like TransactionItem).
-          return decoded.map((data) => fromJson(data)).toList();
+          final items = <T>[];
+          for (final data in decoded) {
+            try {
+              if (data is Map<String, dynamic>) {
+                items.add(fromJson(data));
+              } else if (data is Map) {
+                items.add(fromJson(Map<String, dynamic>.from(data)));
+              }
+            } catch (e) {
+              debugPrint('Skipping invalid $key entry: $e');
+            }
+          }
+          return items;
         }
       } catch (e) {
         // If anything goes wrong (e.g., the data is corrupted), we just return an empty list.

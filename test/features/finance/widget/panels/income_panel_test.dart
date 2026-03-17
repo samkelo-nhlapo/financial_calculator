@@ -48,7 +48,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(l10n.income), findsOneWidget);
-      expect(find.byIcon(Icons.add_circle), findsOneWidget);
+      expect(find.byIcon(Icons.add), findsOneWidget);
       expect(find.text('No income items yet.'), findsOneWidget);
     });
 
@@ -82,7 +82,7 @@ void main() {
         ),
       ));
 
-      await tester.tap(find.byIcon(Icons.add_circle));
+      await tester.tap(find.byIcon(Icons.add));
       await tester.pump();
 
       expect(wasOnAddCalled, isTrue);

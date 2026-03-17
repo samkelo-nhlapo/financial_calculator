@@ -1,10 +1,10 @@
 import 'package:financial_calculator/core/services/notification_service.dart';
 import 'package:financial_calculator/core/services/local_storage_service.dart';
+import 'package:financial_calculator/core/utils/amount_input.dart';
 import 'package:financial_calculator/core/utils/currency_helper.dart';
 import 'package:financial_calculator/features/finance/models/transaction_item.dart';
 import 'package:financial_calculator/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:provider/provider.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -65,12 +65,8 @@ class _AddItemDialogState extends State<AddItemDialog> {
     );
     _nameController = TextEditingController(text: widget.initialName);
 
-    // Use a specific number format to avoid adding currency symbols to the text field
-    final numberFormat = intl.NumberFormat.decimalPattern(widget.locale);
     _amountController = TextEditingController(
-      text: widget.initialAmount != null
-          ? numberFormat.format(widget.initialAmount)
-          : '',
+      text: AmountInput.formatEditing(widget.initialAmount, widget.locale),
     );
 
     _isRecurring = widget.initialFrequency != null &&
@@ -87,10 +83,8 @@ class _AddItemDialogState extends State<AddItemDialog> {
   }
 
   /// **FIXED:** Robustly parses the amount string, handling both '.' and ',' as decimal separators.
-  double? _parseAmount(String amount) {
-    // Standardize the number string by replacing locale-specific commas with periods.
-    final sanitized = amount.replaceAll(',', '.');
-    return double.tryParse(sanitized);
+  double? _parseAmount(String? amount) {
+    return AmountInput.parse(amount);
   }
 
   /// **FIXED:** Integrated robust parsing and complete validation.
@@ -110,7 +104,8 @@ class _AddItemDialogState extends State<AddItemDialog> {
     final finalDate = _isRecurring ? _selectedDate : null;
 
     if (widget.itemId != null) {
-      final notificationId = widget.itemId.hashCode;
+      final notificationId =
+          NotificationService.notificationIdFor(widget.itemId!);
 
       if (_isRecurring && finalDate != null) {
         final reminderDays = context
@@ -141,10 +136,15 @@ class _AddItemDialogState extends State<AddItemDialog> {
   }
 
   Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final initialDate = _selectedDate != null && !_selectedDate!.isBefore(today)
+        ? _selectedDate!
+        : today;
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: _selectedDate ?? DateTime.now(),
-      firstDate: DateTime.now(),
+      initialDate: initialDate,
+      firstDate: today,
       lastDate: DateTime(2101),
     );
     if (picked != null && picked != _selectedDate) {
@@ -182,9 +182,7 @@ class _AddItemDialogState extends State<AddItemDialog> {
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 // Allow both comma and period for user-friendly input
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'^\d*[,.]?\d*'))
-                ],
+                inputFormatters: AmountInput.formatters(),
                 validator: (v) {
                   if (v == null || v.isEmpty) return l10n.errorEnterAmount;
                   // Use the robust parser for validation

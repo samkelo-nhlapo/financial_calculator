@@ -17,6 +17,11 @@ class GlassContainer extends StatelessWidget {
     this.showHighlight = true,
     this.highlightOpacity = 0.32,
     this.innerBorderOpacity = 0.08,
+    this.showInnerShadow = true,
+    this.innerShadowBlur = 14,
+    this.innerShadowOpacity = 1.0,
+    this.innerShadowOffset = const Offset(0, 2),
+    this.innerShadowColor,
   });
 
   final Widget child;
@@ -31,10 +36,16 @@ class GlassContainer extends StatelessWidget {
   final bool showHighlight;
   final double highlightOpacity;
   final double innerBorderOpacity;
+  final bool showInnerShadow;
+  final double innerShadowBlur;
+  final double innerShadowOpacity;
+  final Offset innerShadowOffset;
+  final Color? innerShadowColor;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final baseColor = tintColor ?? colorScheme.surface.withOpacity(opacity);
     final shadows = boxShadow ??
         [
@@ -44,6 +55,11 @@ class GlassContainer extends StatelessWidget {
             offset: const Offset(0, 10),
           ),
         ];
+    final baseInnerShadowColor =
+        innerShadowColor ?? Colors.black.withOpacity(isDark ? 0.22 : 0.12);
+    final resolvedInnerShadowColor = baseInnerShadowColor.withOpacity(
+      baseInnerShadowColor.opacity * innerShadowOpacity,
+    );
 
     final highlightGradient = LinearGradient(
       begin: Alignment.topLeft,
@@ -89,6 +105,21 @@ class GlassContainer extends StatelessWidget {
                     ),
                   ),
                 ),
+              if (showInnerShadow &&
+                  innerShadowBlur > 0 &&
+                  resolvedInnerShadowColor.alpha > 0)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      painter: _InnerShadowPainter(
+                        borderRadius: borderRadius,
+                        color: resolvedInnerShadowColor,
+                        blur: innerShadowBlur,
+                        offset: innerShadowOffset,
+                      ),
+                    ),
+                  ),
+                ),
               if (innerBorderOpacity > 0)
                 Positioned.fill(
                   child: IgnorePointer(
@@ -112,5 +143,43 @@ class GlassContainer extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class _InnerShadowPainter extends CustomPainter {
+  const _InnerShadowPainter({
+    required this.borderRadius,
+    required this.color,
+    required this.blur,
+    required this.offset,
+  });
+
+  final BorderRadius borderRadius;
+  final Color color;
+  final double blur;
+  final Offset offset;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = borderRadius.toRRect(rect);
+    final shadowRect = rect.shift(offset).inflate(blur);
+    final shadowRRect = borderRadius.toRRect(shadowRect);
+    final paint = Paint()
+      ..color = color
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur);
+
+    canvas.saveLayer(rect, Paint());
+    canvas.clipRRect(rrect);
+    canvas.drawRRect(shadowRRect, paint);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _InnerShadowPainter oldDelegate) {
+    return oldDelegate.borderRadius != borderRadius ||
+        oldDelegate.color != color ||
+        oldDelegate.blur != blur ||
+        oldDelegate.offset != offset;
   }
 }

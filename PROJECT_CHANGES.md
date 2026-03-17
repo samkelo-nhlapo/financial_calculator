@@ -76,6 +76,29 @@ This file tracks technical cleanup, upgrades, and follow-up work for the project
 - Updated the disposable income summary card to a glass gradient design and refreshed its widget tests.
 - Refined the glass styling with layered highlights, crisper app bar glass, and softened background gradients.
 - Replaced all AlertDialogs with glass dialogs for a consistent frosted look across add/edit flows and settings.
+- Themed popup menus to align with the glass UI palette.
+- Increased light-mode panel opacity and borders for better visibility.
+- Added a subtle inner shadow layer to glass containers for extra depth.
+- Split expenses into monthly and payoff sections within the expenses panel.
+- Introduced a shared action icon style for clearer, more tappable icon buttons.
+- Added expense categories with specialized icons and a category selector in the expense dialog.
+- Standardized amount input formatting and parsing across finance dialogs.
+
+### Code Review Phases (2026-03-11)
+
+#### Completed
+
+- Phase 1: Prevented recurring-income date picker crashes when editing items with past dates.
+- Phase 2: Replaced notification IDs derived from `hashCode` with a stable, deterministic ID generator.
+- Phase 3: Normalized payoff expense totals to monthly equivalents and clarified payoff amount labeling.
+- Phase 4: Hardened local storage decoding to skip only invalid entries instead of dropping entire lists.
+- Made the integration test currency assertion locale-agnostic.
+
+#### Verification
+
+- `flutter test`
+- `flutter test integration_test`
+- `flutter analyze` (59 info warnings: `withOpacity` deprecations, `use_build_context_synchronously` in settings)
 
 ### Verification Target
 

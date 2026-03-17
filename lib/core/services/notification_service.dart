@@ -18,6 +18,18 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
+  // Stable, collision-resistant notification ID derived from a string key.
+  static int notificationIdFor(String input) {
+    const int fnvOffset = 0x811c9dc5;
+    const int fnvPrime = 0x01000193;
+    var hash = fnvOffset;
+    for (final codeUnit in input.codeUnits) {
+      hash ^= codeUnit;
+      hash = (hash * fnvPrime) & 0x7fffffff;
+    }
+    return hash;
+  }
+
   Future<void> init() async {
     tz.initializeTimeZones();
 
