@@ -56,7 +56,7 @@ class ResultCard extends StatelessWidget {
                 l10n.disposableIncome,
                 style: TextStyle(
                   fontSize: 16,
-                  color: textColor.withOpacity(0.85),
+                  color: textColor.withValues(alpha: 0.85),
                   fontWeight: FontWeight.w600,
                 ),
                 textAlign: TextAlign.center,

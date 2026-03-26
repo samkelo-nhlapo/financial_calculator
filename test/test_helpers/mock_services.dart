@@ -2,6 +2,7 @@ import 'package:financial_calculator/core/services/app_review_service.dart';
 import 'package:financial_calculator/core/services/local_storage_service.dart';
 import 'package:financial_calculator/core/services/theme_service.dart';
 import 'package:financial_calculator/features/finance/models/expense_item.dart';
+import 'package:financial_calculator/features/finance/models/monthly_history.dart';
 import 'package:financial_calculator/features/finance/models/saving_item.dart';
 import 'package:financial_calculator/features/finance/models/transaction_item.dart';
 import 'package:financial_calculator/features/finance/services/finance_service.dart';
@@ -40,6 +41,13 @@ MockLocalStorageService getMockLocalStorageService({
       recentlyDeleted: any(named: 'recentlyDeleted'),
     ),
   ).thenAnswer((_) async {});
+
+  when(() => mockService.loadMonthlyHistorySnapshots()).thenAnswer(
+        (_) async => <MonthlyHistorySnapshot>[],
+      );
+  when(
+        () => mockService.saveMonthlyHistorySnapshots(any()),
+      ).thenAnswer((_) async {});
 
   return mockService;
 

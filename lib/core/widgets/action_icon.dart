@@ -45,12 +45,14 @@ class ActionIcon extends StatelessWidget {
 
     final iconColor = enabled
         ? baseColor
-        : theme.colorScheme.onSurface.withOpacity(0.35);
+        : theme.colorScheme.onSurface.withValues(alpha: 0.35);
     final backgroundColor = enabled
-        ? baseColor.withOpacity(isDark ? 0.2 : 0.12)
-        : theme.colorScheme.onSurface.withOpacity(isDark ? 0.12 : 0.08);
+        ? baseColor.withValues(alpha: isDark ? 0.2 : 0.12)
+        : theme.colorScheme.onSurface.withValues(
+            alpha: isDark ? 0.12 : 0.08,
+          );
     final borderColor = enabled
-        ? baseColor.withOpacity(isDark ? 0.35 : 0.45)
+        ? baseColor.withValues(alpha: isDark ? 0.35 : 0.45)
         : Colors.transparent;
     final borderRadius = BorderRadius.circular(buttonSize / 2);
 

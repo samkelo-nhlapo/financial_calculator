@@ -1,0 +1,175 @@
+import 'package:financial_calculator/core/services/local_storage_service.dart';
+import 'package:financial_calculator/features/finance/models/category.dart';
+import 'package:financial_calculator/features/finance/models/deleted_item.dart';
+import 'package:financial_calculator/features/finance/models/expense_item.dart';
+import 'package:financial_calculator/features/finance/models/financial_model.dart';
+import 'package:financial_calculator/features/finance/models/saving_item.dart';
+import 'package:financial_calculator/features/finance/models/transaction_item.dart';
+import 'package:financial_calculator/features/finance/screens/history_screen.dart';
+import 'package:financial_calculator/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../../test_helpers/mock_services.dart';
+
+Widget createTestableWidget({
+  required Widget child,
+  required FinanceModel financeModel,
+  required LocalStorageService localStorageService,
+}) {
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider.value(value: localStorageService),
+      ChangeNotifierProvider.value(value: financeModel),
+    ],
+    child: MaterialApp(
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: child,
+    ),
+  );
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late LocalStorageService localStorageService;
+  late FinanceModel financeModel;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    final sharedPreferences = await SharedPreferences.getInstance();
+    localStorageService = LocalStorageService(sharedPreferences);
+    financeModel = FinanceModel(
+      storageService: localStorageService,
+      reviewService: getMockAppReviewService(),
+    );
+  });
+
+  testWidgets(
+      'shows monthly history by default and allows switching to deleted items',
+      (tester) async {
+    final now = DateTime.now();
+
+    await financeModel.replaceAllData(
+      incomes: [
+        TransactionItem(
+          name: 'Salary',
+          amount: 5000,
+          icon: Icons.attach_money,
+          createdAt: DateTime(now.year, now.month, 1, 9),
+          frequency: IncomeFrequency.monthly,
+          incomeDate: DateTime(now.year, now.month, 10, 9),
+        ),
+      ],
+      expenses: [
+        ExpenseItem(
+          name: 'Rent',
+          monthlyPayment: 1200,
+          icon: Icons.home,
+          createdAt: DateTime(now.year, now.month, 5, 9),
+        ),
+      ],
+      savings: [
+        SavingItem(
+          name: 'Emergency Fund',
+          monthlyContribution: 300,
+          icon: Icons.savings,
+          createdAt: DateTime(now.year, now.month, 8, 9),
+        ),
+      ],
+      deletedItems: [
+        DeletedItem(
+          item: ExpenseItem(
+            name: 'Old Gym',
+            monthlyPayment: 50,
+            icon: Icons.fitness_center,
+            createdAt: DateTime(now.year, now.month - 1, 3, 9),
+          ),
+          category: Category.expense,
+          deletedAt: DateTime(now.year, now.month, 12, 9),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      createTestableWidget(
+        child: const HistoryScreen(),
+        financeModel: financeModel,
+        localStorageService: localStorageService,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final monthlyScrollable = find.byType(Scrollable).first;
+
+    expect(find.text('Monthly History'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Salary'),
+      300,
+      scrollable: monthlyScrollable,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Salary'), findsOneWidget);
+    expect(find.text('Rent'), findsOneWidget);
+    expect(find.text('Emergency Fund'), findsOneWidget);
+
+    await tester.tap(find.text('Deleted Items'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Old Gym'), findsOneWidget);
+  });
+
+  testWidgets('allows browsing to a previous month', (tester) async {
+    final now = DateTime.now();
+    final previousMonth = DateTime(now.year, now.month - 1, 1);
+
+    await financeModel.replaceAllData(
+      incomes: [
+        TransactionItem(
+          name: 'Bonus',
+          amount: 800,
+          icon: Icons.card_giftcard,
+          createdAt: DateTime(previousMonth.year, previousMonth.month, 1, 9),
+          frequency: IncomeFrequency.none,
+          incomeDate: DateTime(previousMonth.year, previousMonth.month, 12, 9),
+        ),
+      ],
+      expenses: const [],
+      savings: const [],
+      deletedItems: const [],
+    );
+
+    await tester.pumpWidget(
+      createTestableWidget(
+        child: const HistoryScreen(),
+        financeModel: financeModel,
+        localStorageService: localStorageService,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final monthlyScrollable = find.byType(Scrollable).first;
+
+    expect(find.text('Bonus'), findsNothing);
+
+    await tester.tap(find.byTooltip('Previous month'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Bonus'),
+      300,
+      scrollable: monthlyScrollable,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Bonus'), findsOneWidget);
+  });
+}

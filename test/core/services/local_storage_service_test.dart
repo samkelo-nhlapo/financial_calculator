@@ -2,6 +2,7 @@ import 'package:financial_calculator/core/services/local_storage_service.dart';
 import 'package:financial_calculator/features/finance/models/category.dart';
 import 'package:financial_calculator/features/finance/models/deleted_item.dart';
 import 'package:financial_calculator/features/finance/models/expense_item.dart';
+import 'package:financial_calculator/features/finance/models/monthly_history.dart';
 import 'package:financial_calculator/features/finance/models/saving_item.dart';
 import 'package:financial_calculator/features/finance/models/transaction_item.dart';
 import 'package:flutter/material.dart';
@@ -58,6 +59,59 @@ void main() {
             sharedPreferences.getString('savings'), contains('"name":"401k"'));
         expect(sharedPreferences.getString('recentlyDeleted'),
             contains('"name":"Old Job"'));
+      });
+    });
+
+    group('monthly history snapshots', () {
+      test('should persist monthly history snapshots', () async {
+        final snapshots = [
+          MonthlyHistorySnapshot(
+            month: DateTime(2026, 2, 1),
+            entries: [
+              MonthlyHistoryEntry(
+                itemId: 'income-1',
+                category: MonthlyHistoryCategory.income,
+                name: 'Salary',
+                icon: Icons.attach_money,
+                amount: 5000,
+                occursOn: DateTime(2026, 2, 15, 9),
+                isRecurring: true,
+              ),
+            ],
+          ),
+        ];
+
+        await localStorageService.saveMonthlyHistorySnapshots(snapshots);
+
+        expect(
+          sharedPreferences.getString('monthlyHistorySnapshots'),
+          contains('"month":"2026-02-01T00:00:00.000"'),
+        );
+        expect(
+          sharedPreferences.getString('monthlyHistorySnapshots'),
+          contains('"name":"Salary"'),
+        );
+      });
+
+      test('should decode stored monthly history snapshots', () async {
+        await sharedPreferences.setString(
+          'monthlyHistorySnapshots',
+          '[{"month":"2026-02-01T00:00:00.000","entries":[{"itemId":"income-1","category":"income","name":"Salary","icon":${Icons.attach_money.codePoint},"amount":5000.0,"occursOn":"2026-02-15T09:00:00.000","isRecurring":true}]}]',
+        );
+
+        final snapshots = await localStorageService.loadMonthlyHistorySnapshots();
+
+        expect(snapshots, hasLength(1));
+        expect(snapshots.single.month, DateTime(2026, 2, 1));
+        expect(snapshots.single.entries.single.name, 'Salary');
+      });
+
+      test('should gracefully handle malformed monthly history JSON', () async {
+        await sharedPreferences.setString('monthlyHistorySnapshots', '{bad json');
+
+        final snapshots = await localStorageService.loadMonthlyHistorySnapshots();
+
+        expect(snapshots, isEmpty);
       });
     });
 

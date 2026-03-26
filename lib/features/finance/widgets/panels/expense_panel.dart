@@ -132,10 +132,10 @@ class ExpensePanel extends StatelessWidget {
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: accent.withOpacity(0.12),
+                              color: accent.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: accent.withOpacity(0.25),
+                                color: accent.withValues(alpha: 0.25),
                               ),
                             ),
                             child: Text(
@@ -165,7 +165,8 @@ class ExpensePanel extends StatelessWidget {
                       thickness: 1,
                       indent: 16,
                       endIndent: 16,
-                      color: theme.colorScheme.onSurface.withOpacity(0.08),
+                      color:
+                          theme.colorScheme.onSurface.withValues(alpha: 0.08),
                     );
                   },
                 ),
@@ -217,9 +218,8 @@ class ExpensePanel extends StatelessWidget {
             children: <Widget>[
               buildSection(
                 title: localizations?.monthlyExpenses ?? 'Monthly expenses',
-                emptyMessage:
-                    localizations?.noMonthlyExpenses ??
-                        'No monthly expenses yet.',
+                emptyMessage: localizations?.noMonthlyExpenses ??
+                    'No monthly expenses yet.',
                 items: regularExpenses,
                 icon: Icons.receipt_long,
                 accent: regularAccent,
@@ -227,9 +227,8 @@ class ExpensePanel extends StatelessWidget {
               ),
               buildSection(
                 title: localizations?.payoffExpenses ?? 'Payoff expenses',
-                emptyMessage:
-                    localizations?.noPayoffExpenses ??
-                        'No payoff expenses yet.',
+                emptyMessage: localizations?.noPayoffExpenses ??
+                    'No payoff expenses yet.',
                 items: payoffExpenses,
                 icon: Icons.credit_card,
                 accent: payoffAccent,

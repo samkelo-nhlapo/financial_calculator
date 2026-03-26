@@ -98,7 +98,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   thickness: 1,
                   indent: 16,
                   endIndent: 16,
-                  color: colorScheme.onSurface.withOpacity(0.08),
+                  color: colorScheme.onSurface.withValues(alpha: 0.08),
                 ),
               children[i],
             ],
@@ -355,7 +355,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
       navigator.pop();
     } on BackupInvalidPassphraseException {
-      if (!mounted) {
+      if (!context.mounted) {
         return;
       }
 
@@ -365,7 +365,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         message: l10n.backupDecryptionFailed,
       );
     } on BackupPassphraseRequiredException {
-      if (!mounted) {
+      if (!context.mounted) {
         return;
       }
 
@@ -375,7 +375,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         message: l10n.backupPassphraseRequired,
       );
     } catch (error) {
-      if (!mounted) {
+      if (!context.mounted) {
         return;
       }
 
@@ -646,8 +646,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   trailing: Switch(
                     value: themeService.themeMode == ThemeMode.dark,
                     onChanged: (value) {
-                      themeService.setTheme(
-                          value ? ThemeMode.dark : ThemeMode.light);
+                      themeService
+                          .setTheme(value ? ThemeMode.dark : ThemeMode.light);
                     },
                   ),
                 ),
@@ -806,8 +806,7 @@ class _BackupPassphraseDialogState extends State<_BackupPassphraseDialog> {
       return;
     }
 
-    if (widget.requireConfirmation &&
-        passphrase != _confirmController.text) {
+    if (widget.requireConfirmation && passphrase != _confirmController.text) {
       setState(() {
         _errorText = widget.l10n.backupPassphrasesDoNotMatch;
       });

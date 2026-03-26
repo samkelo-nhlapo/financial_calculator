@@ -126,6 +126,7 @@ void main() {
             deletedAt: DateTime(2026, 2, 1),
           ),
         ],
+        monthlyHistorySnapshots: const [],
       ),
     );
   }

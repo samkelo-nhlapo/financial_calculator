@@ -524,6 +524,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deletedItems => 'Deleted Items';
 
   @override
+  String get monthlyHistory => 'Monthly History';
+
+  @override
+  String get monthActivity => 'Month Activity';
+
+  @override
+  String get noHistoryForMonth =>
+      'No income, expenses, or savings were active in this month.';
+
+  @override
+  String get nextMonth => 'Next month';
+
+  @override
+  String get previousMonth => 'Previous month';
+
+  @override
+  String get recurringLabel => 'Recurring';
+
+  @override
   String get recycleBinEmpty => 'The recycle bin is empty.';
 
   @override

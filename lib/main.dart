@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'package:financial_calculator/app.dart';
+import 'package:financial_calculator/core/config/sentry_config.dart';
 import 'package:financial_calculator/core/services/app_review_service.dart';
 import 'package:financial_calculator/core/services/auth_service.dart';
 import 'package:financial_calculator/core/services/backup_service.dart';
@@ -15,13 +16,6 @@ import 'package:provider/provider.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _sentryDsn =
-    'https://bd9c24c3b80d8883703173b6f8b47255@o4510302363910144.ingest.de.sentry.io/4510302366924880';
-const _sentryTracesSampleRate = String.fromEnvironment(
-  'SENTRY_TRACES_SAMPLE_RATE',
-  defaultValue: '0.2',
-);
-
 Future<SharedPreferences> _initServices() async {
   WidgetsFlutterBinding.ensureInitialized();
   await NotificationService().init();
@@ -35,11 +29,10 @@ void main() {
     () async {
       await SentryFlutter.init(
         (options) {
-          options.dsn = _sentryDsn.isEmpty ? null : _sentryDsn;
-          options.tracesSampleRate = _sentryDsn.isEmpty
-              ? 0.0
-              : double.tryParse(_sentryTracesSampleRate) ?? 0.2;
-          options.autoInitializeNativeSdk = !Platform.isLinux;
+          options.dsn = SentryConfig.isEnabled ? SentryConfig.dsn : null;
+          options.tracesSampleRate = SentryConfig.tracesSampleRate;
+          options.autoInitializeNativeSdk =
+              SentryConfig.autoInitializeNativeSdk;
         },
         appRunner: () async {
           final prefs = await _initServices();

@@ -1018,6 +1018,42 @@ abstract class AppLocalizations {
   /// **'Deleted Items'**
   String get deletedItems;
 
+  /// No description provided for @monthlyHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly History'**
+  String get monthlyHistory;
+
+  /// No description provided for @monthActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Month Activity'**
+  String get monthActivity;
+
+  /// No description provided for @noHistoryForMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'No income, expenses, or savings were active in this month.'**
+  String get noHistoryForMonth;
+
+  /// No description provided for @nextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get nextMonth;
+
+  /// No description provided for @previousMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get previousMonth;
+
+  /// No description provided for @recurringLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring'**
+  String get recurringLabel;
+
   /// No description provided for @recycleBinEmpty.
   ///
   /// In en, this message translates to:

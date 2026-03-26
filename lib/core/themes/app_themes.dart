@@ -50,11 +50,11 @@ class AppThemes {
       ),
     ),
     cardTheme: CardThemeData(
-      color: _AppColors.lightSurface.withOpacity(0.75),
+      color: _AppColors.lightSurface.withValues(alpha: 0.75),
       elevation: 1,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: Colors.white.withOpacity(0.6), width: 1),
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.6), width: 1),
       ),
     ),
     expansionTileTheme: const ExpansionTileThemeData(
@@ -66,42 +66,43 @@ class AppThemes {
       collapsedTextColor: _AppColors.lightOnSurface,
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: _AppColors.lightSurface.withOpacity(0.92),
+      backgroundColor: _AppColors.lightSurface.withValues(alpha: 0.92),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: _AppColors.lightSurface.withOpacity(0.92),
+      backgroundColor: _AppColors.lightSurface.withValues(alpha: 0.92),
       contentTextStyle: const TextStyle(color: _AppColors.lightOnSurface),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
     popupMenuTheme: PopupMenuThemeData(
-      color: _AppColors.lightSurface.withOpacity(0.88),
+      color: _AppColors.lightSurface.withValues(alpha: 0.88),
       elevation: 8,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.white.withOpacity(0.55)),
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.55)),
       ),
       textStyle: const TextStyle(color: _AppColors.lightOnSurface),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: _AppColors.lightSurface.withOpacity(0.7),
+      fillColor: _AppColors.lightSurface.withValues(alpha: 0.7),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.6)),
+        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.6)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.6)),
+        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.6)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: _AppColors.lightPrimary, width: 1.5),
+        borderSide:
+            const BorderSide(color: _AppColors.lightPrimary, width: 1.5),
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: _AppColors.lightSurface.withOpacity(0.9),
+      backgroundColor: _AppColors.lightSurface.withValues(alpha: 0.9),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -126,7 +127,7 @@ class AppThemes {
       elevation: 0,
     ),
     cardTheme: CardThemeData(
-      color: _AppColors.darkSurface.withOpacity(0.6),
+      color: _AppColors.darkSurface.withValues(alpha: 0.6),
       elevation: 0, // No elevation for cards in dark mode.
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),
@@ -139,34 +140,34 @@ class AppThemes {
       collapsedTextColor: _AppColors.darkOnSurface,
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: _AppColors.darkSurface.withOpacity(0.85),
+      backgroundColor: _AppColors.darkSurface.withValues(alpha: 0.85),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: _AppColors.darkSurface.withOpacity(0.85),
+      backgroundColor: _AppColors.darkSurface.withValues(alpha: 0.85),
       contentTextStyle: const TextStyle(color: _AppColors.darkOnSurface),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
     popupMenuTheme: PopupMenuThemeData(
-      color: _AppColors.darkSurface.withOpacity(0.8),
+      color: _AppColors.darkSurface.withValues(alpha: 0.8),
       elevation: 10,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.white.withOpacity(0.12)),
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
       ),
       textStyle: const TextStyle(color: _AppColors.darkOnSurface),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: _AppColors.darkSurface.withOpacity(0.6),
+      fillColor: _AppColors.darkSurface.withValues(alpha: 0.6),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
@@ -174,7 +175,7 @@ class AppThemes {
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: _AppColors.darkSurface.withOpacity(0.85),
+      backgroundColor: _AppColors.darkSurface.withValues(alpha: 0.85),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),

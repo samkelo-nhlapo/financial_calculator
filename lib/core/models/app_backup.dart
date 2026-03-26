@@ -2,6 +2,7 @@ import 'package:financial_calculator/core/config/app_metadata.dart';
 import 'package:financial_calculator/core/services/local_storage_service.dart';
 import 'package:financial_calculator/features/finance/models/deleted_item.dart';
 import 'package:financial_calculator/features/finance/models/expense_item.dart';
+import 'package:financial_calculator/features/finance/models/monthly_history.dart';
 import 'package:financial_calculator/features/finance/models/saving_item.dart';
 import 'package:financial_calculator/features/finance/models/transaction_item.dart';
 import 'package:flutter/material.dart';
@@ -94,9 +95,10 @@ class AppBackup {
     required this.expenses,
     required this.savings,
     required this.deletedItems,
+    required this.monthlyHistorySnapshots,
   });
 
-  static const int currentSchemaVersion = 3;
+  static const int currentSchemaVersion = 4;
   static const int oldestSupportedSchemaVersion = 1;
 
   final int schemaVersion;
@@ -106,6 +108,7 @@ class AppBackup {
   final List<ExpenseItem> expenses;
   final List<SavingItem> savings;
   final List<DeletedItem> deletedItems;
+  final List<MonthlyHistorySnapshot> monthlyHistorySnapshots;
 
   DateTime get exportedAt => metadata.exportedAt;
   String get appVersion => metadata.appVersion;
@@ -120,6 +123,8 @@ class AppBackup {
         'expenses': expenses.map((item) => item.toJson()).toList(),
         'savings': savings.map((item) => item.toJson()).toList(),
         'deletedItems': deletedItems.map((item) => item.toJson()).toList(),
+        'monthlyHistorySnapshots':
+            monthlyHistorySnapshots.map((item) => item.toJson()).toList(),
       },
     };
   }
@@ -160,6 +165,10 @@ class AppBackup {
         rawData['deletedItems'],
         DeletedItem.fromJson,
       ),
+      monthlyHistorySnapshots: _deserializeList(
+        rawData['monthlyHistorySnapshots'],
+        MonthlyHistorySnapshot.fromJson,
+      ),
     );
   }
 
@@ -188,6 +197,10 @@ class AppBackup {
         case 2:
           migrated = _migrateV2ToV3(migrated);
           currentVersion = 3;
+          break;
+        case 3:
+          migrated = _migrateV3ToV4(migrated);
+          currentVersion = 4;
           break;
         default:
           throw FormatException(
@@ -244,6 +257,20 @@ class AppBackup {
     }
 
     migrated['schemaVersion'] = 3;
+    return migrated;
+  }
+
+  static Map<String, dynamic> _migrateV3ToV4(Map<String, dynamic> json) {
+    final migrated = Map<String, dynamic>.from(json);
+    final rawData = migrated['data'];
+    if (rawData is Map) {
+      final data = Map<String, dynamic>.from(rawData);
+      data['monthlyHistorySnapshots'] =
+          _copyList(data['monthlyHistorySnapshots']);
+      migrated['data'] = data;
+    }
+
+    migrated['schemaVersion'] = 4;
     return migrated;
   }
 

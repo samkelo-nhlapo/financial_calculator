@@ -148,6 +148,7 @@ class BackupService {
       expenses: financeModel.expenses.toList(),
       savings: financeModel.savings.toList(),
       deletedItems: financeModel.deletedItems.toList(),
+      monthlyHistorySnapshots: financeModel.monthlyHistorySnapshots.toList(),
     );
   }
 
@@ -304,6 +305,7 @@ class BackupService {
       expenses: backup.expenses,
       savings: backup.savings,
       deletedItems: backup.deletedItems,
+      monthlyHistorySnapshots: backup.monthlyHistorySnapshots,
     );
     await _refreshRecurringIncomeNotifications(
       backup.incomes,

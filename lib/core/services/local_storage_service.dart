@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:financial_calculator/features/finance/models/deleted_item.dart';
 import 'package:financial_calculator/features/finance/models/expense_item.dart';
+import 'package:financial_calculator/features/finance/models/monthly_history.dart';
 import 'package:financial_calculator/features/finance/models/saving_item.dart';
 import 'package:financial_calculator/features/finance/models/transaction_item.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,6 +22,7 @@ class LocalStorageService with ChangeNotifier {
   static const _expensesKey = 'expenses';
   static const _savingsKey = 'savings';
   static const _deletedKey = 'recentlyDeleted';
+  static const _monthlyHistoryKey = 'monthlyHistorySnapshots';
   static const _firstLaunchKey = 'has_launched_before';
   static const _authEnabledKey = 'is_auth_enabled';
   static const _recurringIncomeReminderDaysKey =
@@ -101,6 +103,15 @@ class LocalStorageService with ChangeNotifier {
     await _prefs.setString(_deletedKey, encodeList(recentlyDeleted));
   }
 
+  Future<void> saveMonthlyHistorySnapshots(
+    List<MonthlyHistorySnapshot> snapshots,
+  ) async {
+    final encoded = json.encode(
+      snapshots.map((snapshot) => snapshot.toJson()).toList(),
+    );
+    await _prefs.setString(_monthlyHistoryKey, encoded);
+  }
+
   // This function loads all the data from the device's storage.
   Future<Map<String, List<dynamic>>> loadData() async {
     // A helper function to read a JSON string from storage and turn it back into a list of items.
@@ -152,5 +163,37 @@ class LocalStorageService with ChangeNotifier {
       'savings': savings,
       'recentlyDeleted': recentlyDeleted,
     };
+  }
+
+  Future<List<MonthlyHistorySnapshot>> loadMonthlyHistorySnapshots() async {
+    try {
+      final jsonString = _prefs.getString(_monthlyHistoryKey);
+      if (jsonString == null) {
+        return <MonthlyHistorySnapshot>[];
+      }
+
+      final decoded = json.decode(jsonString);
+      if (decoded is! List) {
+        return <MonthlyHistorySnapshot>[];
+      }
+
+      final snapshots = <MonthlyHistorySnapshot>[];
+      for (final data in decoded) {
+        try {
+          if (data is Map<String, dynamic>) {
+            snapshots.add(MonthlyHistorySnapshot.fromJson(data));
+          } else if (data is Map) {
+            snapshots.add(
+              MonthlyHistorySnapshot.fromJson(Map<String, dynamic>.from(data)),
+            );
+          }
+        } catch (e) {
+          debugPrint('Skipping invalid monthly history snapshot entry: $e');
+        }
+      }
+      return snapshots;
+    } catch (_) {
+      return <MonthlyHistorySnapshot>[];
+    }
   }
 }

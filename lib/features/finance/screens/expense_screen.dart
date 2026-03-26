@@ -37,13 +37,21 @@ import 'history_screen.dart';
 import 'package:financial_calculator/features/settings/screens/settings_screen.dart';
 
 class ExpenseScreen extends StatefulWidget {
-  const ExpenseScreen({super.key});
+  const ExpenseScreen({
+    super.key,
+    this.notificationService,
+  });
+
+  final NotificationService? notificationService;
 
   @override
   State<ExpenseScreen> createState() => _ExpenseScreenState();
 }
 
 class _ExpenseScreenState extends State<ExpenseScreen> {
+  NotificationService get _notificationService =>
+      widget.notificationService ?? NotificationService();
+
   Future<void> _showMessageDialog({
     required String title,
     required String message,
@@ -156,11 +164,100 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     );
   }
 
-  // --- Dialog Methods for Adding/Editing Items ---
+  Future<void> _syncNotificationForIncome(
+    TransactionItem item, {
+    bool showSuccessMessage = false,
+  }) async {
+    if (item.incomeDate == null || item.frequency == IncomeFrequency.none) {
+      await _cancelNotificationForIncome(item);
+      return;
+    }
+
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context)!;
+
+    try {
+      final reminderDays =
+          context.read<LocalStorageService>().getRecurringIncomeReminderDays();
+      final notificationBody = reminderDays == 1
+          ? l10n.notificationIncomeDueTomorrow(item.name)
+          : l10n.notificationIncomeDueInDays(item.name, reminderDays);
+      final scheduled = await _notificationService.scheduleIncomeReminder(
+        NotificationService.notificationIdFor(item.id),
+        tz.TZDateTime.from(item.incomeDate!, tz.local),
+        frequency: item.frequency,
+        reminderDays: reminderDays,
+        notificationTitle: l10n.notificationUpcomingIncomeTitle,
+        notificationBody: notificationBody,
+      );
+
+      if (!mounted || !scheduled) {
+        if (!mounted) {
+          return;
+        }
+        await _showMessageDialog(
+          title: l10n.reminderNotScheduledTitle,
+          message: l10n.reminderCouldNotScheduleForItem(item.name),
+        );
+        return;
+      }
+
+      if (showSuccessMessage) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(l10n.reminderSetForItem(item.name)),
+          ),
+        );
+      }
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      await _showMessageDialog(
+        title: l10n.reminderFailedTitle,
+        message: l10n.reminderFailed('$error'),
+      );
+    }
+  }
+
+  Future<void> _cancelNotificationForIncome(TransactionItem item) async {
+    try {
+      await _notificationService.cancelNotification(
+        NotificationService.notificationIdFor(item.id),
+      );
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      final l10n = AppLocalizations.of(context)!;
+      await _showMessageDialog(
+        title: l10n.reminderFailedTitle,
+        message: l10n.reminderFailed('$error'),
+      );
+    }
+  }
+
+  Future<void> _handleAddIncome(TransactionItem item) async {
+    await context.read<FinanceModel>().addIncome(item);
+    await _syncNotificationForIncome(item, showSuccessMessage: true);
+  }
+
+  Future<void> _handleUpdateIncome(
+    TransactionItem oldItem,
+    TransactionItem newItem,
+  ) async {
+    await context.read<FinanceModel>().updateItem(oldItem, newItem);
+    await _syncNotificationForIncome(newItem);
+  }
+
+  Future<void> _handleDeleteIncome(TransactionItem item) async {
+    await context.read<FinanceModel>().deleteIncome(item);
+    await _cancelNotificationForIncome(item);
+  }
 
   void _addItem<T extends FinancialItem>({
     required String title,
-    required Function(T) onSave,
+    required Future<void> Function(T) onSave,
   }) {
     final locale = CurrencyHelper.deviceLocale;
     final currencyCode = context.read<LocalStorageService>().getCurrencyCode();
@@ -198,16 +295,9 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
               icon: Icons.attach_money,
               amount: amount,
               frequency: frequency,
-              incomeDate: date, // Save the date
+              incomeDate: date,
             );
-            onSave(item as T);
-
-            // --- Notification Logic ---
-            const bool postIncomeSummaryEnabled = true;
-
-            if (postIncomeSummaryEnabled && frequency != IncomeFrequency.none) {
-              await _scheduleNotificationForItem(item);
-            }
+            await onSave(item as T);
           },
           locale: locale,
         ),
@@ -218,7 +308,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   void _editItem<T extends FinancialItem>({
     required String title,
     required T itemToEdit,
-    required Function(FinancialItem, FinancialItem) onSave,
+    required Future<void> Function(FinancialItem, FinancialItem) onSave,
   }) {
     final locale = CurrencyHelper.deviceLocale;
     final currencyCode = context.read<LocalStorageService>().getCurrencyCode();
@@ -253,11 +343,10 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
           title: title,
           initialName: itemToEdit.name,
           initialAmount: itemToEdit.amount,
-          itemId: itemToEdit.id,
           initialFrequency: itemToEdit.frequency,
           initialDate: itemToEdit.incomeDate,
           currencyCode: currencyCode,
-          onSave: (name, amount, frequency, date) {
+          onSave: (name, amount, frequency, date) async {
             final newItem = TransactionItem(
               id: itemToEdit.id,
               name: name,
@@ -267,7 +356,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
               frequency: frequency,
               incomeDate: date,
             );
-            onSave(itemToEdit, newItem);
+            await onSave(itemToEdit, newItem);
           },
           locale: locale,
         ),
@@ -275,53 +364,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     }
   }
 
-  /// Schedules a notification for a recurring income item.
-  Future<void> _scheduleNotificationForItem(TransactionItem item) async {
-    if (item.incomeDate == null || item.frequency == IncomeFrequency.none) {
-      return;
-    }
-
-    final messenger = ScaffoldMessenger.of(context);
-    final l10n = AppLocalizations.of(context)!;
-
-    try {
-      final reminderDays =
-          context.read<LocalStorageService>().getRecurringIncomeReminderDays();
-      final notificationBody = reminderDays == 1
-          ? l10n.notificationIncomeDueTomorrow(item.name)
-          : l10n.notificationIncomeDueInDays(item.name, reminderDays);
-      final scheduled = await NotificationService().scheduleIncomeReminder(
-        NotificationService.notificationIdFor(item.id),
-        tz.TZDateTime.from(item.incomeDate!, tz.local),
-        frequency: item.frequency,
-        reminderDays: reminderDays,
-        notificationTitle: l10n.notificationUpcomingIncomeTitle,
-        notificationBody: notificationBody,
-      );
-
-      if (!mounted) return;
-      if (scheduled) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(l10n.reminderSetForItem(item.name)),
-          ),
-        );
-      } else {
-        await _showMessageDialog(
-          title: l10n.reminderNotScheduledTitle,
-          message: l10n.reminderCouldNotScheduleForItem(item.name),
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-      await _showMessageDialog(
-        title: l10n.reminderFailedTitle,
-        message: l10n.reminderFailed('$e'),
-      );
-    }
-  }
-
-  // --- Build Method (No changes needed here) ---
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -415,13 +457,16 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
                         incomes: model.incomes,
                         onAdd: () => _addItem<TransactionItem>(
                           title: l10n.addIncome,
-                          onSave: (item) => model.addIncome(item),
+                          onSave: (item) => _handleAddIncome(item),
                         ),
-                        onDelete: (item) => model.deleteIncome(item),
+                        onDelete: (item) => _handleDeleteIncome(item),
                         onEdit: (item) => _editItem<TransactionItem>(
                           title: l10n.editIncome,
                           itemToEdit: item,
-                          onSave: model.updateItem,
+                          onSave: (oldItem, newItem) => _handleUpdateIncome(
+                            oldItem as TransactionItem,
+                            newItem as TransactionItem,
+                          ),
                         ),
                         locale: locale,
                         currencyCode: currencyCode,

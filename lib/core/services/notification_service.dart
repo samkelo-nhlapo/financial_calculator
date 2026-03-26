@@ -5,6 +5,8 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:flutter/foundation.dart';
 
 class NotificationService {
+  static const int monthlyReminderHorizon = 6;
+
   // Singleton pattern
   static final NotificationService _notificationService =
       NotificationService._internal();
@@ -86,6 +88,30 @@ class NotificationService {
   }) async {
     final normalizedDueDate = _normalizeDueDate(incomeDueDate);
     final now = tz.TZDateTime.now(normalizedDueDate.location);
+    await requestPermissions();
+    await cancelNotification(id);
+
+    if (frequency == IncomeFrequency.monthly) {
+      final scheduleDates = _calculateMonthlyScheduleDates(
+        incomeDueDate: normalizedDueDate,
+        now: now,
+        reminderDays: reminderDays,
+      );
+      if (scheduleDates.isEmpty) {
+        return false;
+      }
+
+      for (var i = 0; i < scheduleDates.length; i++) {
+        await _schedule(
+          id: _notificationSeriesId(id, i),
+          scheduledDate: scheduleDates[i],
+          notificationTitle: notificationTitle,
+          notificationBody: notificationBody,
+          matchDateTimeComponents: null,
+        );
+      }
+      return true;
+    }
 
     if (frequency == IncomeFrequency.none) {
       final scheduledDate =
@@ -96,9 +122,9 @@ class NotificationService {
       return _schedule(
         id: id,
         scheduledDate: scheduledDate,
-        frequency: frequency,
         notificationTitle: notificationTitle,
         notificationBody: notificationBody,
+        matchDateTimeComponents: null,
       );
     }
 
@@ -116,21 +142,19 @@ class NotificationService {
     return _schedule(
       id: id,
       scheduledDate: scheduledDate,
-      frequency: frequency,
       notificationTitle: notificationTitle,
       notificationBody: notificationBody,
+      matchDateTimeComponents: _matchDateTimeComponents(frequency),
     );
   }
 
   Future<bool> _schedule({
     required int id,
     required tz.TZDateTime scheduledDate,
-    required IncomeFrequency frequency,
     required String notificationTitle,
     required String notificationBody,
+    required DateTimeComponents? matchDateTimeComponents,
   }) async {
-    await requestPermissions();
-
     await flutterLocalNotificationsPlugin.zonedSchedule(
       id,
       notificationTitle,
@@ -152,13 +176,18 @@ class NotificationService {
         ),
       ),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      matchDateTimeComponents: _matchDateTimeComponents(frequency),
+      matchDateTimeComponents: matchDateTimeComponents,
     );
     return true;
   }
 
   Future<void> cancelNotification(int id) async {
     await flutterLocalNotificationsPlugin.cancel(id);
+    for (var i = 1; i < monthlyReminderHorizon; i++) {
+      await flutterLocalNotificationsPlugin.cancel(
+        _notificationSeriesId(id, i),
+      );
+    }
   }
 
   Future<void> cancelAllNotifications() async {
@@ -192,29 +221,112 @@ class NotificationService {
       case IncomeFrequency.weekly:
         return dueDate.add(const Duration(days: 7));
       case IncomeFrequency.monthly:
-        return tz.TZDateTime(
-          dueDate.location,
-          dueDate.year,
-          dueDate.month + 1,
-          dueDate.day,
-          dueDate.hour,
-          dueDate.minute,
+        return _advanceMonthlyDueDate(
+          dueDate,
+          anchorDay: dueDate.day,
         );
       case IncomeFrequency.none:
         return dueDate;
     }
   }
 
-  DateTimeComponents _matchDateTimeComponents(IncomeFrequency frequency) {
+  static List<tz.TZDateTime> _calculateMonthlyScheduleDates({
+    required tz.TZDateTime incomeDueDate,
+    required tz.TZDateTime now,
+    required int reminderDays,
+  }) {
+    final scheduleDates = <tz.TZDateTime>[];
+    final anchorDay = incomeDueDate.day;
+    var nextDueDate = incomeDueDate;
+
+    while (scheduleDates.length < monthlyReminderHorizon) {
+      final scheduledDate = nextDueDate.subtract(Duration(days: reminderDays));
+      if (scheduledDate.isAfter(now)) {
+        scheduleDates.add(scheduledDate);
+      }
+      nextDueDate = _advanceMonthlyDueDate(
+        nextDueDate,
+        anchorDay: anchorDay,
+      );
+    }
+
+    return scheduleDates;
+  }
+
+  @visibleForTesting
+  static List<tz.TZDateTime> calculateMonthlyScheduleDates({
+    required tz.TZDateTime incomeDueDate,
+    required tz.TZDateTime now,
+    required int reminderDays,
+  }) {
+    return _calculateMonthlyScheduleDates(
+      incomeDueDate: incomeDueDate,
+      now: now,
+      reminderDays: reminderDays,
+    );
+  }
+
+  static tz.TZDateTime _advanceMonthlyDueDate(
+    tz.TZDateTime dueDate, {
+    required int anchorDay,
+  }) {
+    final nextMonth = tz.TZDateTime(
+      dueDate.location,
+      dueDate.year,
+      dueDate.month + 2,
+      0,
+      dueDate.hour,
+      dueDate.minute,
+      dueDate.second,
+      dueDate.millisecond,
+      dueDate.microsecond,
+    );
+    final clampedDay = anchorDay.clamp(1, nextMonth.day);
+
+    return tz.TZDateTime(
+      dueDate.location,
+      dueDate.year,
+      dueDate.month + 1,
+      clampedDay,
+      dueDate.hour,
+      dueDate.minute,
+      dueDate.second,
+      dueDate.millisecond,
+      dueDate.microsecond,
+    );
+  }
+
+  @visibleForTesting
+  static int notificationSeriesId(int baseId, int occurrenceIndex) {
+    return _notificationSeriesId(baseId, occurrenceIndex);
+  }
+
+  static int _notificationSeriesId(int baseId, int occurrenceIndex) {
+    if (occurrenceIndex == 0) {
+      return baseId;
+    }
+    return notificationIdFor('$baseId-monthly-$occurrenceIndex');
+  }
+
+  @visibleForTesting
+  static DateTimeComponents? matchDateTimeComponentsFor(
+    IncomeFrequency frequency,
+  ) {
+    return _matchDateTimeComponents(frequency);
+  }
+
+  static DateTimeComponents? _matchDateTimeComponents(
+    IncomeFrequency frequency,
+  ) {
     switch (frequency) {
       case IncomeFrequency.daily:
         return DateTimeComponents.time;
       case IncomeFrequency.weekly:
         return DateTimeComponents.dayOfWeekAndTime;
       case IncomeFrequency.monthly:
-        return DateTimeComponents.dayOfMonthAndTime;
+        return null;
       case IncomeFrequency.none:
-        return DateTimeComponents.dateAndTime;
+        return null;
     }
   }
 }

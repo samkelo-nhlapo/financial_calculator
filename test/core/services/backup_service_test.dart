@@ -12,6 +12,7 @@ import 'package:financial_calculator/features/finance/models/category.dart';
 import 'package:financial_calculator/features/finance/models/deleted_item.dart';
 import 'package:financial_calculator/features/finance/models/expense_item.dart';
 import 'package:financial_calculator/features/finance/models/financial_model.dart';
+import 'package:financial_calculator/features/finance/models/monthly_history.dart';
 import 'package:financial_calculator/features/finance/models/saving_item.dart';
 import 'package:financial_calculator/features/finance/models/transaction_item.dart';
 import 'package:flutter/material.dart';
@@ -168,6 +169,20 @@ void main() {
   group('BackupService', () {
     test('createBackup captures current finances and settings', () async {
       final recurringIncomeDate = DateTime(2026, 4, 1, 9);
+      final sealedHistory = MonthlyHistorySnapshot(
+        month: DateTime(2026, 2, 1),
+        entries: [
+          MonthlyHistoryEntry(
+            itemId: 'income-1',
+            category: MonthlyHistoryCategory.income,
+            name: 'Salary',
+            icon: Icons.work,
+            amount: 5000,
+            occursOn: DateTime(2026, 2, 1, 9),
+            isRecurring: true,
+          ),
+        ],
+      );
       await localStorageService.setAuthEnabled(true);
       await localStorageService.setRecurringIncomeReminderDays(5);
       await localStorageService.setCurrencyCode('eur');
@@ -207,6 +222,7 @@ void main() {
             deletedAt: DateTime(2025, 12, 1),
           ),
         ],
+        monthlyHistorySnapshots: [sealedHistory],
       );
 
       final backup = backupService.createBackup();
@@ -221,6 +237,7 @@ void main() {
       expect(backup.expenses.single.name, 'Rent');
       expect(backup.savings.single.name, 'Emergency Fund');
       expect(backup.deletedItems.single.item.name, 'Old Job');
+      expect(backup.monthlyHistorySnapshots.single.month, DateTime(2026, 2, 1));
     });
 
     test('encodeBackup and decodeBackup round-trip plain backup data',
@@ -448,6 +465,22 @@ void main() {
             deletedAt: DateTime(2026, 2, 1),
           ),
         ],
+        monthlyHistorySnapshots: [
+          MonthlyHistorySnapshot(
+            month: DateTime(2026, 4, 1),
+            entries: [
+              MonthlyHistoryEntry(
+                itemId: 'income-1',
+                category: MonthlyHistoryCategory.income,
+                name: 'Salary',
+                icon: Icons.work,
+                amount: 5000,
+                occursOn: DateTime(2026, 4, 15, 9),
+                isRecurring: true,
+              ),
+            ],
+          ),
+        ],
       );
 
       await themeService.setTheme(ThemeMode.dark);
@@ -477,6 +510,10 @@ void main() {
       expect(financeModel.expenses.single.name, 'Utilities');
       expect(financeModel.savings.single.name, 'Holiday');
       expect(financeModel.deletedItems.single.item.name, 'Old Debt');
+      expect(
+        financeModel.monthlyHistorySnapshots.single.month,
+        DateTime(2026, 4, 1),
+      );
       verify(() => notificationService.cancelAllNotifications()).called(1);
       verify(
         () => notificationService.scheduleIncomeReminder(

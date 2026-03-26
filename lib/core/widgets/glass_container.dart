@@ -46,27 +46,28 @@ class GlassContainer extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final baseColor = tintColor ?? colorScheme.surface.withOpacity(opacity);
+    final baseColor =
+        tintColor ?? colorScheme.surface.withValues(alpha: opacity);
     final shadows = boxShadow ??
         [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
+            color: Colors.black.withValues(alpha: 0.08),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
         ];
-    final baseInnerShadowColor =
-        innerShadowColor ?? Colors.black.withOpacity(isDark ? 0.22 : 0.12);
-    final resolvedInnerShadowColor = baseInnerShadowColor.withOpacity(
-      baseInnerShadowColor.opacity * innerShadowOpacity,
+    final baseInnerShadowColor = innerShadowColor ??
+        Colors.black.withValues(alpha: isDark ? 0.22 : 0.12);
+    final resolvedInnerShadowColor = baseInnerShadowColor.withValues(
+      alpha: baseInnerShadowColor.a * innerShadowOpacity,
     );
 
     final highlightGradient = LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: [
-        Colors.white.withOpacity(highlightOpacity),
-        Colors.white.withOpacity(highlightOpacity * 0.25),
+        Colors.white.withValues(alpha: highlightOpacity),
+        Colors.white.withValues(alpha: highlightOpacity * 0.25),
         Colors.transparent,
       ],
       stops: const [0.0, 0.35, 1.0],
@@ -89,7 +90,7 @@ class GlassContainer extends StatelessWidget {
                   gradient: gradient,
                   borderRadius: borderRadius,
                   border: Border.all(
-                    color: Colors.white.withOpacity(borderOpacity),
+                    color: Colors.white.withValues(alpha: borderOpacity),
                     width: 1,
                   ),
                 ),
@@ -107,7 +108,7 @@ class GlassContainer extends StatelessWidget {
                 ),
               if (showInnerShadow &&
                   innerShadowBlur > 0 &&
-                  resolvedInnerShadowColor.alpha > 0)
+                  resolvedInnerShadowColor.a > 0)
                 Positioned.fill(
                   child: IgnorePointer(
                     child: CustomPaint(
@@ -127,7 +128,9 @@ class GlassContainer extends StatelessWidget {
                       decoration: BoxDecoration(
                         borderRadius: borderRadius,
                         border: Border.all(
-                          color: Colors.white.withOpacity(innerBorderOpacity),
+                          color: Colors.white.withValues(
+                            alpha: innerBorderOpacity,
+                          ),
                           width: 0.6,
                         ),
                       ),

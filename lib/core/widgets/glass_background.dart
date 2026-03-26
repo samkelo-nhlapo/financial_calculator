@@ -83,7 +83,10 @@ class _GlassOrb extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: RadialGradient(
-            colors: [colors.first.withOpacity(0.9), colors.last.withOpacity(0)],
+            colors: [
+              colors.first.withValues(alpha: 0.9),
+              colors.last.withValues(alpha: 0),
+            ],
           ),
         ),
       ),

@@ -1,26 +1,23 @@
-import 'package:financial_calculator/core/services/notification_service.dart';
-import 'package:financial_calculator/core/services/local_storage_service.dart';
+import 'dart:async';
+
 import 'package:financial_calculator/core/utils/amount_input.dart';
 import 'package:financial_calculator/core/utils/currency_helper.dart';
 import 'package:financial_calculator/features/finance/models/transaction_item.dart';
 import 'package:financial_calculator/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' as intl;
-import 'package:provider/provider.dart';
-import 'package:timezone/timezone.dart' as tz;
 import 'package:financial_calculator/core/widgets/glass_dialog.dart';
 
 class AddItemDialog extends StatefulWidget {
   final String title;
-  final Function(
-          String name, double amount, IncomeFrequency frequency, DateTime? date)
-      onSave;
+  final FutureOr<void> Function(
+    String name,
+    double amount,
+    IncomeFrequency frequency,
+    DateTime? date,
+  ) onSave;
   final String locale;
   final String? currencyCode;
-
-  // --- MODIFIED: Added item ID for notifications ---
-  final String?
-      itemId; // A unique ID for the income item (e.g., from a database)
   final String? initialName;
   final double? initialAmount;
   final IncomeFrequency? initialFrequency;
@@ -32,7 +29,6 @@ class AddItemDialog extends StatefulWidget {
     required this.onSave,
     required this.locale,
     this.currencyCode,
-    this.itemId,
     this.initialName,
     this.initialAmount,
     this.initialFrequency,
@@ -48,9 +44,6 @@ class _AddItemDialogState extends State<AddItemDialog> {
   late final TextEditingController _nameController;
   late final TextEditingController _amountController;
   late final String _currencySymbol;
-
-  // --- ADDED: Instance of NotificationService ---
-  final NotificationService _notificationService = NotificationService();
 
   late bool _isRecurring;
   late IncomeFrequency _frequency;
@@ -87,7 +80,6 @@ class _AddItemDialogState extends State<AddItemDialog> {
     return AmountInput.parse(amount);
   }
 
-  /// **FIXED:** Integrated robust parsing and complete validation.
   Future<void> _submitForm() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -103,32 +95,7 @@ class _AddItemDialogState extends State<AddItemDialog> {
     final finalFrequency = _isRecurring ? _frequency : IncomeFrequency.none;
     final finalDate = _isRecurring ? _selectedDate : null;
 
-    if (widget.itemId != null) {
-      final notificationId =
-          NotificationService.notificationIdFor(widget.itemId!);
-
-      if (_isRecurring && finalDate != null) {
-        final reminderDays = context
-            .read<LocalStorageService>()
-            .getRecurringIncomeReminderDays();
-        final l10n = AppLocalizations.of(context)!;
-        final notificationBody = reminderDays == 1
-            ? l10n.notificationIncomeDueTomorrow(name)
-            : l10n.notificationIncomeDueInDays(name, reminderDays);
-        await _notificationService.scheduleIncomeReminder(
-          notificationId,
-          tz.TZDateTime.from(finalDate, tz.local),
-          frequency: finalFrequency,
-          reminderDays: reminderDays,
-          notificationTitle: l10n.notificationUpcomingIncomeTitle,
-          notificationBody: notificationBody,
-        );
-      } else {
-        await _notificationService.cancelNotification(notificationId);
-      }
-    }
-
-    widget.onSave(name, amount, finalFrequency, finalDate);
+    await widget.onSave(name, amount, finalFrequency, finalDate);
     if (!mounted) {
       return;
     }

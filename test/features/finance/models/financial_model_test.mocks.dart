@@ -9,6 +9,8 @@ import 'package:financial_calculator/features/finance/models/deleted_item.dart'
     as _i7;
 import 'package:financial_calculator/features/finance/models/expense_item.dart'
     as _i5;
+import 'package:financial_calculator/features/finance/models/monthly_history.dart'
+    as _i9;
 import 'package:financial_calculator/features/finance/models/saving_item.dart'
     as _i6;
 import 'package:financial_calculator/features/finance/models/transaction_item.dart'
@@ -67,6 +69,30 @@ class MockLocalStorageService extends _i1.Mock
         returnValue: _i3.Future<Map<String, List<dynamic>>>.value(
             <String, List<dynamic>>{}),
       ) as _i3.Future<Map<String, List<dynamic>>>);
+
+  @override
+  _i3.Future<List<_i9.MonthlyHistorySnapshot>> loadMonthlyHistorySnapshots() =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #loadMonthlyHistorySnapshots,
+          [],
+        ),
+        returnValue: _i3.Future<List<_i9.MonthlyHistorySnapshot>>.value(
+          <_i9.MonthlyHistorySnapshot>[],
+        ),
+      ) as _i3.Future<List<_i9.MonthlyHistorySnapshot>>);
+
+  @override
+  _i3.Future<void> saveMonthlyHistorySnapshots(
+          List<_i9.MonthlyHistorySnapshot>? snapshots) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #saveMonthlyHistorySnapshots,
+          [snapshots],
+        ),
+        returnValue: _i3.Future<void>.value(),
+        returnValueForMissingStub: _i3.Future<void>.value(),
+      ) as _i3.Future<void>);
 }
 
 class MockAppReviewService extends _i1.Mock implements _i8.AppReviewService {

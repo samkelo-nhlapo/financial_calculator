@@ -1,8 +1,10 @@
 import 'package:financial_calculator/core/services/app_review_service.dart';
+import 'package:financial_calculator/features/finance/models/category.dart';
 import 'package:financial_calculator/core/services/local_storage_service.dart';
 import 'package:financial_calculator/features/finance/models/deleted_item.dart';
 import 'package:financial_calculator/features/finance/models/expense_item.dart';
 import 'package:financial_calculator/features/finance/models/financial_model.dart';
+import 'package:financial_calculator/features/finance/models/monthly_history.dart';
 import 'package:financial_calculator/features/finance/models/saving_item.dart';
 import 'package:financial_calculator/features/finance/models/transaction_item.dart';
 import 'package:flutter/material.dart';
@@ -28,6 +30,10 @@ void main() {
     );
 
     when(mockAppReviewService.incrementAndRequestReview()).thenAnswer((_) async {});
+    when(mockStorageService.loadMonthlyHistorySnapshots())
+        .thenAnswer((_) async => <MonthlyHistorySnapshot>[]);
+    when(mockStorageService.saveMonthlyHistorySnapshots(any))
+        .thenAnswer((_) async {});
   });
 
   final sampleExpense = ExpenseItem(
@@ -36,6 +42,36 @@ void main() {
     monthlyPayment: 300,
     icon: Icons.shopping_cart,
     createdAt: DateTime(2024, 1, 1),
+  );
+  final recurringIncome = TransactionItem(
+    id: 'income1',
+    name: 'Salary',
+    amount: 5000,
+    icon: Icons.attach_money,
+    createdAt: DateTime(2026, 1, 1, 9),
+    frequency: IncomeFrequency.monthly,
+    incomeDate: DateTime(2026, 1, 15, 9),
+  );
+  final recurringExpense = ExpenseItem(
+    id: 'expense2',
+    name: 'Rent',
+    monthlyPayment: 1200,
+    icon: Icons.home,
+    createdAt: DateTime(2026, 1, 5, 9),
+  );
+  final deletedRecurringExpense = ExpenseItem(
+    id: 'expense3',
+    name: 'Gym',
+    monthlyPayment: 50,
+    icon: Icons.fitness_center,
+    createdAt: DateTime(2026, 1, 10, 9),
+  );
+  final recurringSaving = SavingItem(
+    id: 'saving1',
+    name: 'Emergency Fund',
+    monthlyContribution: 300,
+    icon: Icons.savings,
+    createdAt: DateTime(2026, 1, 8, 9),
   );
 
   group('FinanceModel', () {
@@ -121,6 +157,125 @@ void main() {
         expect(financeModel.savings, isEmpty);
         expect(financeModel.expenses.length, 1);
         expect(financeModel.expenses.first.name, 'Groceries');
+      });
+    });
+
+    group('Monthly history', () {
+      test(
+          'monthlyHistoryFor carries recurring items into following months and stops deleted items after deletion',
+          () async {
+        await financeModel.replaceAllData(
+          incomes: [recurringIncome],
+          expenses: [recurringExpense],
+          savings: [recurringSaving],
+          deletedItems: [
+            DeletedItem(
+              item: deletedRecurringExpense,
+              category: Category.expense,
+              deletedAt: DateTime(2026, 3, 20, 9),
+            ),
+          ],
+        );
+
+        final februaryHistory = financeModel.monthlyHistoryFor(
+          DateTime(2026, 2, 1),
+        );
+        final aprilHistory = financeModel.monthlyHistoryFor(
+          DateTime(2026, 4, 1),
+        );
+
+        expect(
+          februaryHistory.entries.map((entry) => entry.name),
+          containsAll(<String>['Salary', 'Rent', 'Gym', 'Emergency Fund']),
+        );
+        expect(februaryHistory.totalIncome, 5000);
+        expect(februaryHistory.totalExpenses, 1250);
+        expect(februaryHistory.totalSavings, 300);
+        expect(februaryHistory.disposableIncome, 3450);
+
+        expect(
+          aprilHistory.entries.map((entry) => entry.name),
+          containsAll(<String>['Salary', 'Rent', 'Emergency Fund']),
+        );
+        expect(
+          aprilHistory.entries.map((entry) => entry.name),
+          isNot(contains('Gym')),
+        );
+        expect(aprilHistory.totalExpenses, 1200);
+      });
+
+      test('availableHistoryMonths spans from the earliest tracked month to now',
+          () async {
+        await financeModel.replaceAllData(
+          incomes: [
+            TransactionItem(
+              id: 'income-old',
+              name: 'Consulting',
+              amount: 2000,
+              icon: Icons.work,
+              createdAt: DateTime(2025, 11, 1, 9),
+              frequency: IncomeFrequency.none,
+              incomeDate: DateTime(2025, 11, 4, 9),
+            ),
+          ],
+          expenses: const [],
+          savings: const [],
+          deletedItems: const [],
+        );
+
+        final availableMonths = financeModel.availableHistoryMonths;
+        final currentMonth = DateTime(DateTime.now().year, DateTime.now().month);
+
+        expect(availableMonths.first, DateTime(2025, 11));
+        expect(availableMonths.last, currentMonth);
+      });
+
+      test('sealed previous months stay stable after a recurring item is edited',
+          () async {
+        final now = DateTime.now();
+        final previousMonth = DateTime(now.year, now.month - 1, 1, 9);
+        final previousOccurrence =
+            DateTime(previousMonth.year, previousMonth.month, 15, 9);
+        final recurringItem = TransactionItem(
+          id: 'stable-income',
+          name: 'Salary',
+          amount: 5000,
+          icon: Icons.attach_money,
+          createdAt: previousMonth,
+          frequency: IncomeFrequency.monthly,
+          incomeDate: previousOccurrence,
+        );
+
+        await financeModel.replaceAllData(
+          incomes: [recurringItem],
+          expenses: const [],
+          savings: const [],
+          deletedItems: const [],
+        );
+
+        final updatedItem = TransactionItem(
+          id: recurringItem.id,
+          name: recurringItem.name,
+          amount: 6500,
+          icon: recurringItem.icon,
+          createdAt: recurringItem.createdAt,
+          frequency: recurringItem.frequency,
+          incomeDate: recurringItem.incomeDate,
+        );
+
+        await financeModel.updateItem(recurringItem, updatedItem);
+
+        final previousHistory = financeModel.monthlyHistoryFor(previousMonth);
+        final currentHistory = financeModel.monthlyHistoryFor(
+          DateTime(now.year, now.month, 1),
+        );
+
+        expect(previousHistory.totalIncome, 5000);
+        expect(currentHistory.totalIncome, 6500);
+        expect(
+          financeModel.monthlyHistorySnapshots.map((snapshot) => snapshot.month),
+          contains(DateTime(previousMonth.year, previousMonth.month)),
+        );
       });
     });
   });

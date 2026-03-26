@@ -42,25 +42,25 @@ class ThemedAppBar extends StatelessWidget implements PreferredSizeWidget {
                 end: Alignment.bottomRight,
                 colors: isDark
                     ? [
-                        colorScheme.surface.withOpacity(0.75),
-                        colorScheme.surface.withOpacity(0.45),
-                        colorScheme.surfaceTint.withOpacity(0.15),
+                        colorScheme.surface.withValues(alpha: 0.75),
+                        colorScheme.surface.withValues(alpha: 0.45),
+                        colorScheme.surfaceTint.withValues(alpha: 0.15),
                       ]
                     : [
-                        Colors.white.withOpacity(0.85),
-                        colorScheme.surfaceTint.withOpacity(0.4),
-                        colorScheme.surface.withOpacity(0.2),
+                        Colors.white.withValues(alpha: 0.85),
+                        colorScheme.surfaceTint.withValues(alpha: 0.4),
+                        colorScheme.surface.withValues(alpha: 0.2),
                       ],
                 stops: const [0.0, 0.55, 1.0],
               ),
               border: Border(
                 bottom: BorderSide(
-                  color: Colors.white.withOpacity(isDark ? 0.12 : 0.4),
+                  color: Colors.white.withValues(alpha: isDark ? 0.12 : 0.4),
                 ),
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(isDark ? 0.4 : 0.08),
+                  color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.08),
                   blurRadius: 20,
                   offset: const Offset(0, 12),
                 ),
@@ -73,7 +73,7 @@ class ThemedAppBar extends StatelessWidget implements PreferredSizeWidget {
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      Colors.white.withOpacity(isDark ? 0.12 : 0.5),
+                      Colors.white.withValues(alpha: isDark ? 0.12 : 0.5),
                       Colors.transparent,
                     ],
                   ),

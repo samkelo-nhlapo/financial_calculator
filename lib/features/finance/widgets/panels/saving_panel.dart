@@ -144,12 +144,14 @@ class SavingPanel extends StatelessWidget {
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color:
-                                  const Color(0xFFF59E0B).withOpacity(0.12),
+                              color: const Color(0xFFF59E0B).withValues(
+                                alpha: 0.12,
+                              ),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: const Color(0xFFF59E0B)
-                                    .withOpacity(0.25),
+                                color: const Color(
+                                  0xFFF59E0B,
+                                ).withValues(alpha: 0.25),
                               ),
                             ),
                             child: Text(
@@ -179,7 +181,8 @@ class SavingPanel extends StatelessWidget {
                       thickness: 1,
                       indent: 16,
                       endIndent: 16,
-                      color: theme.colorScheme.onSurface.withOpacity(0.08),
+                      color:
+                          theme.colorScheme.onSurface.withValues(alpha: 0.08),
                     );
                   },
                 ),
