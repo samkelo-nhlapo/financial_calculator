@@ -17,6 +17,13 @@ enum _HistoryView {
   deleted,
 }
 
+enum _HistoryMonthFilter {
+  all,
+  income,
+  expense,
+  saving,
+}
+
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
 
@@ -27,6 +34,7 @@ class HistoryScreen extends StatefulWidget {
 class _HistoryScreenState extends State<HistoryScreen> {
   _HistoryView _selectedView = _HistoryView.monthly;
   DateTime _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
+  _HistoryMonthFilter _selectedMonthFilter = _HistoryMonthFilter.all;
 
   @override
   Widget build(BuildContext context) {
@@ -106,6 +114,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     NumberFormat currencyFormat,
   ) {
     final snapshot = financeModel.monthlyHistoryFor(selectedMonth);
+    final filteredSnapshot = _applyMonthFilter(snapshot);
     final selectedMonthIndex = availableMonths.indexWhere(
       (month) => _isSameMonth(month, selectedMonth),
     );
@@ -120,14 +129,21 @@ class _HistoryScreenState extends State<HistoryScreen> {
           availableMonths,
         ),
         const SizedBox(height: 16),
-        _buildSummaryGrid(context, l10n, snapshot, currencyFormat),
+        _buildMonthFilters(context, l10n, snapshot),
         const SizedBox(height: 16),
-        _buildCalendarGrid(context, snapshot, currencyFormat),
+        _buildSummaryGrid(context, l10n, filteredSnapshot, currencyFormat),
         const SizedBox(height: 16),
-        if (snapshot.isEmpty)
+        _buildCalendarGrid(context, filteredSnapshot, currencyFormat),
+        const SizedBox(height: 16),
+        if (filteredSnapshot.isEmpty)
           _buildMonthlyEmptyState(context, l10n)
         else
-          _buildMonthlyEntriesList(context, l10n, snapshot, currencyFormat),
+          _buildMonthlyEntriesList(
+            context,
+            l10n,
+            filteredSnapshot,
+            currencyFormat,
+          ),
       ],
     );
   }
@@ -159,10 +175,29 @@ class _HistoryScreenState extends State<HistoryScreen> {
           Expanded(
             child: Column(
               children: [
-                Text(
-                  DateFormat.yMMMM().format(selectedMonth),
-                  style: theme.textTheme.titleMedium,
-                  textAlign: TextAlign.center,
+                OutlinedButton(
+                  key: const ValueKey<String>('historyMonthPickerButton'),
+                  onPressed: () => _showMonthPicker(
+                    context,
+                    l10n,
+                    selectedMonth: selectedMonth,
+                    availableMonths: availableMonths,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          DateFormat.yMMMM().format(selectedMonth),
+                          style: theme.textTheme.titleMedium,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      const Icon(Icons.unfold_more_rounded, size: 18),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -188,6 +223,78 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildMonthFilters(
+    BuildContext context,
+    AppLocalizations l10n,
+    MonthlyHistorySnapshot snapshot,
+  ) {
+    return GlassContainer(
+      padding: const EdgeInsets.all(16),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          _buildMonthFilterChip(
+            context,
+            label: l10n.allActivity,
+            count: snapshot.entries.length,
+            filter: _HistoryMonthFilter.all,
+          ),
+          _buildMonthFilterChip(
+            context,
+            label: l10n.income,
+            count: snapshot.entries
+                .where(
+                  (entry) => entry.category == MonthlyHistoryCategory.income,
+                )
+                .length,
+            filter: _HistoryMonthFilter.income,
+          ),
+          _buildMonthFilterChip(
+            context,
+            label: l10n.expenses,
+            count: snapshot.entries
+                .where(
+                  (entry) => entry.category == MonthlyHistoryCategory.expense,
+                )
+                .length,
+            filter: _HistoryMonthFilter.expense,
+          ),
+          _buildMonthFilterChip(
+            context,
+            label: l10n.savings,
+            count: snapshot.entries
+                .where(
+                  (entry) => entry.category == MonthlyHistoryCategory.saving,
+                )
+                .length,
+            filter: _HistoryMonthFilter.saving,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMonthFilterChip(
+    BuildContext context, {
+    required String label,
+    required int count,
+    required _HistoryMonthFilter filter,
+  }) {
+    return ChoiceChip(
+      key: ValueKey<String>('historyMonthFilter_${filter.name}'),
+      label: Text('$label ($count)'),
+      selected: _selectedMonthFilter == filter,
+      onSelected: (_) {
+        setState(() {
+          _selectedMonthFilter = filter;
+        });
+      },
+      selectedColor:
+          Theme.of(context).colorScheme.primary.withValues(alpha: 0.18),
     );
   }
 
@@ -721,6 +828,100 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   bool _isSameMonth(DateTime a, DateTime b) {
     return a.year == b.year && a.month == b.month;
+  }
+
+  MonthlyHistorySnapshot _applyMonthFilter(MonthlyHistorySnapshot snapshot) {
+    if (_selectedMonthFilter == _HistoryMonthFilter.all) {
+      return snapshot;
+    }
+
+    final category = switch (_selectedMonthFilter) {
+      _HistoryMonthFilter.all => null,
+      _HistoryMonthFilter.income => MonthlyHistoryCategory.income,
+      _HistoryMonthFilter.expense => MonthlyHistoryCategory.expense,
+      _HistoryMonthFilter.saving => MonthlyHistoryCategory.saving,
+    };
+
+    return MonthlyHistorySnapshot(
+      month: snapshot.month,
+      entries: snapshot.entries
+          .where((entry) => entry.category == category)
+          .toList(growable: false),
+    );
+  }
+
+  Future<void> _showMonthPicker(
+    BuildContext context,
+    AppLocalizations l10n, {
+    required DateTime selectedMonth,
+    required List<DateTime> availableMonths,
+  }) async {
+    final selected = await showDialog<DateTime>(
+      context: context,
+      builder: (context) {
+        final months = availableMonths.reversed.toList(growable: false);
+
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          child: GlassContainer(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: 480,
+                maxHeight: MediaQuery.of(context).size.height * 0.72,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.jumpToMonth,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: ListView.separated(
+                      itemCount: months.length,
+                      itemBuilder: (context, index) {
+                        final month = months[index];
+                        final isSelected = _isSameMonth(month, selectedMonth);
+
+                        return ListTile(
+                          key: ValueKey<String>(
+                            'historyMonthOption_${month.year}_${month.month}',
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          title: Text(DateFormat.yMMMM().format(month)),
+                          trailing: isSelected
+                              ? Icon(
+                                  Icons.check_circle,
+                                  color: Theme.of(context).colorScheme.primary,
+                                )
+                              : null,
+                          onTap: () => Navigator.of(context).pop(month),
+                        );
+                      },
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: 8),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    if (!mounted || selected == null) {
+      return;
+    }
+
+    setState(() {
+      _selectedMonth = selected;
+    });
   }
 
   String _entryLabel(AppLocalizations l10n, MonthlyHistoryEntry entry) {

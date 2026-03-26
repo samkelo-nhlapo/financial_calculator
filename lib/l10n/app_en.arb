@@ -236,6 +236,8 @@
   "history": "History",
   "monthlyHistory": "Monthly History",
   "monthActivity": "Month Activity",
+  "allActivity": "All activity",
+  "jumpToMonth": "Jump to month",
   "noHistoryForMonth": "No income, expenses, or savings were active in this month.",
   "nextMonth": "Next month",
   "previousMonth": "Previous month",

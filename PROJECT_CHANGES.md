@@ -157,6 +157,7 @@ This file tracks technical cleanup, upgrades, and follow-up work for the project
 - Stage 6: Add concrete `NotificationService` channel coverage for monthly-series scheduling and cancellation IDs.
 - Stage 7: Add month-to-month history with a calendar view so recurring income, expenses, and savings carry into later months.
 - Stage 8: Persist sealed monthly history snapshots so previous months stay stable after recurring items are edited or deleted later.
+- Stage 9: Add direct month jumping and month-level activity filters to the history screen for faster browsing across older months.
 
 ### Completed
 
@@ -176,6 +177,9 @@ This file tracks technical cleanup, upgrades, and follow-up work for the project
 - Updated `FinanceModel` to seal completed months, return stored snapshots for past months when available, and include snapshot months in the available history range.
 - Extended backup schema version 4 to export, migrate, and restore monthly-history snapshots with the rest of the app data.
 - Added focused tests for monthly-history snapshot persistence, stable past-month history after recurring-item edits, and snapshot-aware backup round-tripping.
+- Added a direct month picker dialog to `HistoryScreen` so users can jump straight to older months without stepping one month at a time.
+- Added month-level activity filters to the history view so totals, the calendar grid, and the activity list can focus on income, expenses, or savings for the selected month.
+- Added localization for the new history controls and expanded widget coverage for direct month picking and filtered month activity rendering.
 
 ### Verification
 
@@ -187,4 +191,6 @@ This file tracks technical cleanup, upgrades, and follow-up work for the project
 - `flutter test test/features/finance/models/financial_model_test.dart test/features/finance/widget/screens/history_screen_test.dart`
 - `flutter analyze lib/features/finance/models/monthly_history.dart lib/features/finance/models/financial_model.dart lib/core/services/local_storage_service.dart lib/core/models/app_backup.dart lib/core/services/backup_service.dart test/core/services/local_storage_service_test.dart test/features/finance/models/financial_model_test.dart test/core/services/backup_service_test.dart test/features/settings/screens/settings_screen_test.dart`
 - `flutter test test/core/services/local_storage_service_test.dart test/features/finance/models/financial_model_test.dart test/core/services/backup_service_test.dart test/features/settings/screens/settings_screen_test.dart`
+- `flutter analyze lib/features/finance/screens/history_screen.dart test/features/finance/widget/screens/history_screen_test.dart`
+- `flutter test test/features/finance/widget/screens/history_screen_test.dart`
 - `flutter test`

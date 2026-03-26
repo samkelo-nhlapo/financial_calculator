@@ -1030,6 +1030,18 @@ abstract class AppLocalizations {
   /// **'Month Activity'**
   String get monthActivity;
 
+  /// No description provided for @allActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'All activity'**
+  String get allActivity;
+
+  /// No description provided for @jumpToMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to month'**
+  String get jumpToMonth;
+
   /// No description provided for @noHistoryForMonth.
   ///
   /// In en, this message translates to:

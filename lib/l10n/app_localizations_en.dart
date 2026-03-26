@@ -530,6 +530,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get monthActivity => 'Month Activity';
 
   @override
+  String get allActivity => 'All activity';
+
+  @override
+  String get jumpToMonth => 'Jump to month';
+
+  @override
   String get noHistoryForMonth =>
       'No income, expenses, or savings were active in this month.';
 
