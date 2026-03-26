@@ -96,9 +96,10 @@ class AppBackup {
     required this.savings,
     required this.deletedItems,
     required this.monthlyHistorySnapshots,
+    this.activeFinanceMonth,
   });
 
-  static const int currentSchemaVersion = 4;
+  static const int currentSchemaVersion = 5;
   static const int oldestSupportedSchemaVersion = 1;
 
   final int schemaVersion;
@@ -109,6 +110,7 @@ class AppBackup {
   final List<SavingItem> savings;
   final List<DeletedItem> deletedItems;
   final List<MonthlyHistorySnapshot> monthlyHistorySnapshots;
+  final DateTime? activeFinanceMonth;
 
   DateTime get exportedAt => metadata.exportedAt;
   String get appVersion => metadata.appVersion;
@@ -125,6 +127,7 @@ class AppBackup {
         'deletedItems': deletedItems.map((item) => item.toJson()).toList(),
         'monthlyHistorySnapshots':
             monthlyHistorySnapshots.map((item) => item.toJson()).toList(),
+        'activeFinanceMonth': activeFinanceMonth?.toIso8601String(),
       },
     };
   }
@@ -169,6 +172,7 @@ class AppBackup {
         rawData['monthlyHistorySnapshots'],
         MonthlyHistorySnapshot.fromJson,
       ),
+      activeFinanceMonth: _deserializeMonth(rawData['activeFinanceMonth']),
     );
   }
 
@@ -201,6 +205,10 @@ class AppBackup {
         case 3:
           migrated = _migrateV3ToV4(migrated);
           currentVersion = 4;
+          break;
+        case 4:
+          migrated = _migrateV4ToV5(migrated);
+          currentVersion = 5;
           break;
         default:
           throw FormatException(
@@ -274,6 +282,20 @@ class AppBackup {
     return migrated;
   }
 
+  static Map<String, dynamic> _migrateV4ToV5(Map<String, dynamic> json) {
+    final migrated = Map<String, dynamic>.from(json);
+    final rawData = migrated['data'];
+    if (rawData is Map) {
+      final data = Map<String, dynamic>.from(rawData);
+      data['activeFinanceMonth'] =
+          data['activeFinanceMonth'] is String ? data['activeFinanceMonth'] : null;
+      migrated['data'] = data;
+    }
+
+    migrated['schemaVersion'] = 5;
+    return migrated;
+  }
+
   static List<dynamic> _copyList(dynamic value) {
     if (value is Iterable) {
       return value.toList(growable: false);
@@ -295,5 +317,18 @@ class AppBackup {
       }
       return fromJson(Map<String, dynamic>.from(rawItem));
     }).toList();
+  }
+
+  static DateTime? _deserializeMonth(dynamic rawValue) {
+    if (rawValue is! String || rawValue.trim().isEmpty) {
+      return null;
+    }
+
+    final parsed = DateTime.tryParse(rawValue);
+    if (parsed == null) {
+      return null;
+    }
+
+    return DateTime(parsed.year, parsed.month);
   }
 }

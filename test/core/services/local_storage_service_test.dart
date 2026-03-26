@@ -115,6 +115,37 @@ void main() {
       });
     });
 
+    group('active finance month', () {
+      test('should persist the active finance month', () async {
+        await localStorageService.saveActiveFinanceMonth(DateTime(2026, 4, 19));
+
+        expect(
+          sharedPreferences.getString('activeFinanceMonth'),
+          '2026-04-01T00:00:00.000',
+        );
+      });
+
+      test('should decode the stored active finance month', () async {
+        await sharedPreferences.setString(
+          'activeFinanceMonth',
+          '2026-05-01T00:00:00.000',
+        );
+
+        final activeMonth = await localStorageService.loadActiveFinanceMonth();
+
+        expect(activeMonth, DateTime(2026, 5, 1));
+      });
+
+      test('should return null for a malformed stored active finance month',
+          () async {
+        await sharedPreferences.setString('activeFinanceMonth', 'bad-date');
+
+        final activeMonth = await localStorageService.loadActiveFinanceMonth();
+
+        expect(activeMonth, isNull);
+      });
+    });
+
     group('loadData', () {
       test('should return empty lists when no data is saved', () async {
         final loadedData = await localStorageService.loadData();

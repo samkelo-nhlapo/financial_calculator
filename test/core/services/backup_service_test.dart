@@ -223,6 +223,7 @@ void main() {
           ),
         ],
         monthlyHistorySnapshots: [sealedHistory],
+        activeFinanceMonth: DateTime(2026, 5, 1),
       );
 
       final backup = backupService.createBackup();
@@ -237,7 +238,11 @@ void main() {
       expect(backup.expenses.single.name, 'Rent');
       expect(backup.savings.single.name, 'Emergency Fund');
       expect(backup.deletedItems.single.item.name, 'Old Job');
-      expect(backup.monthlyHistorySnapshots.single.month, DateTime(2026, 2, 1));
+      expect(
+        backup.monthlyHistorySnapshots.map((snapshot) => snapshot.month),
+        contains(DateTime(2026, 2, 1)),
+      );
+      expect(backup.activeFinanceMonth, DateTime(2026, 5, 1));
     });
 
     test('encodeBackup and decodeBackup round-trip plain backup data',
@@ -481,6 +486,7 @@ void main() {
             ],
           ),
         ],
+        activeFinanceMonth: DateTime(2026, 6, 1),
       );
 
       await themeService.setTheme(ThemeMode.dark);
@@ -511,9 +517,10 @@ void main() {
       expect(financeModel.savings.single.name, 'Holiday');
       expect(financeModel.deletedItems.single.item.name, 'Old Debt');
       expect(
-        financeModel.monthlyHistorySnapshots.single.month,
-        DateTime(2026, 4, 1),
+        financeModel.monthlyHistorySnapshots.map((snapshot) => snapshot.month),
+        contains(DateTime(2026, 4, 1)),
       );
+      expect(financeModel.activeFinanceMonth, DateTime(2026, 6, 1));
       verify(() => notificationService.cancelAllNotifications()).called(1);
       verify(
         () => notificationService.scheduleIncomeReminder(

@@ -1036,6 +1036,54 @@ abstract class AppLocalizations {
   /// **'All activity'**
   String get allActivity;
 
+  /// No description provided for @activeFinanceMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Active finance month'**
+  String get activeFinanceMonth;
+
+  /// No description provided for @activeFinanceMonthDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Close this month to lock its totals and carry recurring income, expenses, and savings into the next month.'**
+  String get activeFinanceMonthDescription;
+
+  /// No description provided for @closedMonthSnapshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed month snapshot'**
+  String get closedMonthSnapshot;
+
+  /// No description provided for @closedMonthSnapshotDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'This month has been closed and now stays frozen as part of your history.'**
+  String get closedMonthSnapshotDescription;
+
+  /// No description provided for @closeMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Close Month'**
+  String get closeMonth;
+
+  /// No description provided for @closeMonthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close current month?'**
+  String get closeMonthTitle;
+
+  /// No description provided for @closeMonthConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Close {currentMonth} and open {nextMonth}? Recurring income, expenses, and savings will continue into the new month.'**
+  String closeMonthConfirmation(Object currentMonth, Object nextMonth);
+
+  /// No description provided for @monthClosedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{closedMonth} closed. {nextMonth} is now active.'**
+  String monthClosedMessage(Object closedMonth, Object nextMonth);
+
   /// No description provided for @jumpToMonth.
   ///
   /// In en, this message translates to:

@@ -237,7 +237,7 @@ void main() {
 
     expect(
       find.text(DateFormat.yMMMM().format(twoMonthsAgo)),
-      findsOneWidget,
+      findsWidgets,
     );
 
     final monthlyScrollable = find.byType(Scrollable).first;
@@ -329,5 +329,60 @@ void main() {
     expect(find.text('Salary'), findsNothing);
     expect(find.text('Rent'), findsNothing);
     expect(find.text('Emergency Fund'), findsOneWidget);
+  });
+
+  testWidgets('closing the active month advances history into the next month',
+      (tester) async {
+    final now = DateTime.now();
+    final activeMonth = DateTime(now.year, now.month, 1);
+    final nextMonth = DateTime(now.year, now.month + 1, 1);
+
+    await financeModel.replaceAllData(
+      incomes: [
+        TransactionItem(
+          name: 'Salary',
+          amount: 5000,
+          icon: Icons.attach_money,
+          createdAt: DateTime(activeMonth.year, activeMonth.month, 1, 9),
+          frequency: IncomeFrequency.monthly,
+          incomeDate: DateTime(activeMonth.year, activeMonth.month, 10, 9),
+        ),
+      ],
+      expenses: const [],
+      savings: const [],
+      deletedItems: const [],
+      activeFinanceMonth: activeMonth,
+    );
+
+    await tester.pumpWidget(
+      createTestableWidget(
+        child: const HistoryScreen(),
+        financeModel: financeModel,
+        localStorageService: localStorageService,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Active finance month'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('closeActiveMonthButton')),
+        findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('closeActiveMonthButton')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Close current month?'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    expect(financeModel.activeFinanceMonth, nextMonth);
+    expect(find.text(DateFormat.yMMMM().format(nextMonth)), findsWidgets);
+    expect(find.textContaining('is now active.'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Previous month'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Closed month snapshot'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('closeActiveMonthButton')),
+        findsNothing);
   });
 }

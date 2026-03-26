@@ -34,6 +34,9 @@ void main() {
         .thenAnswer((_) async => <MonthlyHistorySnapshot>[]);
     when(mockStorageService.saveMonthlyHistorySnapshots(any))
         .thenAnswer((_) async {});
+    when(mockStorageService.loadActiveFinanceMonth()).thenAnswer((_) async => null);
+    when(mockStorageService.saveActiveFinanceMonth(any))
+        .thenAnswer((_) async {});
   });
 
   final sampleExpense = ExpenseItem(
@@ -276,6 +279,49 @@ void main() {
           financeModel.monthlyHistorySnapshots.map((snapshot) => snapshot.month),
           contains(DateTime(previousMonth.year, previousMonth.month)),
         );
+      });
+
+      test('closeActiveMonth seals the active month and advances to the next one',
+          () async {
+        final now = DateTime.now();
+        final activeMonth = DateTime(now.year, now.month, 1, 9);
+        final nextMonth = DateTime(now.year, now.month + 1, 1);
+        final recurringItem = TransactionItem(
+          id: 'active-income',
+          name: 'Salary',
+          amount: 5000,
+          icon: Icons.attach_money,
+          createdAt: activeMonth,
+          frequency: IncomeFrequency.monthly,
+          incomeDate: DateTime(activeMonth.year, activeMonth.month, 15, 9),
+        );
+
+        await financeModel.replaceAllData(
+          incomes: [recurringItem],
+          expenses: const [],
+          savings: const [],
+          deletedItems: const [],
+          activeFinanceMonth: DateTime(activeMonth.year, activeMonth.month),
+        );
+        clearInteractions(mockStorageService);
+        clearInteractions(mockAppReviewService);
+
+        final closedSnapshot = await financeModel.closeActiveMonth();
+
+        expect(closedSnapshot.month, DateTime(activeMonth.year, activeMonth.month));
+        expect(closedSnapshot.totalIncome, 5000);
+        expect(financeModel.activeFinanceMonth, nextMonth);
+        expect(financeModel.availableHistoryMonths.last, nextMonth);
+        expect(
+          financeModel.monthlyHistorySnapshots.map((snapshot) => snapshot.month),
+          contains(DateTime(activeMonth.year, activeMonth.month)),
+        );
+        expect(
+          financeModel.monthlyHistoryFor(nextMonth).totalIncome,
+          5000,
+        );
+        verify(mockStorageService.saveActiveFinanceMonth(nextMonth)).called(1);
+        verifyNever(mockAppReviewService.incrementAndRequestReview());
       });
     });
   });

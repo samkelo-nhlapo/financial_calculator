@@ -237,6 +237,26 @@
   "monthlyHistory": "Monthly History",
   "monthActivity": "Month Activity",
   "allActivity": "All activity",
+  "activeFinanceMonth": "Active finance month",
+  "activeFinanceMonthDescription": "Close this month to lock its totals and carry recurring income, expenses, and savings into the next month.",
+  "closedMonthSnapshot": "Closed month snapshot",
+  "closedMonthSnapshotDescription": "This month has been closed and now stays frozen as part of your history.",
+  "closeMonth": "Close Month",
+  "closeMonthTitle": "Close current month?",
+  "closeMonthConfirmation": "Close {currentMonth} and open {nextMonth}? Recurring income, expenses, and savings will continue into the new month.",
+  "@closeMonthConfirmation": {
+    "placeholders": {
+      "currentMonth": {},
+      "nextMonth": {}
+    }
+  },
+  "monthClosedMessage": "{closedMonth} closed. {nextMonth} is now active.",
+  "@monthClosedMessage": {
+    "placeholders": {
+      "closedMonth": {},
+      "nextMonth": {}
+    }
+  },
   "jumpToMonth": "Jump to month",
   "noHistoryForMonth": "No income, expenses, or savings were active in this month.",
   "nextMonth": "Next month",

@@ -93,6 +93,26 @@ class MockLocalStorageService extends _i1.Mock
         returnValue: _i3.Future<void>.value(),
         returnValueForMissingStub: _i3.Future<void>.value(),
       ) as _i3.Future<void>);
+
+  @override
+  _i3.Future<DateTime?> loadActiveFinanceMonth() => (super.noSuchMethod(
+        Invocation.method(
+          #loadActiveFinanceMonth,
+          [],
+        ),
+        returnValue: _i3.Future<DateTime?>.value(),
+      ) as _i3.Future<DateTime?>);
+
+  @override
+  _i3.Future<void> saveActiveFinanceMonth(DateTime? month) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #saveActiveFinanceMonth,
+          [month],
+        ),
+        returnValue: _i3.Future<void>.value(),
+        returnValueForMissingStub: _i3.Future<void>.value(),
+      ) as _i3.Future<void>);
 }
 
 class MockAppReviewService extends _i1.Mock implements _i8.AppReviewService {

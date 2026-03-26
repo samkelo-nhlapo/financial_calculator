@@ -533,6 +533,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allActivity => 'All activity';
 
   @override
+  String get activeFinanceMonth => 'Active finance month';
+
+  @override
+  String get activeFinanceMonthDescription =>
+      'Close this month to lock its totals and carry recurring income, expenses, and savings into the next month.';
+
+  @override
+  String get closedMonthSnapshot => 'Closed month snapshot';
+
+  @override
+  String get closedMonthSnapshotDescription =>
+      'This month has been closed and now stays frozen as part of your history.';
+
+  @override
+  String get closeMonth => 'Close Month';
+
+  @override
+  String get closeMonthTitle => 'Close current month?';
+
+  @override
+  String closeMonthConfirmation(Object currentMonth, Object nextMonth) {
+    return 'Close $currentMonth and open $nextMonth? Recurring income, expenses, and savings will continue into the new month.';
+  }
+
+  @override
+  String monthClosedMessage(Object closedMonth, Object nextMonth) {
+    return '$closedMonth closed. $nextMonth is now active.';
+  }
+
+  @override
   String get jumpToMonth => 'Jump to month';
 
   @override

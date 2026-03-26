@@ -2,6 +2,7 @@ import 'package:financial_calculator/core/services/local_storage_service.dart';
 import 'package:financial_calculator/core/utils/currency_helper.dart';
 import 'package:financial_calculator/core/widgets/glass_background.dart';
 import 'package:financial_calculator/core/widgets/glass_container.dart';
+import 'package:financial_calculator/core/widgets/glass_dialog.dart';
 import 'package:financial_calculator/core/widgets/themed_app_bar.dart';
 import 'package:financial_calculator/features/finance/models/category.dart';
 import 'package:financial_calculator/features/finance/models/financial_item.dart';
@@ -129,6 +130,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
           availableMonths,
         ),
         const SizedBox(height: 16),
+        _buildMonthStatusCard(
+          context,
+          l10n,
+          financeModel,
+          selectedMonth,
+        ),
+        const SizedBox(height: 16),
         _buildMonthFilters(context, l10n, snapshot),
         const SizedBox(height: 16),
         _buildSummaryGrid(context, l10n, filteredSnapshot, currencyFormat),
@@ -220,6 +228,82 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   }
                 : null,
             icon: const Icon(Icons.chevron_right),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMonthStatusCard(
+    BuildContext context,
+    AppLocalizations l10n,
+    FinanceModel financeModel,
+    DateTime selectedMonth,
+  ) {
+    final isActiveMonth = _isSameMonth(
+      selectedMonth,
+      financeModel.activeFinanceMonth,
+    );
+
+    return GlassContainer(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isActiveMonth
+                        ? l10n.activeFinanceMonth
+                        : l10n.closedMonthSnapshot,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    DateFormat.yMMMM().format(selectedMonth),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.72),
+                        ),
+                  ),
+                ],
+              ),
+              if (isActiveMonth)
+                FilledButton.icon(
+                  key: const ValueKey<String>('closeActiveMonthButton'),
+                  onPressed: () => _closeSelectedMonth(
+                    context,
+                    l10n,
+                    financeModel,
+                    selectedMonth,
+                  ),
+                  icon: const Icon(Icons.task_alt),
+                  label: Text(l10n.closeMonth),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            isActiveMonth
+                ? l10n.activeFinanceMonthDescription
+                : l10n.closedMonthSnapshotDescription,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.78),
+                ),
           ),
         ],
       ),
@@ -922,6 +1006,68 @@ class _HistoryScreenState extends State<HistoryScreen> {
     setState(() {
       _selectedMonth = selected;
     });
+  }
+
+  Future<void> _closeSelectedMonth(
+    BuildContext context,
+    AppLocalizations l10n,
+    FinanceModel financeModel,
+    DateTime selectedMonth,
+  ) async {
+    final nextMonth = DateTime(selectedMonth.year, selectedMonth.month + 1);
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => GlassDialog(
+        title: Text(l10n.closeMonthTitle),
+        content: Text(
+          l10n.closeMonthConfirmation(
+            DateFormat.yMMMM().format(selectedMonth),
+            DateFormat.yMMMM().format(nextMonth),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.closeAction),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) {
+      return;
+    }
+
+    final closedMonth = financeModel.activeFinanceMonth;
+    await financeModel.closeActiveMonth();
+
+    if (!mounted) {
+      return;
+    }
+
+    final newActiveMonth = financeModel.activeFinanceMonth;
+    setState(() {
+      _selectedMonth = newActiveMonth;
+    });
+
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.monthClosedMessage(
+              DateFormat.yMMMM().format(closedMonth),
+              DateFormat.yMMMM().format(newActiveMonth),
+            ),
+          ),
+          duration: const Duration(seconds: 3),
+        ),
+      );
   }
 
   String _entryLabel(AppLocalizations l10n, MonthlyHistoryEntry entry) {

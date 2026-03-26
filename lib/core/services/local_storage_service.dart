@@ -23,6 +23,7 @@ class LocalStorageService with ChangeNotifier {
   static const _savingsKey = 'savings';
   static const _deletedKey = 'recentlyDeleted';
   static const _monthlyHistoryKey = 'monthlyHistorySnapshots';
+  static const _activeFinanceMonthKey = 'activeFinanceMonth';
   static const _firstLaunchKey = 'has_launched_before';
   static const _authEnabledKey = 'is_auth_enabled';
   static const _recurringIncomeReminderDaysKey =
@@ -112,6 +113,14 @@ class LocalStorageService with ChangeNotifier {
     await _prefs.setString(_monthlyHistoryKey, encoded);
   }
 
+  Future<void> saveActiveFinanceMonth(DateTime month) async {
+    final normalizedMonth = DateTime(month.year, month.month);
+    await _prefs.setString(
+      _activeFinanceMonthKey,
+      normalizedMonth.toIso8601String(),
+    );
+  }
+
   // This function loads all the data from the device's storage.
   Future<Map<String, List<dynamic>>> loadData() async {
     // A helper function to read a JSON string from storage and turn it back into a list of items.
@@ -194,6 +203,20 @@ class LocalStorageService with ChangeNotifier {
       return snapshots;
     } catch (_) {
       return <MonthlyHistorySnapshot>[];
+    }
+  }
+
+  Future<DateTime?> loadActiveFinanceMonth() async {
+    try {
+      final storedValue = _prefs.getString(_activeFinanceMonthKey);
+      if (storedValue == null || storedValue.trim().isEmpty) {
+        return null;
+      }
+
+      final parsed = DateTime.parse(storedValue);
+      return DateTime(parsed.year, parsed.month);
+    } catch (_) {
+      return null;
     }
   }
 }

@@ -28,6 +28,7 @@ class FinanceModel extends ChangeNotifier {
   List<SavingItem> _savings = [];
   List<DeletedItem> _deletedItems = [];
   List<MonthlyHistorySnapshot> _monthlyHistorySnapshots = [];
+  DateTime _activeFinanceMonth = DateTime(DateTime.now().year, DateTime.now().month);
 
   FinanceModel({
     required this.storageService,
@@ -44,6 +45,7 @@ class FinanceModel extends ChangeNotifier {
       UnmodifiableListView(_deletedItems);
   UnmodifiableListView<MonthlyHistorySnapshot> get monthlyHistorySnapshots =>
       UnmodifiableListView(_monthlyHistorySnapshots);
+  DateTime get activeFinanceMonth => _activeFinanceMonth;
   double get totalIncome => _financeService.calculateTotal(_incomes);
   double get totalExpenses =>
       _financeService.calculateTotalMonthlyExpenses(_expenses);
@@ -56,7 +58,7 @@ class FinanceModel extends ChangeNotifier {
       );
 
   List<DateTime> get availableHistoryMonths {
-    final currentMonth = _monthStart(DateTime.now());
+    final currentMonth = _activeFinanceMonth;
     final earliestMonth = _earliestHistoryMonth();
 
     if (earliestMonth == null || earliestMonth.isAfter(currentMonth)) {
@@ -74,7 +76,7 @@ class FinanceModel extends ChangeNotifier {
 
   MonthlyHistorySnapshot monthlyHistoryFor(DateTime month) {
     final monthStart = _monthStart(month);
-    final currentMonth = _monthStart(DateTime.now());
+    final currentMonth = _activeFinanceMonth;
     if (monthStart.isBefore(currentMonth)) {
       final storedSnapshot = _snapshotForMonth(monthStart);
       if (storedSnapshot != null) {
@@ -167,10 +169,19 @@ class FinanceModel extends ChangeNotifier {
         allData['recentlyDeleted'],
         DeletedItem.fromJson,
       );
+      final storedActiveFinanceMonth =
+          await storageService.loadActiveFinanceMonth();
+      _activeFinanceMonth = _resolveActiveFinanceMonth(storedActiveFinanceMonth);
       _monthlyHistorySnapshots =
           await storageService.loadMonthlyHistorySnapshots();
+      final shouldPersistActiveFinanceMonth =
+          storedActiveFinanceMonth == null ||
+          !_isSameMonth(storedActiveFinanceMonth, _activeFinanceMonth);
       if (_sealCompletedHistoryIfNeeded()) {
         await storageService.saveMonthlyHistorySnapshots(_monthlyHistorySnapshots);
+      }
+      if (shouldPersistActiveFinanceMonth) {
+        await storageService.saveActiveFinanceMonth(_activeFinanceMonth);
       }
     } finally {
       _isLoading = false;
@@ -187,6 +198,7 @@ class FinanceModel extends ChangeNotifier {
         recentlyDeleted: _deletedItems,
       );
       await storageService.saveMonthlyHistorySnapshots(_monthlyHistorySnapshots);
+      await storageService.saveActiveFinanceMonth(_activeFinanceMonth);
       if (requestReview) {
         await reviewService.incrementAndRequestReview();
       }
@@ -284,12 +296,31 @@ class FinanceModel extends ChangeNotifier {
     await _saveAllData();
   }
 
+  Future<MonthlyHistorySnapshot> closeActiveMonth() async {
+    _sealCompletedHistoryIfNeeded();
+
+    final monthToClose = _activeFinanceMonth;
+    final existingSnapshot = _snapshotForMonth(monthToClose);
+    final snapshot =
+        existingSnapshot ?? _buildProjectedMonthlyHistorySnapshot(monthToClose);
+
+    if (existingSnapshot == null) {
+      _monthlyHistorySnapshots.add(snapshot);
+      _monthlyHistorySnapshots.sort((a, b) => a.month.compareTo(b.month));
+    }
+
+    _activeFinanceMonth = _addMonths(monthToClose, 1);
+    await _saveAllData(requestReview: false);
+    return snapshot;
+  }
+
   Future<void> replaceAllData({
     required List<TransactionItem> incomes,
     required List<ExpenseItem> expenses,
     required List<SavingItem> savings,
     required List<DeletedItem> deletedItems,
     List<MonthlyHistorySnapshot> monthlyHistorySnapshots = const [],
+    DateTime? activeFinanceMonth,
   }) async {
     _incomes = List<TransactionItem>.from(incomes)
       ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
@@ -302,6 +333,7 @@ class FinanceModel extends ChangeNotifier {
     _monthlyHistorySnapshots =
         List<MonthlyHistorySnapshot>.from(monthlyHistorySnapshots)
           ..sort((a, b) => a.month.compareTo(b.month));
+    _activeFinanceMonth = _resolveActiveFinanceMonth(activeFinanceMonth);
     _sealCompletedHistoryIfNeeded();
 
     await _saveAllData(requestReview: false);
@@ -757,6 +789,24 @@ class FinanceModel extends ChangeNotifier {
     }
 
     return true;
+  }
+
+  DateTime _resolveActiveFinanceMonth(DateTime? storedMonth) {
+    final calendarMonth = _monthStart(DateTime.now());
+    if (storedMonth == null) {
+      return calendarMonth;
+    }
+
+    final normalizedMonth = _monthStart(storedMonth);
+    if (normalizedMonth.isBefore(calendarMonth)) {
+      return calendarMonth;
+    }
+
+    return normalizedMonth;
+  }
+
+  bool _isSameMonth(DateTime a, DateTime b) {
+    return a.year == b.year && a.month == b.month;
   }
 
   DateTime _monthStart(DateTime value) {

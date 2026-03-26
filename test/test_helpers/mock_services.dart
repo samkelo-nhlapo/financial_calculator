@@ -48,9 +48,10 @@ MockLocalStorageService getMockLocalStorageService({
   when(
         () => mockService.saveMonthlyHistorySnapshots(any()),
       ).thenAnswer((_) async {});
+  when(() => mockService.loadActiveFinanceMonth()).thenAnswer((_) async => null);
+  when(() => mockService.saveActiveFinanceMonth(any())).thenAnswer((_) async {});
 
   return mockService;
-
 }
 
 MockThemeService getMockThemeService() {

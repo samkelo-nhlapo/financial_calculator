@@ -158,6 +158,7 @@ This file tracks technical cleanup, upgrades, and follow-up work for the project
 - Stage 7: Add month-to-month history with a calendar view so recurring income, expenses, and savings carry into later months.
 - Stage 8: Persist sealed monthly history snapshots so previous months stay stable after recurring items are edited or deleted later.
 - Stage 9: Add direct month jumping and month-level activity filters to the history screen for faster browsing across older months.
+- Stage 10: Add an explicit month-closing flow with a persisted active finance month so users can lock a month and move forward early.
 
 ### Completed
 
@@ -180,6 +181,11 @@ This file tracks technical cleanup, upgrades, and follow-up work for the project
 - Added a direct month picker dialog to `HistoryScreen` so users can jump straight to older months without stepping one month at a time.
 - Added month-level activity filters to the history view so totals, the calendar grid, and the activity list can focus on income, expenses, or savings for the selected month.
 - Added localization for the new history controls and expanded widget coverage for direct month picking and filtered month activity rendering.
+- Added a persisted active-finance-month state in `FinanceModel` and `LocalStorageService` so the app can advance month cycles independently of the device calendar.
+- Added `FinanceModel.closeActiveMonth()` to snapshot the current active month, preserve it in history, and open the next month immediately without triggering review prompts.
+- Extended `HistoryScreen` with an active-month status card, close-month confirmation flow, and success feedback so users can close the current month from the history experience.
+- Extended backup schema version 5 to export and restore the active finance month alongside monthly history snapshots and the rest of the finance state.
+- Added focused tests for active-finance-month persistence, close-month model behavior, backup round-tripping of the active month, and the close-month history UI flow.
 
 ### Verification
 
@@ -193,4 +199,6 @@ This file tracks technical cleanup, upgrades, and follow-up work for the project
 - `flutter test test/core/services/local_storage_service_test.dart test/features/finance/models/financial_model_test.dart test/core/services/backup_service_test.dart test/features/settings/screens/settings_screen_test.dart`
 - `flutter analyze lib/features/finance/screens/history_screen.dart test/features/finance/widget/screens/history_screen_test.dart`
 - `flutter test test/features/finance/widget/screens/history_screen_test.dart`
+- `flutter analyze lib/features/finance/models/financial_model.dart lib/core/services/local_storage_service.dart lib/core/models/app_backup.dart lib/core/services/backup_service.dart lib/features/finance/screens/history_screen.dart test/features/finance/models/financial_model_test.dart test/core/services/local_storage_service_test.dart test/core/services/backup_service_test.dart test/features/finance/widget/screens/history_screen_test.dart test/test_helpers/mock_services.dart`
+- `flutter test test/features/finance/models/financial_model_test.dart test/core/services/local_storage_service_test.dart test/core/services/backup_service_test.dart test/features/finance/widget/screens/history_screen_test.dart`
 - `flutter test`
