@@ -9,6 +9,7 @@ class ResultCard extends StatelessWidget {
   final String? locale;
   final String? currencyCode;
   final VoidCallback? onTap;
+  final bool compact;
 
   const ResultCard({
     super.key,
@@ -17,6 +18,7 @@ class ResultCard extends StatelessWidget {
     this.locale,
     this.currencyCode,
     this.onTap,
+    this.compact = false,
   });
 
   String _formatCurrency(double amount, String? locale) {
@@ -34,6 +36,65 @@ class ResultCard extends StatelessWidget {
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     );
+
+    if (compact) {
+      return GestureDetector(
+        onTap: onTap,
+        child: GlassContainer(
+          borderRadius: BorderRadius.circular(18),
+          blur: 18,
+          opacity: 0.12,
+          borderOpacity: 0.28,
+          child: Container(
+            key: const Key('result_card_container'),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              gradient: gradient,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  isPositive
+                      ? Icons.trending_up_rounded
+                      : Icons.trending_down_rounded,
+                  color: textColor.withValues(alpha: 0.9),
+                  size: 20,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    l10n.disposableIncome,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: textColor.withValues(alpha: 0.82),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(
+                    _formatCurrency(amount, locale),
+                    key: const Key('result_card_amount'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 18,
+                      color: textColor,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.right,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return GestureDetector(
       onTap: onTap,

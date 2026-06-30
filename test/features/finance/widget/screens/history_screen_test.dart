@@ -6,6 +6,7 @@ import 'package:financial_calculator/features/finance/models/financial_model.dar
 import 'package:financial_calculator/features/finance/models/saving_item.dart';
 import 'package:financial_calculator/features/finance/models/transaction_item.dart';
 import 'package:financial_calculator/features/finance/screens/history_screen.dart';
+import 'package:financial_calculator/features/finance/screens/monthly_history_screen.dart';
 import 'package:financial_calculator/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -55,9 +56,7 @@ void main() {
     );
   });
 
-  testWidgets(
-      'shows monthly history by default and allows switching to deleted items',
-      (tester) async {
+  testWidgets('monthly history screen shows monthly activity', (tester) async {
     final now = DateTime.now();
 
     await financeModel.replaceAllData(
@@ -103,7 +102,7 @@ void main() {
 
     await tester.pumpWidget(
       createTestableWidget(
-        child: const HistoryScreen(),
+        child: const MonthlyHistoryScreen(),
         financeModel: financeModel,
         localStorageService: localStorageService,
       ),
@@ -122,10 +121,39 @@ void main() {
     expect(find.text('Salary'), findsOneWidget);
     expect(find.text('Rent'), findsOneWidget);
     expect(find.text('Emergency Fund'), findsOneWidget);
+  });
 
-    await tester.tap(find.text('Deleted Items'));
+  testWidgets('history screen shows deleted items', (tester) async {
+    final now = DateTime.now();
+
+    await financeModel.replaceAllData(
+      incomes: const [],
+      expenses: const [],
+      savings: const [],
+      deletedItems: [
+        DeletedItem(
+          item: ExpenseItem(
+            name: 'Old Gym',
+            monthlyPayment: 50,
+            icon: Icons.fitness_center,
+            createdAt: DateTime(now.year, now.month - 1, 3, 9),
+          ),
+          category: Category.expense,
+          deletedAt: DateTime(now.year, now.month, 12, 9),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      createTestableWidget(
+        child: const HistoryScreen(),
+        financeModel: financeModel,
+        localStorageService: localStorageService,
+      ),
+    );
     await tester.pumpAndSettle();
 
+    expect(find.text('Deleted Items'), findsOneWidget);
     expect(find.text('Old Gym'), findsOneWidget);
   });
 
@@ -151,7 +179,7 @@ void main() {
 
     await tester.pumpWidget(
       createTestableWidget(
-        child: const HistoryScreen(),
+        child: const MonthlyHistoryScreen(),
         financeModel: financeModel,
         localStorageService: localStorageService,
       ),
@@ -206,7 +234,7 @@ void main() {
 
     await tester.pumpWidget(
       createTestableWidget(
-        child: const HistoryScreen(),
+        child: const MonthlyHistoryScreen(),
         financeModel: financeModel,
         localStorageService: localStorageService,
       ),
@@ -287,7 +315,7 @@ void main() {
 
     await tester.pumpWidget(
       createTestableWidget(
-        child: const HistoryScreen(),
+        child: const MonthlyHistoryScreen(),
         financeModel: financeModel,
         localStorageService: localStorageService,
       ),
@@ -356,7 +384,7 @@ void main() {
 
     await tester.pumpWidget(
       createTestableWidget(
-        child: const HistoryScreen(),
+        child: const MonthlyHistoryScreen(),
         financeModel: financeModel,
         localStorageService: localStorageService,
       ),
@@ -367,7 +395,8 @@ void main() {
     expect(find.byKey(const ValueKey<String>('closeActiveMonthButton')),
         findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey<String>('closeActiveMonthButton')));
+    await tester
+        .tap(find.byKey(const ValueKey<String>('closeActiveMonthButton')));
     await tester.pumpAndSettle();
 
     expect(find.text('Close current month?'), findsOneWidget);

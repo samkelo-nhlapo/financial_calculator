@@ -122,6 +122,41 @@ void main() {
   }
 
   group('ExpenseScreen Widget Tests', () {
+    testWidgets('opens monthly history when swiping left on the main screen',
+        (WidgetTester tester) async {
+      await pumpExpenseScreen(tester);
+
+      await tester.fling(
+        find.byKey(const ValueKey<String>('mainFinanceSwipeArea')),
+        const Offset(-520, 0),
+        1200,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Monthly History'), findsWidgets);
+    });
+
+    testWidgets('opens calculator from bottom navigation and calculates',
+        (WidgetTester tester) async {
+      await pumpExpenseScreen(tester);
+
+      await tester.tap(find.byIcon(Icons.calculate_outlined));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Calculator'), findsWidgets);
+
+      await tester.tap(find.text('7'));
+      await tester.tap(find.text('+'));
+      await tester.tap(find.text('8'));
+      await tester.tap(find.text('='));
+      await tester.pumpAndSettle();
+
+      final value = tester.widget<Text>(
+        find.byKey(const ValueKey<String>('calculatorCurrentValue')),
+      );
+      expect(value.data, '15');
+    });
+
     testWidgets('should display a list of expenses from the model',
         (WidgetTester tester) async {
       final mockExpense = ExpenseItem(
