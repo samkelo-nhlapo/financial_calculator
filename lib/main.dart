@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 import 'package:financial_calculator/app.dart';
 import 'package:financial_calculator/core/config/sentry_config.dart';
 import 'package:financial_calculator/core/services/app_review_service.dart';
@@ -16,33 +15,56 @@ import 'package:provider/provider.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Future<SharedPreferences> _initServices() async {
+Future<SharedPreferences> _loadPreferences() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await NotificationService().init();
   final prefs = await SharedPreferences.getInstance();
-  intl.Intl.defaultLocale = CurrencyHelper.resolveLocale(Platform.localeName);
+  intl.Intl.defaultLocale = CurrencyHelper.resolveLocale();
   return prefs;
 }
 
+void _runFinancialCalculator(SharedPreferences prefs) {
+  runApp(buildProviders(prefs, const FinancialCalculatorApp()));
+  unawaited(NotificationService().warmUp());
+}
+
+void _reportUncaughtError(Object error, StackTrace stack) {
+  if (SentryConfig.isEnabled) {
+    unawaited(Sentry.captureException(error, stackTrace: stack));
+    return;
+  }
+
+  FlutterError.reportError(
+    FlutterErrorDetails(
+      exception: error,
+      stack: stack,
+      informationCollector: () sync* {
+        yield ErrorDescription('Uncaught startup exception');
+      },
+    ),
+  );
+}
+
 void main() {
-  runZonedGuarded<Future<void>>(
+  runZonedGuarded(
     () async {
+      final prefs = await _loadPreferences();
+
+      if (!SentryConfig.isEnabled) {
+        _runFinancialCalculator(prefs);
+        return;
+      }
+
       await SentryFlutter.init(
         (options) {
-          options.dsn = SentryConfig.isEnabled ? SentryConfig.dsn : null;
+          options.dsn = SentryConfig.dsn;
           options.tracesSampleRate = SentryConfig.tracesSampleRate;
           options.autoInitializeNativeSdk =
               SentryConfig.autoInitializeNativeSdk;
         },
-        appRunner: () async {
-          final prefs = await _initServices();
-          runApp(buildProviders(prefs, const FinancialCalculatorApp()));
-        },
+        appRunner: () => _runFinancialCalculator(prefs),
       );
     },
-    (error, stack) {
-      Sentry.captureException(error, stackTrace: stack);
-    },
+    _reportUncaughtError,
   );
 }
 

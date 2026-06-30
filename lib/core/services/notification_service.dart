@@ -19,6 +19,7 @@ class NotificationService {
 
   final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
+  Future<void>? _initialization;
 
   // Stable, collision-resistant notification ID derived from a string key.
   static int notificationIdFor(String input) {
@@ -32,7 +33,24 @@ class NotificationService {
     return hash;
   }
 
-  Future<void> init() async {
+  bool get _supportsNotifications =>
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS ||
+      defaultTargetPlatform == TargetPlatform.macOS;
+
+  Future<void> init() => _ensureInitialized();
+
+  Future<void> warmUp() => _ensureInitialized();
+
+  Future<void> _ensureInitialized() {
+    if (!_supportsNotifications) {
+      return Future.value();
+    }
+
+    return _initialization ??= _initializePlugin();
+  }
+
+  Future<void> _initializePlugin() async {
     tz.initializeTimeZones();
 
     const AndroidInitializationSettings initializationSettingsAndroid =
@@ -49,12 +67,18 @@ class NotificationService {
     );
 
     await flutterLocalNotificationsPlugin.initialize(
-      initializationSettings,
+      settings: initializationSettings,
       onDidReceiveNotificationResponse: onDidReceiveNotificationResponse,
     );
   }
 
   Future<void> requestPermissions() async {
+    if (!_supportsNotifications) {
+      return;
+    }
+
+    await _ensureInitialized();
+
     if (defaultTargetPlatform == TargetPlatform.android) {
       final AndroidFlutterLocalNotificationsPlugin? androidImplementation =
           flutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation<
@@ -86,6 +110,10 @@ class NotificationService {
     required String notificationTitle,
     required String notificationBody,
   }) async {
+    if (!_supportsNotifications) {
+      return false;
+    }
+
     final normalizedDueDate = _normalizeDueDate(incomeDueDate);
     final now = tz.TZDateTime.now(normalizedDueDate.location);
     await requestPermissions();
@@ -155,12 +183,14 @@ class NotificationService {
     required String notificationBody,
     required DateTimeComponents? matchDateTimeComponents,
   }) async {
+    await _ensureInitialized();
+
     await flutterLocalNotificationsPlugin.zonedSchedule(
-      id,
-      notificationTitle,
-      notificationBody,
-      scheduledDate, // Calculated schedule date
-      const NotificationDetails(
+      id: id,
+      title: notificationTitle,
+      body: notificationBody,
+      scheduledDate: scheduledDate, // Calculated schedule date
+      notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
           'income_channel_id',
           'Income Reminders',
@@ -182,15 +212,25 @@ class NotificationService {
   }
 
   Future<void> cancelNotification(int id) async {
-    await flutterLocalNotificationsPlugin.cancel(id);
+    if (!_supportsNotifications) {
+      return;
+    }
+
+    await _ensureInitialized();
+    await flutterLocalNotificationsPlugin.cancel(id: id);
     for (var i = 1; i < monthlyReminderHorizon; i++) {
       await flutterLocalNotificationsPlugin.cancel(
-        _notificationSeriesId(id, i),
+        id: _notificationSeriesId(id, i),
       );
     }
   }
 
   Future<void> cancelAllNotifications() async {
+    if (!_supportsNotifications) {
+      return;
+    }
+
+    await _ensureInitialized();
     await flutterLocalNotificationsPlugin.cancelAll();
   }
 

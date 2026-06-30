@@ -124,6 +124,12 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get cancel;
 
+  /// No description provided for @calculator.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculator'**
+  String get calculator;
+
   /// No description provided for @closeAction.
   ///
   /// In en, this message translates to:
@@ -423,6 +429,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No recently deleted items.'**
   String get noDeletedItems;
+
+  /// No description provided for @overview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get overview;
 
   /// No description provided for @payoffExpense.
   ///

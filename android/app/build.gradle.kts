@@ -5,6 +5,14 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val flutterTargetPlatforms = providers.gradleProperty("target-platform")
+    .orNull
+    ?.split(",")
+    ?.map(String::trim)
+    ?.filter(String::isNotEmpty)
+    .orEmpty()
+val onlyX64EmulatorBuild = flutterTargetPlatforms == listOf("android-x64")
+
 android {
     namespace = "com.example.financial_calculator"
     compileSdk = flutter.compileSdkVersion
@@ -32,6 +40,14 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // Limit emulator-targeted debug builds to x86_64 so native plugin
+        // dependencies do not rebuild unused ABIs during local runs.
+        if (onlyX64EmulatorBuild) {
+            ndk {
+                abiFilters.add("x86_64")
+            }
+        }
 
         // Enable multidex for older Android versions
         multiDexEnabled = true

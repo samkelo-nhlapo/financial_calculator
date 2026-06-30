@@ -30,6 +30,8 @@ void main() {
         .setMockMethodCallHandler(_notificationChannel, (call) async {
       methodCalls.add(call);
       switch (call.method) {
+        case 'initialize':
+          return true;
         case 'requestNotificationsPermission':
           return true;
         case 'cancel':
@@ -135,14 +137,13 @@ void main() {
       expect(callsNamed('requestNotificationsPermission'), hasLength(1));
 
       final cancelCalls = callsNamed('cancel');
-      expect(cancelCalls, hasLength(NotificationService.monthlyReminderHorizon));
+      expect(
+          cancelCalls, hasLength(NotificationService.monthlyReminderHorizon));
       expect(
         cancelCalls.map((call) => argumentsFor(call)['id']),
         [
           baseId,
-          for (var i = 1;
-              i < NotificationService.monthlyReminderHorizon;
-              i++)
+          for (var i = 1; i < NotificationService.monthlyReminderHorizon; i++)
             NotificationService.notificationSeriesId(baseId, i),
         ],
       );
@@ -167,20 +168,20 @@ void main() {
       }
     });
 
-    test('cancelNotification removes the full derived monthly series', () async {
+    test('cancelNotification removes the full derived monthly series',
+        () async {
       const baseId = 67890;
 
       await notificationService.cancelNotification(baseId);
 
       final cancelCalls = callsNamed('cancel');
-      expect(cancelCalls, hasLength(NotificationService.monthlyReminderHorizon));
+      expect(
+          cancelCalls, hasLength(NotificationService.monthlyReminderHorizon));
       expect(
         cancelCalls.map((call) => argumentsFor(call)['id']),
         [
           baseId,
-          for (var i = 1;
-              i < NotificationService.monthlyReminderHorizon;
-              i++)
+          for (var i = 1; i < NotificationService.monthlyReminderHorizon; i++)
             NotificationService.notificationSeriesId(baseId, i),
         ],
       );

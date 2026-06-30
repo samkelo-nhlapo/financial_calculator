@@ -1,4 +1,5 @@
 import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart';
 
 class SentryConfig {
   static const String dsn = String.fromEnvironment(
@@ -43,5 +44,5 @@ class SentryConfig {
     return parsed;
   }
 
-  static bool get autoInitializeNativeSdk => !Platform.isLinux;
+  static bool get autoInitializeNativeSdk => !kIsWeb && !Platform.isLinux;
 }

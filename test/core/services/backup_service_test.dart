@@ -169,6 +169,8 @@ void main() {
   group('BackupService', () {
     test('createBackup captures current finances and settings', () async {
       final recurringIncomeDate = DateTime(2026, 4, 1, 9);
+      final now = DateTime.now();
+      final activeFinanceMonth = DateTime(now.year, now.month + 1);
       final sealedHistory = MonthlyHistorySnapshot(
         month: DateTime(2026, 2, 1),
         entries: [
@@ -223,7 +225,7 @@ void main() {
           ),
         ],
         monthlyHistorySnapshots: [sealedHistory],
-        activeFinanceMonth: DateTime(2026, 5, 1),
+        activeFinanceMonth: activeFinanceMonth,
       );
 
       final backup = backupService.createBackup();
@@ -242,7 +244,7 @@ void main() {
         backup.monthlyHistorySnapshots.map((snapshot) => snapshot.month),
         contains(DateTime(2026, 2, 1)),
       );
-      expect(backup.activeFinanceMonth, DateTime(2026, 5, 1));
+      expect(backup.activeFinanceMonth, activeFinanceMonth);
     });
 
     test('encodeBackup and decodeBackup round-trip plain backup data',

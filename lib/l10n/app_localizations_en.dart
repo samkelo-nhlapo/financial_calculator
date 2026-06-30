@@ -24,6 +24,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancel => 'Cancel';
 
   @override
+  String get calculator => 'Calculator';
+
+  @override
   String get closeAction => 'Close';
 
   @override
@@ -174,6 +177,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noDeletedItems => 'No recently deleted items.';
+
+  @override
+  String get overview => 'Overview';
 
   @override
   String get payoffExpense => 'Is this a payoff expense?';
